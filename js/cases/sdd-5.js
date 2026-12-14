@@ -207,7 +207,7 @@ C({
 
 C({
   id: 'pedia-douleur-fracture', s: 'pedia', lvl: 'debutant', fmt: 'clinique', sdd: [261, 258, 34],
-  short: 'Il est tombé de la trottinette, le poignet est déformé', title: 'Douleur aiguë de l’enfant (fracture de l’avant-bras)',
+  short: 'Il est tombé de la trottinette, l’avant-bras est déformé', title: 'Douleur aiguë de l’enfant (fracture de l’avant-bras)',
   p: ['Noah Bernard', 6, 'M'], sp: 'Père', look: { pain: 0.8 },
   ctx: "Vous êtes interne aux urgences pédiatriques. Noah, 6 ans, est tombé de trottinette sur la main droite. L'avant-bras est déformé. Il pleure. Prenez-le en charge, notamment sa douleur.",
   a: {
@@ -217,7 +217,7 @@ C({
     allergies: "(Le père) Pas d'allergie.",
     traitements: "(Le père) Rien. On ne lui a rien donné.",
     dernier_repas: "(Le père) Il a goûté il y a une heure.",
-    ex_membre: "Déformation en « dos de fourchette » de l'avant-bras droit, pouls radial présent, doigts chauds, mobiles, sensibilité normale.",
+    ex_membre: "Déformation angulée à mi-hauteur de l'avant-bras droit, pouls radial présent, doigts chauds, mobiles, sensibilité normale.",
     img_rx_os: "Fracture des deux os de l'avant-bras, déplacée.",
   },
   ki: {
