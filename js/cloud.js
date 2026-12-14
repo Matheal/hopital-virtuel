@@ -226,7 +226,28 @@ const Cloud = (() => {
     return { redirect };
   }
 
+  // IA de secours (fonction Supabase « comprendre » → Gemini) : seulement si connecté. Renvoie null en cas d'échec.
+  let aiDown = 0; // après une erreur durable (fonction absente, clé manquante), on arrête d'essayer pendant 10 min
+  async function understand(phrase, actions, contexte) {
+    if (!enabled || !session || Date.now() < aiDown || !navigator.onLine) return null;
+    try {
+      await ensureFresh();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      const res = await fetch(base + '/functions/v1/comprendre', {
+        method: 'POST', signal: ctrl.signal,
+        headers: { apikey: cfg.anonKey, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phrase, actions, contexte }),
+      });
+      clearTimeout(timer);
+      if (res.status === 404 || res.status === 500) aiDown = Date.now() + 10 * 60 * 1000;
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) { return null; }
+  }
+
   return {
+    understand,
     enabled, providers: cfg.providers || {}, init, state, onChange: f => (listeners.add(f), () => listeners.delete(f)),
     get user() { return session && session.user; }, get profile() { return profile; }, get loggedIn() { return !!(session && session.user); },
     signUp, signIn, signOut, oauth, resetPassword, updatePassword, setPseudo,

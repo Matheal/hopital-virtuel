@@ -21,7 +21,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('hv.' + k)) ?? d; } catch { return d; } },
   set(k, v) { localStorage.setItem('hv.' + k, JSON.stringify(v)); },
 };
-const settings = Object.assign({ p3d: true, tts: true, autoSend: true, help: false, timed: true }, store.get('settings', {}));
+const settings = Object.assign({ p3d: true, tts: true, autoSend: true, help: false, timed: true, ai: true }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 let progress = store.get('progress', {});
 let filter = store.get('filter', 'all');
@@ -357,7 +357,10 @@ function renderBrief(id) {
 // ───────────────────────── Station ─────────────────────────
 function startStation(id) {
   const c = byId(id), s = SVC[c.service];
-  const st = new Station(c, { timed: settings.timed });
+  const st = new Station(c, { timed: settings.timed,
+    // IA de secours (Gemini via Supabase) quand les mots-clés ne comprennent pas : comptes connectés seulement.
+    ai: (phrase, actions, ctx) => Cloud.understand(phrase, actions, ctx),
+    aiReady: () => settings.ai && Cloud.enabled && Cloud.loggedIn && navigator.onLine });
   const speakerLabel = c.speaker ? c.speaker.label : shortName(c);
   const noPatient = c.stationType === 'SANS';
   const use3d = !noPatient && settings.p3d && c.patient.age >= 15 && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
@@ -418,7 +421,10 @@ function startStation(id) {
   });
 
   function push(m) {
+    // Message qui en remplace un autre (« 🤖 Je réfléchis… » → réponse de l'IA)
+    if (m.replace) { $log.querySelector(`[data-mid="${m.replace}"]`)?.remove(); if (!m.text) return; }
     const el = document.createElement('div');
+    if (m.mid) el.dataset.mid = m.mid;
     const cls = m.who + (m.alert ? ' alert' : '');
     el.className = 'msg ' + cls;
     const label = { you: 'Vous', patient: speakerLabel, companion: speakerLabel, nurse: 'Infirmier·e', result: '📋 Résultat' + (m.title ? ' — ' + m.title : '') }[m.who];
@@ -815,6 +821,7 @@ function openSettings() {
     ${row('tts', 'Voix du patient', 'Le patient répond à voix haute (synthèse vocale de l’appareil).')}
     ${row('autoSend', 'Envoi automatique après dictée', 'Ta phrase dictée est envoyée dès que tu as fini de parler.')}
     ${row('timed', 'Chronomètre', 'Stations chronométrées comme à l’ECOS.')}
+    ${row('ai', 'IA si l’app ne comprend pas', 'Avec un compte connecté : une phrase non comprise est envoyée à Google Gemini (offre gratuite), qui choisit l’action correspondante. Seule la phrase est envoyée, jamais ton nom.')}
     ${row('help', 'Aide pendant la station', 'Affiche la liste de ce que l’app reconnaît (désactivé = conditions réelles).')}
     <div class="row" style="justify-content:space-between;margin-top:12px">
       <button class="btn danger" id="reset">Effacer ma progression</button>

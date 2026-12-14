@@ -28,7 +28,8 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 
 | Fichier | Rôle |
 |---|---|
-| `js/nlp.js` | Compréhension du texte libre (mots-clés, tolérance aux fautes) |
+| `js/nlp.js` | Compréhension du texte libre (mots-clés, tolérance aux fautes, phrases apprises, « tu voulais dire ») |
+| `supabase/functions/comprendre/` | IA de secours (Gemini gratuit) quand les mots-clés ne comprennent pas : voir COMPTES.md § 7 |
 | `js/intents.js` | Toutes les actions reconnues (questions, examens, traitements) avec leurs mots-clés |
 | `js/engine.js` | Moteur de station : chrono, constantes qui évoluent, arrêt cardiaque, score |
 | `js/voice.js` | Dictée vocale et voix du patient (gratuites, intégrées au navigateur) |

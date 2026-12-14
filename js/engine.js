@@ -20,6 +20,9 @@ class Station {
     this.dead = false;
     this.over = false;
     this.unrecognized = [];
+    this.ai = opts.ai || null;  // IA de secours : (phrase, actions, contexte) => Promise<{id, confiance, autres} | null>
+    this.aiReady = opts.aiReady || (() => true); // l'IA est-elle utilisable maintenant (connecté, en ligne, activée) ?
+    this.aiSeq = 0;
     this.listeners = [];
     this.intents = INTENTS.concat(c.extraIntents || []);
     this.chatIntents = this.intents.filter(i => !i.docOnly); // les éléments « écrit seulement » ne se disent pas à l'oral
@@ -145,13 +148,9 @@ class Station {
     }
     if (!matches.length && !said) {
       this.unrecognized.push(text);
-      const isQuestion = /\?\s*$/.test(text) || /^(est-ce|avez|êtes|etes|vous|quel|quand|comment|où|ou |depuis|pourquoi|combien|as-tu|tu )/i.test(text.trim());
       const allowed = this.c.allowCats ? this.chatIntents.filter(i => this.c.allowCats.includes(i.cat)) : this.chatIntents;
-      const suggest = NLP.suggest(text, allowed);
-      if (isQuestion) out.push({ who: this.speakerWho(), text: "Pardon ? Je n'ai pas bien compris votre question…" });
-      out.push(suggest.length
-        ? { who: 'system', text: isQuestion ? 'Tu voulais dire :' : 'Pas compris. Tu voulais dire :', suggest, src: text }
-        : { who: 'system', text: isQuestion ? 'Reformule avec des mots simples.' : 'Action non reconnue. Reformulez plus simplement (ex. « je prescris un ECG », « j\'ausculte les poumons »).' });
+      if (this.ai && !opts.force && this.aiReady()) { this.askAI(text, allowed); return; }
+      out.push(...this.notUnderstood(text, allowed));
     }
     // Une question générique sans réponse prévue pour ce cas ne s'ajoute pas à une phrase déjà comprise
     // (évite les « Je ne saurais pas trop dire » parasites).
@@ -202,6 +201,45 @@ class Station {
     for (const m of matches) out.push(...this.act(m.id));
     // Pas de doublons (« (Noté.) » répété quand une phrase coche plusieurs éléments)
     this.emit(out.filter((o, i) => !out.slice(0, i).some(p => p.who === o.who && p.text === o.text)));
+  }
+
+  // Réponse quand rien n'a été compris : « Pardon ? » si c'était une question, puis « Tu voulais dire » (boutons).
+  notUnderstood(text, allowed, first = []) {
+    const isQuestion = /\?\s*$/.test(text) || /^(est-ce|avez|êtes|etes|vous|quel|quand|comment|où|ou |depuis|pourquoi|combien|as-tu|tu )/i.test(text.trim());
+    const suggest = first.map(id => allowed.find(i => i.id === id)).filter(Boolean).map(i => ({ id: i.id, label: i.label }));
+    for (const sg of NLP.suggest(text, allowed, 4)) if (suggest.length < 3 && !suggest.some(x => x.id === sg.id || x.label === sg.label)) suggest.push(sg);
+    const out = [];
+    if (isQuestion) out.push({ who: this.speakerWho(), text: "Pardon ? Je n'ai pas bien compris votre question…" });
+    out.push(suggest.length
+      ? { who: 'system', text: isQuestion ? 'Tu voulais dire :' : 'Pas compris. Tu voulais dire :', suggest, src: text }
+      : { who: 'system', text: isQuestion ? 'Reformule avec des mots simples.' : 'Action non reconnue. Reformulez plus simplement (ex. « je prescris un ECG », « j\'ausculte les poumons »).' });
+    return out;
+  }
+
+  // Les mots-clés n'ont rien trouvé : on demande à l'IA laquelle des actions de la station correspond.
+  // Sûre d'elle → l'action est jouée (et la phrase apprise) ; sinon → boutons triés par l'IA ; en panne → comme sans IA.
+  askAI(text, allowed) {
+    const key = 'ai' + (++this.aiSeq);
+    this.emit([{ who: 'system', text: '🤖 Je réfléchis…', mid: key }]);
+    const actions = allowed.map(i => ({ id: i.id, label: i.label, cat: (CATS[i.cat] || {}).label || i.cat }));
+    const p = this.c.patient || {};
+    const contexte = [this.c.format && this.c.format !== 'clinique' ? 'format ' + this.c.format : '', this.c.stationType === 'SANS' ? 'station sans patient (on parle à l’examinateur)' : '',
+      p.age != null ? `patient de ${p.ageLabel || p.age + ' ans'}` : '', this.c.speaker ? 'accompagné de ' + this.c.speaker.label : '',
+      this.c.short ? 'situation : ' + this.c.short : ''].filter(Boolean).join(' ; ');
+    const done = res => {
+      if (this.over) return this.emit([{ who: 'system', text: '', replace: key }]);
+      if (res && res.id && res.confiance >= 0.8) {
+        const it = allowed.find(i => i.id === res.id);
+        this.emit([{ who: 'system', text: `🤖 Compris comme : ${it.label}`, replace: key }]);
+        this.input(text, { force: res.id });
+      } else {
+        const first = res ? [res.id, ...(res.autres || [])].filter(Boolean) : [];
+        const out = this.notUnderstood(text, allowed, first);
+        out[0].replace = key;
+        this.emit(out);
+      }
+    };
+    Promise.resolve().then(() => this.ai(text, actions, contexte)).then(done, () => done(null));
   }
 
   // Le diagnostic du cas est-il énoncé dans la phrase (« vous avez un AVC », « je pense à une appendicite ») ?

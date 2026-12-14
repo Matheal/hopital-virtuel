@@ -61,6 +61,37 @@ Sans ça, tout marche sauf « Mot de passe oublié » : le lien n'arrive pas.
 
 « Continuer avec Apple » demande un compte développeur Apple payant (99 €/an). Il reste désactivé (`apple: false`).
 
+## 7. (Optionnel) L'IA quand l'app ne comprend pas (Gemini, gratuit)
+
+Quand les mots-clés ne comprennent pas une phrase, l'app peut demander à **Gemini** (Google, offre gratuite) laquelle des actions de la station correspond. Gemini ne fait que **choisir parmi les actions existantes** : il n'invente aucune réponse et la notation ne change pas. C'est réservé aux **comptes connectés**. Sans ce réglage, l'app marche comme avant.
+
+**Gratuit pour de bon :** n'active **jamais** la facturation (pas de carte bancaire) sur le projet Google. Si la limite gratuite est atteinte, Gemini refuse simplement pendant un moment et l'app revient aux boutons « Tu voulais dire ».
+
+1. **La clé Gemini**
+   - Va sur **aistudio.google.com** et connecte-toi avec ton compte Google.
+   - Clique sur **Get API key**, puis **Create API key**, et copie la clé (elle commence par `AIza…`).
+   - **Ne la partage avec personne**, et ne la mets pas dans le code du site.
+2. **La ranger dans Supabase**
+   - Dans le tableau de bord Supabase, va dans **Edge Functions → Secrets** (ou *Project Settings → Edge Functions*).
+   - Ajoute un secret nommé `GEMINI_API_KEY`, avec la clé comme valeur, puis **Save**.
+3. **Créer la fonction**
+   - Va dans **Edge Functions → Deploy a new function → Via Editor**.
+   - Nomme-la exactement `comprendre`.
+   - Remplace tout le code proposé par le contenu du fichier `supabase/functions/comprendre/index.ts`, puis clique sur **Deploy function**.
+4. **Désactiver la vérification automatique du jeton**
+   - Dans la fonction, onglet **Details** (ou *Settings*), décoche **Enforce JWT verification** (aussi appelé *Verify JWT*), puis **Save**.
+   - La fonction vérifie elle-même que la personne est connectée.
+5. **Tester**
+   - Connecte-toi sur le site, lance une station et écris une phrase bizarre (ex. « je reluque ses quinquets »).
+   - Tu dois voir « 🤖 Je réfléchis… » puis « 🤖 Compris comme : … ».
+   - Si rien ne se passe, regarde **Edge Functions → comprendre → Logs**.
+
+Réglages possibles :
+- Le secret facultatif `GEMINI_MODEL` permet de forcer un autre modèle. Par défaut, c'est `gemini-flash-lite-latest`, le plus généreux en quota gratuit.
+- Chaque utilisateur peut couper l'IA dans **⚙️ Réglages → IA si l'app ne comprend pas**.
+
+Ce qui est envoyé à Google : uniquement la phrase non comprise, la liste des actions de la station et une courte description de la situation. Jamais de nom ni d'e-mail. Sur l'offre gratuite, Google peut utiliser ces textes pour améliorer ses produits.
+
 ## Limites de l'offre gratuite
 
 - 50 000 utilisateurs actifs par mois et 500 Mo de données : largement assez.
