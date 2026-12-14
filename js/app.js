@@ -62,9 +62,11 @@ function renderHome() {
       <div class="stats">
         <div class="stat"><b>${done.length}/${CASES.length}</b><span>stations faites</span></div>
         <div class="stat"><b>${avg}</b><span>moyenne /20</span></div>
+        ${accountButtons()}
         <button class="btn" id="btn-settings" title="Réglages">⚙️</button>
       </div>
     </header>
+    ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
     <div class="filters">
       ${[['all', 'Tous les patients'], ['debutant', 'Débutant'], ['ecos', 'Niveau ECOS']].map(([k, l]) =>
         `<button class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}
@@ -84,7 +86,7 @@ function renderHome() {
         <li>Parle (🎤) ou écris comme à un vrai patient : « Bonjour, je suis l'externe… », « Depuis quand avez-vous mal ? », « J'ausculte les poumons », « Je prescris un ECG », « Je pose une voie veineuse »…</li>
         <li>Le patient <b>évolue en temps réel</b> : il peut s'aggraver si tu tardes ou si tu fais un mauvais choix.</li>
         <li>Annonce ton diagnostic avec le bouton 🧠, puis termine la station pour voir ta grille de correction.</li>
-        <li>Ta progression reste enregistrée sur cet appareil.</li>
+        <li>${Cloud.enabled ? 'Sans compte, ta progression reste sur cet appareil. Avec un compte (👤), tu la retrouves partout et tu peux te mesurer à tes amis (👥).' : 'Ta progression reste enregistrée sur cet appareil.'}</li>
       </ul>
       <div class="warn-box">⚠️ Ces cas ont été rédigés par une IA à partir des référentiels. Ils servent à <b>s'entraîner au raisonnement</b>, pas à remplacer tes collèges et les recommandations officielles, qui font foi. Si tu repères une erreur, signale-la depuis le débrief.</div>
     </details>
@@ -101,6 +103,7 @@ function renderHome() {
     if (pool.length) renderBrief(pool[Math.floor(Math.random() * pool.length)].id);
   };
   document.getElementById('btn-settings').onclick = openSettings;
+  wireAccountButtons();
   window.scrollTo(0, 0);
 }
 
@@ -401,8 +404,11 @@ function endStation() {
   stopStation();
   const res = st.result();
   const p = progress[st.c.id] || { best: 0, attempts: 0 };
+  const isBest = !p.attempts || res.score20 >= p.best;
   p.attempts++; p.best = Math.max(p.best, res.score20); p.last = res.score20; p.date = Date.now();
   progress[st.c.id] = p; store.set('progress', progress);
+  if (Cloud.loggedIn) Cloud.saveResult(st.c.id, p, isBest ? resultDetail(res) : null)
+    .catch(e => toast('Score gardé sur l’appareil mais pas envoyé en ligne (' + e.message + '). Il sera renvoyé à la prochaine ouverture.'));
   setTimeout(() => renderDebrief(st.c, res), st.dead ? 1500 : 400);
 }
 
@@ -473,12 +479,15 @@ function renderDebrief(c, r) {
 
     <div class="actions-row">
       <button class="btn primary big" id="retry">↻ Refaire cette station</button>
+      ${Cloud.enabled ? '<button class="btn big" id="challenge">🎯 Défier mes amis</button>' : ''}
       <button class="btn big" id="home2">🏥 Retour à l'hôpital</button>
     </div>
   </div>`;
   document.getElementById('home').onclick = renderHome;
   document.getElementById('home2').onclick = renderHome;
   document.getElementById('retry').onclick = () => renderBrief(c.id);
+  const $ch = document.getElementById('challenge');
+  if ($ch) $ch.onclick = () => openChallenge(c);
   document.getElementById('copy-report').onclick = async () => {
     const txt = `Signalement — cas « ${c.id} » (${c.title})\nScore : ${r.score20}/20\n` +
       (r.unrecognized.length ? `Phrases non comprises :\n${r.unrecognized.map(u => '- ' + u).join('\n')}\n` : '') +
@@ -525,11 +534,15 @@ function openSettings() {
       <button class="btn primary" id="m-close">Fermer</button></div>`);
   $mbody.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { settings[i.dataset.k] = i.checked; saveSettings(); });
   document.getElementById('m-close').onclick = () => { closeModal(); renderHome(); };
-  document.getElementById('reset').onclick = () => confirmModal('Effacer tous tes scores sur cet appareil ?', 'Effacer', () => { progress = {}; store.set('progress', progress); renderHome(); });
+  document.getElementById('reset').onclick = () => confirmModal(Cloud.loggedIn ? 'Effacer tous tes scores, sur cet appareil ET sur ton compte ? Tes amis ne les verront plus.' : 'Effacer tous tes scores sur cet appareil ?', 'Effacer', async () => {
+    if (Cloud.loggedIn) { try { await Cloud.deleteMyResults(); } catch (e) { toast('Scores en ligne non effacés : ' + e.message); return; } }
+    progress = {}; store.set('progress', progress); renderHome();
+  });
 }
 
 // ───────────────────────── Démarrage ─────────────────────────
 renderHome();
+startCloud();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

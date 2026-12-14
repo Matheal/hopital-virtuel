@@ -33,6 +33,10 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/engine.js` | Moteur de station : chrono, constantes qui évoluent, arrêt cardiaque, score |
 | `js/voice.js` | Dictée vocale et voix du patient (gratuites, intégrées au navigateur) |
 | `js/app.js` | Interface : hôpital, porte de station, station, débrief |
+| `js/config.js` | Adresse et clé publique du projet Supabase (vides = pas de comptes) |
+| `js/cloud.js` | Comptes et données en ligne (API Supabase, sans bibliothèque) |
+| `js/social.js` | Écrans de connexion, pseudo, amis, classement, défis |
+| `supabase/schema.sql` | Base de données et règles de sécurité, à coller dans Supabase |
 | `js/casekit.js` | Format compact `C({...})` pour écrire un cas (grille, débrief générés) |
 | `js/cases/*.js` | Les cas cliniques : 19 par service, 152 au total |
 | `sw.js` | Fonctionnement hors ligne (à chaque mise à jour, change `VERSION`) |
@@ -49,3 +53,7 @@ Copie un bloc `C({...})` d'un fichier de `js/cases/` (ex. `neuro-1.js`), change 
   Cyanose, pâleur, somnolence, dyspnée et arrêt sont calculés automatiquement à partir des constantes.
 - Pas de 3D pour les enfants de moins de 15 ans (le modèle est adulte) : l'icône classique reste affichée.
 - Désactivable dans ⚙️ Réglages → « Patient en 3D ».
+
+## Comptes, amis et défis
+
+Voir **COMPTES.md** pour activer les comptes (Supabase, gratuit) : progression synchronisée entre appareils, groupes d'amis avec code d'invitation, classement, défis sur un cas et comparaison des grilles.
