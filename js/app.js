@@ -39,84 +39,128 @@ function renderHome(keepScroll) {
   stopStation();
   const done = Object.values(progress);
   const avg = done.length ? (done.reduce((s, p) => s + p.best, 0) / done.length).toFixed(1) : '–';
-  const list = CASES.filter(c => filter === 'all' || c.level === filter);
-  // Un service sans patient n'est pas affiché (les nouveaux services se remplissent au fil des lots).
-  const rooms = SERVICES.filter(s => CASES.some(c => c.service === s.id)).map(s => {
-    const beds = list.filter(c => c.service === s.id);
-    return `
-      <section class="room" style="--c:${s.color}">
-        <div class="room-head"><span class="room-icon">${s.icon}</span><span class="room-name">${s.name}</span>
-          <span class="room-count">${beds.length} patient${beds.length > 1 ? 's' : ''}</span></div>
-        ${beds.map((c, i) => bedHtml(c, i >= BEDS_SHOWN && !openRooms.has(s.id))).join('') || '<div class="room-empty">Aucun patient pour l’instant</div>'}
-        ${beds.length > BEDS_SHOWN ? `<button class="room-more" data-room="${s.id}">${openRooms.has(s.id) ? 'Réduire ▲' : `Voir les ${beds.length} patients ▼`}</button>` : ''}
-      </section>`;
-  });
+  const pct = Math.round(100 * done.length / CASES.length);
+  const covered = new Set(Object.keys(progress).flatMap(id => (byId(id) || {}).sdd || [])).size;
   $app.innerHTML = `
   <div class="home">
-    <header class="topbar">
-      <div class="brand"><div class="brand-logo">+</div>
-        <div><h1>Hôpital Virtuel</h1><p>Patients virtuels façon ECOS</p></div></div>
-      <div class="stats">
-        <div class="stat"><b>${done.length}/${CASES.length}</b><span>stations faites</span></div>
-        <div class="stat"><b>${avg}</b><span>moyenne /20</span></div>
-        ${accountButtons()}
-        <button class="btn" id="btn-settings" title="Réglages">⚙️</button>
+    <header class="hero">
+      <div class="wrap">
+        <div class="topbar">
+          <div class="brand"><div class="brand-logo">+</div>
+            <div><h1>Hôpital Virtuel</h1><p>Patients virtuels façon ECOS</p></div></div>
+          <div class="top-actions">
+            ${accountButtons()}
+            <button class="btn" id="btn-theme" title="Changer de thème" aria-label="Changer de thème">${THEME_ICON[theme]}</button>
+            <button class="btn" id="btn-settings" title="Réglages" aria-label="Réglages">⚙️</button>
+          </div>
+        </div>
+        <div class="hero-main">
+          <div>
+            <h2 class="hero-title">Entraîne-toi aux ECOS sur ${CASES.length} patients</h2>
+            <p class="hero-sub">Les 356 situations de départ officielles, des patients qui évoluent en temps réel, et une grille de correction à la fin.</p>
+            <label class="search" for="sdd-q">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="sdd-q" type="search" placeholder="Une SDD : 161, douleur thoracique…" value="${esc(sddQuery)}" autocomplete="off" enterkeyhint="search">
+              <button class="btn primary" id="btn-random" type="button">🎲<span class="hide-mobile"> Au hasard</span></button>
+            </label>
+          </div>
+          <div class="hero-stats">
+            <div class="hstat"><b>${done.length}</b><span>stations faites</span></div>
+            <div class="hstat"><b>${avg}</b><span>moyenne /20</span></div>
+            <div class="hstat"><b>${covered}</b><span>SDD vues /356</span></div>
+            <div class="hprog" title="${pct} % des stations faites"><i style="width:${pct}%"></i></div>
+          </div>
+        </div>
+        ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
       </div>
     </header>
-    ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
-    <div class="filters">
-      ${[['all', 'Tous les patients'], ['debutant', 'Débutant'], ['ecos', 'Niveau ECOS']].map(([k, l]) =>
-        `<button class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}
-      <span class="spacer"></span>
-      <button class="btn" id="btn-random">🎲 Patient au hasard</button>
-    </div>
-    <div class="sdd-bar">
-      <input id="sdd-q" type="search" placeholder="🔎 Situation de départ : n° ou mot-clé (ex. 161, douleur thoracique, ordonnance…)" value="${esc(sddQuery)}" autocomplete="off">
-      <button class="btn" id="btn-sdd">📋 Les 356 situations de départ</button>
-    </div>
-    <div id="home-main">${sddQuery ? sddResults(sddQuery, list) : `
-    <div class="hospital">
-      ${rooms.slice(0, 4).join('')}
-      <div class="corridor">Couloir</div>
-      ${rooms.slice(4).join('')}
-      <div class="entrance">🚪 Entrée de l'hôpital</div>
-    </div>`}</div>
-    <details class="info">
-      <summary>Comment ça marche ?</summary>
-      <ul>
-        <li>Choisis un patient dans un service. Lis la consigne sur la porte, puis entre dans la salle.</li>
-        <li>Parle (🎤) ou écris comme à un vrai patient : « Bonjour, je suis l'externe… », « Depuis quand avez-vous mal ? », « J'ausculte les poumons », « Je prescris un ECG », « Je pose une voie veineuse »…</li>
-        <li>Le patient <b>évolue en temps réel</b> : il peut s'aggraver si tu tardes ou si tu fais un mauvais choix.</li>
-        <li>Annonce ton diagnostic avec le bouton 🧠, puis termine la station pour voir ta grille de correction.</li>
-        <li>${Cloud.enabled ? 'Sans compte, ta progression reste sur cet appareil. Avec un compte (👤), tu la retrouves partout et tu peux te mesurer à tes amis (👥).' : 'Ta progression reste enregistrée sur cet appareil.'}</li>
-      </ul>
-      <div class="warn-box">⚠️ Ces cas ont été rédigés par une IA à partir des référentiels. Ils servent à <b>s'entraîner au raisonnement</b>, pas à remplacer tes collèges et les recommandations officielles, qui font foi. Si tu repères une erreur, signale-la depuis le débrief.</div>
-    </details>
+    <main class="wrap">
+      <div class="toolbar">
+        ${[['all', 'Tous'], ['debutant', 'Débutant'], ['ecos', 'Niveau ECOS']].map(([k, l]) =>
+          `<button class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}
+        <span class="spacer"></span>
+        <button class="btn" id="btn-sdd">📋 Les 356 SDD</button>
+      </div>
+      <div id="home-main"></div>
+      <details class="info">
+        <summary>Comment ça marche ?</summary>
+        <ul>
+          <li>Choisis un patient dans un service, ou cherche une situation de départ. Lis la consigne sur la porte, puis entre dans la salle.</li>
+          <li>Parle (🎤) ou écris comme à un vrai patient : « Bonjour, je suis l'externe… », « Depuis quand avez-vous mal ? », « J'ausculte les poumons », « Je prescris un ECG »…</li>
+          <li>Le patient <b>évolue en temps réel</b> : il peut s'aggraver si tu tardes ou si tu fais un mauvais choix.</li>
+          <li>Selon la station : annonce ton diagnostic (🧠), rédige un document (📝) ou analyse un examen (📄). Termine pour voir ta grille de correction.</li>
+          <li>${Cloud.enabled ? 'Sans compte, ta progression reste sur cet appareil. Avec un compte (👤), tu la retrouves partout et tu peux te mesurer à tes amis (👥).' : 'Ta progression reste enregistrée sur cet appareil.'}</li>
+        </ul>
+        <div class="warn-box">⚠️ Ces cas ont été rédigés par une IA à partir des référentiels. Ils servent à <b>s'entraîner au raisonnement</b>, pas à remplacer tes collèges et les recommandations officielles, qui font foi. Si tu repères une erreur, signale-la depuis le débrief.</div>
+      </details>
+    </main>
   </div>`;
-  wireBeds($app);
+  renderHomeMain();
   const $q = document.getElementById('sdd-q');
-  $q.oninput = () => {
-    sddQuery = $q.value;
-    const pos = $q.selectionStart;
-    renderHome(true);
-    const q2 = document.getElementById('sdd-q'); q2.focus(); q2.setSelectionRange(pos, pos);
-  };
+  $q.oninput = () => { sddQuery = $q.value; renderHomeMain(); };
   document.getElementById('btn-sdd').onclick = () => renderSddList();
-  $app.querySelectorAll('[data-sdd]').forEach(b => b.onclick = () => renderSdd(+b.dataset.sdd));
-  $app.querySelectorAll('[data-room]').forEach(b => b.onclick = () => {
-    const id = b.dataset.room;
-    openRooms.has(id) ? openRooms.delete(id) : openRooms.add(id);
-    const y = scrollY; renderHome(); scrollTo(0, y);
+  $app.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
+    filter = b.dataset.filter; store.set('filter', filter);
+    $app.querySelectorAll('[data-filter]').forEach(x => x.classList.toggle('on', x === b));
+    renderHomeMain();
   });
-  $app.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { filter = b.dataset.filter; store.set('filter', filter); renderHome(); });
   document.getElementById('btn-random').onclick = () => {
+    const list = CASES.filter(c => filter === 'all' || c.level === filter);
     const pool = list.filter(c => !progress[c.id]).length ? list.filter(c => !progress[c.id]) : list;
     if (pool.length) renderBrief(pool[Math.floor(Math.random() * pool.length)].id);
   };
   document.getElementById('btn-settings').onclick = openSettings;
+  document.getElementById('btn-theme').onclick = e => { setTheme(THEME_NEXT[theme]); e.currentTarget.textContent = THEME_ICON[theme]; toast(THEME_LABEL[theme]); };
   wireAccountButtons();
   if (!keepScroll) window.scrollTo(0, 0);
 }
+
+// Partie basse de l'accueil : les services, ou les résultats de la recherche (re-rendue à chaque frappe, sans toucher au champ).
+function renderHomeMain() {
+  const box = document.getElementById('home-main'); if (!box) return;
+  const list = CASES.filter(c => filter === 'all' || c.level === filter);
+  if (sddQuery.trim()) box.innerHTML = sddResults(sddQuery, list);
+  else {
+    box.innerHTML = `<div class="hospital">${SERVICES.filter(s => CASES.some(c => c.service === s.id)).map((s, k) => {
+      const beds = list.filter(c => c.service === s.id);
+      const all = CASES.filter(c => c.service === s.id), fait = all.filter(c => progress[c.id]).length;
+      return `
+      <section class="room" style="--c:${s.color};animation-delay:${Math.min(k, 12) * 30}ms">
+        <div class="room-head"><span class="room-icon">${s.icon}</span>
+          <span><span class="room-name">${s.name}</span><span class="room-count">${beds.length} patient${beds.length > 1 ? 's' : ''}</span></span>
+          <span class="room-prog">${fait}/${all.length}</span></div>
+        <div class="room-bar"><i style="width:${Math.round(100 * fait / all.length)}%"></i></div>
+        ${beds.map((c, i) => bedHtml(c, i >= BEDS_SHOWN && !openRooms.has(s.id))).join('') || '<div class="room-empty">Aucun patient à ce niveau</div>'}
+        ${beds.length > BEDS_SHOWN ? `<button class="room-more" data-room="${s.id}">${openRooms.has(s.id) ? 'Réduire ▲' : `Voir les ${beds.length} patients ▼`}</button>` : ''}
+      </section>`;
+    }).join('')}</div>`;
+  }
+  wireBeds(box);
+  box.querySelectorAll('[data-sdd]').forEach(b => b.onclick = () => renderSdd(+b.dataset.sdd));
+  box.querySelectorAll('[data-room]').forEach(b => b.onclick = () => {
+    const id = b.dataset.room;
+    openRooms.has(id) ? openRooms.delete(id) : openRooms.add(id);
+    const room = b.closest('.room');
+    room.querySelectorAll('.bed').forEach((bed, i) => { if (i >= BEDS_SHOWN) bed.hidden = !openRooms.has(id); });
+    const n = room.querySelectorAll('.bed').length;
+    b.textContent = openRooms.has(id) ? 'Réduire ▲' : `Voir les ${n} patients ▼`;
+  });
+}
+
+// ───────────────────────── Thème clair / sombre ─────────────────────────
+// 'auto' suit l'appareil ; le choix est retenu (hv.theme) et appliqué dès le <head> pour éviter un flash.
+const THEME_ICON = { auto: '🌗', light: '☀️', dark: '🌙' };
+const THEME_LABEL = { auto: 'Thème : comme l’appareil', light: 'Thème clair', dark: 'Thème sombre' };
+const THEME_NEXT = { auto: 'light', light: 'dark', dark: 'auto' };
+let theme = store.get('theme', 'auto');
+function setTheme(t) {
+  theme = t; store.set('theme', t);
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.dataset.theme = t;
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0d2a28' : '#0a3f3a');
+}
+setTheme(theme);
 
 // ───────────────────────── Situations de départ (SDD) ─────────────────────────
 let sddQuery = '';
@@ -645,6 +689,8 @@ function openDx(st) {
 function openSettings() {
   const row = (k, label, sub) => `<label class="setting"><span>${label}<small>${sub}</small></span><input type="checkbox" data-k="${k}" ${settings[k] ? 'checked' : ''}></label>`;
   openModal(`<h3>⚙️ Réglages</h3>
+    <div class="setting"><span>Thème<small>Clair, sombre, ou comme ton appareil.</small></span>
+      <span class="seg" role="group" aria-label="Thème">${['auto', 'light', 'dark'].map(t => `<button data-theme-set="${t}" class="${theme === t ? 'on' : ''}">${{ auto: 'Auto', light: 'Clair', dark: 'Sombre' }[t]}</button>`).join('')}</span></div>
     ${row('p3d', 'Patient en 3D', 'Visage réaliste animé (désactive-le si ton appareil rame).')}
     ${row('tts', 'Voix du patient', 'Le patient répond à voix haute (synthèse vocale de l’appareil).')}
     ${row('autoSend', 'Envoi automatique après dictée', 'Ta phrase dictée est envoyée dès que tu as fini de parler.')}
@@ -654,6 +700,10 @@ function openSettings() {
       <button class="btn danger" id="reset">Effacer ma progression</button>
       <button class="btn primary" id="m-close">Fermer</button></div>`);
   $mbody.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { settings[i.dataset.k] = i.checked; saveSettings(); });
+  $mbody.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => {
+    setTheme(b.dataset.themeSet);
+    $mbody.querySelectorAll('[data-theme-set]').forEach(x => x.classList.toggle('on', x === b));
+  });
   document.getElementById('m-close').onclick = () => { closeModal(); renderHome(); };
   document.getElementById('reset').onclick = () => confirmModal(Cloud.loggedIn ? 'Effacer tous tes scores, sur cet appareil ET sur ton compte ? Tes amis ne les verront plus.' : 'Effacer tous tes scores sur cet appareil ?', 'Effacer', async () => {
     if (Cloud.loggedIn) { try { await Cloud.deleteMyResults(); } catch (e) { toast('Scores en ligne non effacés : ' + e.message); return; } }
