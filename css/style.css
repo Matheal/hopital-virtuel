@@ -438,6 +438,45 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
   .lb td small.muted { display: none; }
 }
 
+/* ───────── Domaines de compétence et stations ───────── */
+.domains { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; margin: -4px 0 18px; }
+.dom { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  border-radius: 12px; padding: 9px 12px; min-height: 52px; transition: border-color .15s, background .15s, transform .1s; }
+.dom b { font-size: .88rem; font-weight: 650; }
+.dom span { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dom:hover:not(:disabled) { border-color: var(--teal-2); }
+.dom:active:not(:disabled) { transform: scale(.98); }
+.dom.on { background: var(--teal); border-color: var(--teal); color: var(--on-teal); }
+.dom.on span { color: inherit; opacity: .85; }
+.dom:disabled { opacity: .45; cursor: default; }
+@media (max-width: 600px) {
+  .domains { display: flex; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: -16px; padding: 0 16px 4px; scrollbar-width: none; }
+  .domains::-webkit-scrollbar { display: none; }
+  .dom { flex: none; scroll-snap-align: start; }
+}
+.dom-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--teal-soft); font-size: .92rem; }
+.bed-doms { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.dchip { font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.dchip.ok { background: var(--green-soft); color: var(--green); }
+.dchip.on { background: var(--teal-soft); color: var(--teal); }
+.st-card { border-top: 3px solid var(--c, var(--teal)); }
+.full-case { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 18px; padding: 14px 16px;
+  border: 1px dashed var(--line-2); border-radius: var(--radius); background: var(--panel); }
+.full-case > div { display: grid; gap: 2px; flex: 1; min-width: 220px; }
+.vignette h3 { font-size: .82rem; color: var(--muted); margin: 1em 0 .3em; font-family: var(--font); font-weight: 700; }
+.vignette ul { margin: 0; padding-left: 1.2em; }
+.vignette li { margin: 2px 0; }
+.vg-list { list-style: none; padding-left: 0 !important; display: grid; gap: 4px; }
+.vg-list li { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: .92rem; }
+.vg-list span { display: block; font-size: .74rem; font-weight: 700; color: var(--muted); }
+.vg-vitals { font-family: var(--mono); font-size: .88rem; background: var(--sunk); border-radius: 10px; padding: 8px 10px; }
+.vg-dx { background: var(--teal-soft); border-radius: 10px; padding: 8px 12px; }
+.vg-must li::marker { color: var(--green); }
+.vg-not li::marker { color: var(--red); }
+.vg-not { color: var(--muted); }
+.vg-type { margin-top: 14px; font-weight: 700; font-size: .9rem; border-top: 1px solid var(--line); padding-top: 10px; }
+.consignes.vignette { font-size: .86rem; }
+
 /* ───────── Situations de départ ───────── */
 .bed-sdd { display: block; margin-top: 4px; font-size: .72rem; color: var(--teal); font-weight: 600; }
 .sdd-results { display: grid; gap: 14px; }

@@ -19,7 +19,7 @@ async function busy(btn, $err, fn) {
 }
 const onHome = () => !!document.querySelector('.home');
 const dateFr = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-const caseLabel = id => { const c = byId(id); return c ? `${SVC[c.service].icon} ${c.short}` : id; };
+const caseLabel = id => { const c = byId(id); return c ? `${SVC[c.service].icon} ${c.short}${c.domain ? ' · ' + DOMAINS[c.domain].short : ' · cas complet'}` : id; };
 
 // Ce qu'on garde de la grille pour pouvoir comparer avec ses amis.
 function resultDetail(r) {
@@ -302,7 +302,7 @@ function renderGroupBody(g, data, svc) {
     return { id: m.user_id, pseudo: name[m.user_id] || '?', n: rs.length, pts, avg: rs.length ? pts / rs.length : 0, last };
   }).sort((a, b) => b.pts - a.pts || b.avg - a.avg);
   const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
-  const total = CASES.filter(c => svc === 'all' || c.service === svc).length;
+  const total = STATIONS.filter(c => svc === 'all' || c.service === svc).length;
   const best = {}; // meilleur score de chacun, par cas (pour les défis)
   data.results.forEach(r => { (best[r.case_id] = best[r.case_id] || {})[r.user_id] = +r.best; });
 

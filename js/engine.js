@@ -154,6 +154,17 @@ class Station {
         if (!matches.length) out.push({ who: 'system', text: '(Noté.)' });
       }
     }
+    // Station d'un seul domaine : ce que la vignette exclut n'est ni joué ni compté.
+    if (this.c.allowCats) {
+      const off = matches.filter(m => !this.c.allowCats.includes(m.it.cat));
+      if (off.length) {
+        matches.splice(0, matches.length, ...matches.filter(m => !off.includes(m)));
+        const noPatient = this.c.stationType === 'SANS' && off.some(m => ['interro', 'exam'].includes(m.it.cat));
+        out.push({ who: 'system', text: noPatient
+          ? '🚫 Pas de patient dans cette station : les données cliniques sont sur la vignette (📋).'
+          : `🚫 Hors consigne (${off.map(m => m.it.label).join(', ')}) : la vignette dit que vous ne devez pas le faire ici. Non compté.` });
+      }
+    }
     // La voie veineuse d'abord, si elle est dans la même phrase qu'un traitement IV
     matches.sort((a, b) => (b.id === 'tt_vvp') - (a.id === 'tt_vvp'));
     for (const m of matches) out.push(...this.act(m.id));
@@ -171,7 +182,8 @@ class Station {
 
     // Prérequis (ex. voie veineuse)
     const needs = fx.needs || (it.needsIV ? { any: ['tt_vvp'], msg: "Docteur, ce patient n'a pas de voie veineuse : je ne peux pas passer ça en IV." } : null);
-    if (needs && !needs.any.some(n => this.done.has(n))) {
+    // Sans patient, on énonce une stratégie : pas de prérequis pratique (voie veineuse…).
+    if (needs && this.c.stationType !== 'SANS' && !needs.any.some(n => this.done.has(n))) {
       if (needs.pen && !this.penalties.has(id + ':needs')) this.penalties.set(id + ':needs', { pen: needs.pen, why: needs.why || needs.msg, label: it.label });
       return [{ who: 'nurse', text: needs.msg }];
     }
@@ -184,6 +196,7 @@ class Station {
     switch (it.cat) {
       case 'com':
       case 'interro': {
+        if (this.c.stationType === 'SANS') return [{ who: 'system', text: `✓ ${it.label}` }];
         const text = this.tpl(ans[id] ?? it.def);
         const who = it.who || this.speakerWho();
         return [{ who, text }];
@@ -208,7 +221,7 @@ class Station {
         if (fx.eff) this.applyEff(fx.eff);
         if (fx.stab) this.factor -= fx.stab;
         // Hors prise en charge clinique (annonce, éducation, rédaction…), on explique ou on prescrit : rien n'est « administré ».
-        const talkOnly = ['annonce', 'education', 'ecrit', 'consultation'].includes(this.c.format);
+        const talkOnly = this.c.stationType === 'SANS' || ['annonce', 'education', 'ecrit', 'consultation'].includes(this.c.format);
         const msgs = [fx.say ? { who: 'nurse', text: fx.say } : talkOnly ? { who: 'system', text: `📝 Noté : ${it.label}.` } : { who: 'nurse', text: it.def }];
         if (fx.react) msgs.push({ who: this.speakerWho(), text: fx.react });
         return msgs;

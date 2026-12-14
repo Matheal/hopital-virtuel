@@ -28,7 +28,10 @@ let filter = store.get('filter', 'all');
 
 const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const byId = id => CASES.find(c => c.id === id);
+const byId = id => STATION_BY_ID[id] || CASES.find(c => c.id === id);
+let domFilter = store.get('domFilter', 'all');
+const levelOk = c => filter === 'all' || c.level === filter;
+const stationPool = () => STATIONS.filter(s => levelOk(s) && (domFilter === 'all' || s.domain === domFilter));
 const shortName = c => c.patient.age < 15 ? c.patient.name.split(' ')[0] : `${c.patient.sex === 'F' ? 'Mme' : 'M.'} ${c.patient.name.split(' ').slice(-1)[0]}`;
 let current = null; // { station, timer, anim }
 const openRooms = new Set(); // services dépliés sur l'accueil
@@ -37,10 +40,10 @@ const BEDS_SHOWN = 4;
 // ───────────────────────── Accueil ─────────────────────────
 function renderHome(keepScroll) {
   stopStation();
-  const done = Object.values(progress);
+  const done = STATIONS.filter(s => progress[s.id]).map(s => progress[s.id]);
   const avg = done.length ? (done.reduce((s, p) => s + p.best, 0) / done.length).toFixed(1) : '–';
-  const pct = Math.round(100 * done.length / CASES.length);
-  const covered = new Set(Object.keys(progress).flatMap(id => (byId(id) || {}).sdd || [])).size;
+  const pct = Math.round(100 * done.length / STATIONS.length);
+  const covered = new Set(STATIONS.filter(s => progress[s.id]).flatMap(s => s.sdd)).size;
   $app.innerHTML = `
   <div class="home">
     <header class="hero">
@@ -56,8 +59,8 @@ function renderHome(keepScroll) {
         </div>
         <div class="hero-main">
           <div>
-            <h2 class="hero-title">Entraîne-toi aux ECOS sur ${CASES.length} patients</h2>
-            <p class="hero-sub">Les 356 situations de départ officielles, des patients qui évoluent en temps réel, et une grille de correction à la fin.</p>
+            <h2 class="hero-title">${STATIONS.length} stations ECOS, ${CASES.length} patients</h2>
+            <p class="hero-sub">Comme à l'ECOS national : chaque station part d'une situation de départ et évalue un domaine (interrogatoire, examen, diagnostic, prise en charge, annonce…), en 8 minutes.</p>
             <label class="search" for="sdd-q">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
               <input id="sdd-q" type="search" placeholder="Une SDD : 161, douleur thoracique…" value="${esc(sddQuery)}" autocomplete="off" enterkeyhint="search">
@@ -76,10 +79,15 @@ function renderHome(keepScroll) {
     </header>
     <main class="wrap">
       <div class="toolbar">
-        ${[['all', 'Tous'], ['debutant', 'Débutant'], ['ecos', 'Niveau ECOS']].map(([k, l]) =>
+        ${[['all', 'Tous niveaux'], ['debutant', 'Débutant'], ['ecos', 'Niveau ECOS']].map(([k, l]) =>
           `<button class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}
         <span class="spacer"></span>
         <button class="btn" id="btn-sdd">📋 Les 356 SDD</button>
+      </div>
+      <div class="domains" role="group" aria-label="Domaine de compétence">
+        <button class="dom ${domFilter === 'all' ? 'on' : ''}" data-dom="all"><b>Tous les domaines</b><span>${STATIONS.length}</span></button>
+        ${Object.entries(DOMAINS).map(([k, d]) => { const n = STATIONS.filter(s => s.domain === k).length;
+          return `<button class="dom ${domFilter === k ? 'on' : ''}" data-dom="${k}" ${n ? '' : 'disabled title="Bientôt"'}><b>${d.icon} ${esc(d.short)}</b><span>${n || 'bientôt'}</span></button>`; }).join('')}
       </div>
       <div id="home-main"></div>
       <details class="info">
@@ -104,9 +112,14 @@ function renderHome(keepScroll) {
     $app.querySelectorAll('[data-filter]').forEach(x => x.classList.toggle('on', x === b));
     renderHomeMain();
   });
+  $app.querySelectorAll('[data-dom]').forEach(b => b.onclick = () => {
+    domFilter = b.dataset.dom; store.set('domFilter', domFilter);
+    $app.querySelectorAll('[data-dom]').forEach(x => x.classList.toggle('on', x === b));
+    renderHomeMain();
+  });
   document.getElementById('btn-random').onclick = () => {
-    const list = CASES.filter(c => filter === 'all' || c.level === filter);
-    const pool = list.filter(c => !progress[c.id]).length ? list.filter(c => !progress[c.id]) : list;
+    const list = stationPool(), fresh = list.filter(s => !progress[s.id]);
+    const pool = fresh.length ? fresh : list;
     if (pool.length) renderBrief(pool[Math.floor(Math.random() * pool.length)].id);
   };
   document.getElementById('btn-settings').onclick = openSettings;
@@ -118,22 +131,24 @@ function renderHome(keepScroll) {
 // Partie basse de l'accueil : les services, ou les résultats de la recherche (re-rendue à chaque frappe, sans toucher au champ).
 function renderHomeMain() {
   const box = document.getElementById('home-main'); if (!box) return;
-  const list = CASES.filter(c => filter === 'all' || c.level === filter);
-  if (sddQuery.trim()) box.innerHTML = sddResults(sddQuery, list);
+  const pool = stationPool();
+  const list = CASES.filter(c => (STATIONS_OF[c.id] || []).some(s => pool.includes(s)));
+  if (sddQuery.trim()) box.innerHTML = sddResults(sddQuery, pool);
   else {
-    box.innerHTML = `<div class="hospital">${SERVICES.filter(s => CASES.some(c => c.service === s.id)).map((s, k) => {
+    box.innerHTML = `${domFilter !== 'all' ? `<p class="dom-note">${DOMAINS[domFilter].icon} <b>${esc(DOMAINS[domFilter].label)}</b> : ${pool.length} station${pool.length > 1 ? 's' : ''}. Clique sur un patient pour ouvrir directement cette station.</p>` : ''}
+    <div class="hospital">${SERVICES.filter(s => list.some(c => c.service === s.id)).map((s, k) => {
       const beds = list.filter(c => c.service === s.id);
-      const all = CASES.filter(c => c.service === s.id), fait = all.filter(c => progress[c.id]).length;
+      const st = pool.filter(x => x.service === s.id), fait = st.filter(x => progress[x.id]).length;
       return `
       <section class="room" style="--c:${s.color};animation-delay:${Math.min(k, 12) * 30}ms">
         <div class="room-head"><span class="room-icon">${s.icon}</span>
-          <span><span class="room-name">${s.name}</span><span class="room-count">${beds.length} patient${beds.length > 1 ? 's' : ''}</span></span>
-          <span class="room-prog">${fait}/${all.length}</span></div>
-        <div class="room-bar"><i style="width:${Math.round(100 * fait / all.length)}%"></i></div>
-        ${beds.map((c, i) => bedHtml(c, i >= BEDS_SHOWN && !openRooms.has(s.id))).join('') || '<div class="room-empty">Aucun patient à ce niveau</div>'}
+          <span><span class="room-name">${s.name}</span><span class="room-count">${beds.length} patient${beds.length > 1 ? 's' : ''} · ${st.length} station${st.length > 1 ? 's' : ''}</span></span>
+          <span class="room-prog">${fait}/${st.length}</span></div>
+        <div class="room-bar"><i style="width:${st.length ? Math.round(100 * fait / st.length) : 0}%"></i></div>
+        ${beds.map((c, i) => bedHtml(c, i >= BEDS_SHOWN && !openRooms.has(s.id))).join('')}
         ${beds.length > BEDS_SHOWN ? `<button class="room-more" data-room="${s.id}">${openRooms.has(s.id) ? 'Réduire ▲' : `Voir les ${beds.length} patients ▼`}</button>` : ''}
       </section>`;
-    }).join('')}</div>`;
+    }).join('') || '<p class="muted">Aucune station pour ce filtre.</p>'}</div>`;
   }
   wireBeds(box);
   box.querySelectorAll('[data-sdd]').forEach(b => b.onclick = () => renderSdd(+b.dataset.sdd));
@@ -164,21 +179,60 @@ setTheme(theme);
 
 // ───────────────────────── Situations de départ (SDD) ─────────────────────────
 let sddQuery = '';
-const casesForSdd = n => CASES.filter(c => (c.sdd || []).includes(n));
+const casesForSdd = n => STATIONS.filter(s => s.sdd[0] === n);
+const relatedForSdd = n => CASES.filter(c => c.sdd.includes(n) && !(STATIONS_OF[c.id] || []).some(s => s.sdd[0] === n));
 const sddLabel = n => SDD_BY_N[n] ? `SDD ${n} · ${SDD_BY_N[n].t}` : `SDD ${n}`;
 const plain = t => NLP.normalize(t);
 
+const best = id => progress[id] ? progress[id].best : null;
 function bedHtml(c, hidden = false) {
-  const p = progress[c.id], f = FORMATS[c.format] || FORMATS.clinique;
-  return `<button class="bed ${p ? 'done' : ''}" data-case="${c.id}"${hidden ? ' hidden' : ''}>
+  const sts = STATIONS_OF[c.id] || [];
+  const target = domFilter !== 'all' ? sts.find(s => s.domain === domFilter) : null;
+  const scores = sts.map(s => best(s.id)).filter(x => x != null);
+  return `<button class="bed ${scores.length === sts.length && sts.length ? 'done' : ''}" data-${target ? 'station' : 'patient'}="${target ? target.id : c.id}"${hidden ? ' hidden' : ''}>
     <span class="bed-top"><span class="badge ${c.level}">${LEVELS[c.level]}</span>
-      ${p ? `<span class="score">${p.best.toFixed(1)}/20</span>` : '<span class="score muted">nouveau</span>'}</span>
+      <span class="score ${scores.length ? '' : 'muted'}">${scores.length ? `${scores.length}/${sts.length} faite${scores.length > 1 ? 's' : ''}` : 'nouveau'}</span></span>
     <span class="bed-title">${esc(c.short)}</span>
-    <span class="small muted">${c.format !== 'clinique' ? f.icon + ' ' + esc(f.label) + ' · ' : ''}${esc(shortName(c))}, ${esc(c.patient.ageLabel || c.patient.age + ' ans')}</span>
-    ${c.sdd && c.sdd.length ? `<span class="bed-sdd">${c.sdd.slice(0, 3).map(n => `SDD ${n}`).join(' · ')}</span>` : ''}
+    <span class="small muted">${esc(shortName(c))}, ${esc(c.patient.ageLabel || c.patient.age + ' ans')}</span>
+    <span class="bed-doms">${sts.map(s => `<span class="dchip ${best(s.id) != null ? 'ok' : ''} ${target === s ? 'on' : ''}" title="${esc(DOMAINS[s.domain].label)} · SDD ${s.sdd[0] || '–'}">${DOMAINS[s.domain].icon} ${esc(DOMAINS[s.domain].short)}${best(s.id) != null ? ` · ${best(s.id).toFixed(1)}` : ''}</span>`).join('')}</span>
   </button>`;
 }
-function wireBeds(root) { root.querySelectorAll('[data-case]').forEach(b => b.onclick = () => renderBrief(b.dataset.case)); }
+// Carte d'une station (recherche de SDD, page d'une SDD, page d'un patient).
+function stationHtml(s, showPatient = true) {
+  const d = DOMAINS[s.domain], b = best(s.id);
+  return `<button class="bed st-card ${b != null ? 'done' : ''}" data-station="${s.id}" style="--c:${SVC[s.service].color}">
+    <span class="bed-top"><span class="dchip on">${d.icon} ${esc(d.short)}</span>
+      <span class="score ${b != null ? '' : 'muted'}">${b != null ? b.toFixed(1) + '/20' : 'nouveau'}</span></span>
+    ${showPatient ? `<span class="bed-title">${esc(s.short)}</span>` : `<span class="bed-title">${esc(d.label)}</span>`}
+    <span class="small muted">${s.stationType === 'SANS' ? 'Sans patient' : s.stationType === 'PSS' ? 'Avec infirmier·e' : 'Avec patient'} · 8 min${showPatient ? ` · ${esc(shortName(s))}` : ''}</span>
+    ${s.sdd[0] ? `<span class="bed-sdd">${esc(sddLabel(s.sdd[0]))}</span>` : ''}
+  </button>`;
+}
+function wireBeds(root) {
+  root.querySelectorAll('[data-patient]').forEach(b => b.onclick = () => renderPatient(b.dataset.patient));
+  root.querySelectorAll('[data-station]').forEach(b => b.onclick = () => renderBrief(b.dataset.station));
+  root.querySelectorAll('[data-case]').forEach(b => b.onclick = () => renderBrief(b.dataset.case));
+}
+
+// Page d'un patient : ses stations (1 SDD + 1 domaine chacune) et le cas complet.
+function renderPatient(id) {
+  stopStation();
+  const c = byId(id), s = SVC[c.service], sts = STATIONS_OF[id] || [];
+  $app.innerHTML = `<div class="sdd-page">
+    <button class="btn ghost" id="back">← Retour à l'hôpital</button>
+    <div class="small muted">${s.icon} ${esc(s.name)} · ${LEVELS[c.level]}</div>
+    <h2>${esc(c.short)}</h2>
+    <p class="muted">${esc(shortName(c))}, ${esc(c.patient.ageLabel || c.patient.age + ' ans')}. Ce patient donne ${sts.length} station${sts.length > 1 ? 's' : ''} d'ECOS : chacune part d'une situation de départ et évalue un seul domaine, comme le jour J.</p>
+    <div class="beds">${sts.map(x => stationHtml(x, false)).join('')}</div>
+    <div class="full-case">
+      <div><b>🏥 Cas complet</b><span class="small muted">Entraînement libre : tout le parcours du patient (interrogatoire, examen, examens, traitement) en ${Math.round(c.duration / 60)} min.${progress[c.id] ? ` Meilleur score : ${progress[c.id].best.toFixed(1)}/20.` : ''}</span></div>
+      <button class="btn" data-case="${c.id}">Lancer le cas complet →</button>
+    </div>
+  </div>`;
+  document.getElementById('back').onclick = () => renderHome();
+  wireBeds($app);
+  window.scrollTo(0, 0);
+}
 
 // Recherche : par numéro de SDD ou par mots (dans les SDD, puis dans les titres des stations).
 function sddResults(q, list) {
@@ -194,11 +248,18 @@ function sddResults(q, list) {
       return `<section class="sdd-block">
         <button class="sdd-head" data-sdd="${s.n}"><b>SDD ${s.n}</b> ${esc(s.t)} <small>${SDD_FAMILIES[s.f].icon} ${esc(SDD_FAMILIES[s.f].label)}</small>
           <span class="sdd-count ${cs.length ? '' : 'zero'}">${cs.length} station${cs.length > 1 ? 's' : ''}</span></button>
-        ${cs.length ? `<div class="beds">${cs.map(c => bedHtml(c)).join('')}</div>` : '<p class="small muted">Pas encore de station pour cette situation : elle arrive.</p>'}
+        ${cs.length ? `<div class="beds">${cs.map(c => stationHtml(c)).join('')}</div>` : relatedHtml(s.n)}
       </section>`;
     }).join('')}
-    ${direct.length ? `<section class="sdd-block"><div class="sdd-head static"><b>Autres stations</b></div><div class="beds">${direct.map(c => bedHtml(c)).join('')}</div></section>` : ''}
+    ${direct.length ? `<section class="sdd-block"><div class="sdd-head static"><b>Autres stations</b></div><div class="beds">${direct.slice(0, 30).map(c => stationHtml(c)).join('')}</div></section>` : ''}
   </div>`;
+}
+
+// SDD sans station dédiée : on montre les patients où elle intervient (cas complet).
+function relatedHtml(n) {
+  const rel = relatedForSdd(n);
+  return rel.length ? `<p class="small muted">Pas encore de station dédiée. Cette situation intervient chez ${rel.length > 1 ? 'ces patients' : 'ce patient'} (cas complet) :</p><div class="beds">${rel.map(c => bedHtml(c)).join('')}</div>`
+    : '<p class="small muted">Pas encore de station pour cette situation : elle arrive.</p>';
 }
 
 function renderSddList(fam = store.get('sddFam', 'clinique')) {
@@ -209,12 +270,12 @@ function renderSddList(fam = store.get('sddFam', 'clinique')) {
   $app.innerHTML = `<div class="sdd-page">
     <button class="btn ghost" id="back">← Retour à l'hôpital</button>
     <h2>📋 Les 356 situations de départ</h2>
-    <p class="muted">Liste officielle du 2e cycle (R2C). Les stations d'ECOS partent de ces situations. ${covered}/356 ont déjà au moins une station ici.</p>
+    <p class="muted">Liste officielle du 2e cycle (R2C). Chaque station d'ECOS part d'une de ces situations. ${covered}/356 ont déjà une station dédiée ici ; les autres apparaissent dans des cas complets.</p>
     <div class="tabs">${Object.entries(SDD_FAMILIES).map(([k, f]) => `<button class="chip ${k === fam ? 'on' : ''}" data-fam="${k}">${f.icon} ${esc(f.label)} <small>(${SDD.filter(s => s.f === k).length})</small></button>`).join('')}</div>
     <div class="sdd-list">${list.map(s => {
       const cs = casesForSdd(s.n), doneN = cs.filter(c => progress[c.id]).length;
       return `<button class="sdd-row" data-sdd="${s.n}"><span class="n">${s.n}</span><span class="t">${esc(s.t)}</span>
-        <span class="sdd-count ${cs.length ? '' : 'zero'}">${cs.length ? `${doneN}/${cs.length} faite${doneN > 1 ? 's' : ''}` : 'à venir'}</span></button>`;
+        <span class="sdd-count ${cs.length ? '' : 'zero'}">${cs.length ? `${doneN}/${cs.length} faite${doneN > 1 ? 's' : ''}` : relatedForSdd(s.n).length ? 'cas complet' : 'à venir'}</span></button>`;
     }).join('')}</div></div>`;
   document.getElementById('back').onclick = () => renderHome();
   $app.querySelectorAll('[data-fam]').forEach(b => b.onclick = () => renderSddList(b.dataset.fam));
@@ -229,8 +290,7 @@ function renderSdd(n) {
     <button class="btn ghost" id="back">← Toutes les situations de départ</button>
     <div class="small muted">${SDD_FAMILIES[s.f].icon} ${esc(SDD_FAMILIES[s.f].label)}</div>
     <h2>SDD ${n} · ${esc(s.t)}</h2>
-    ${cs.length ? `<p class="muted">${cs.length} station${cs.length > 1 ? 's' : ''} partent de cette situation.</p><div class="beds">${cs.map(c => bedHtml(c)).join('')}</div>`
-      : '<p class="muted">Pas encore de station pour cette situation de départ. Elle fait partie des prochains ajouts.</p>'}
+    ${cs.length ? `<p class="muted">${cs.length} station${cs.length > 1 ? 's' : ''} partent de cette situation.</p><div class="beds">${cs.map(c => stationHtml(c)).join('')}</div>` : relatedHtml(n)}
   </div>`;
   document.getElementById('back').onclick = () => renderSddList(s.f);
   wireBeds($app);
@@ -238,38 +298,56 @@ function renderSdd(n) {
 }
 
 // ───────────────────────── Porte de la station ─────────────────────────
+// Vignette au format officiel : rôle, situation, données, « Vous devez / Vous ne devez pas », documents, type de station.
+const LIEU = { urgences: 'aux urgences', medgen: 'en cabinet de médecine générale', psy: 'en psychiatrie', pedia: 'en pédiatrie', gyneco: 'en gynécologie-obstétrique' };
+function vignetteHtml(c) {
+  const v = c.vignette || { devez: c.tasks, nepas: [] }, s = SVC[c.service];
+  const dos = v.dossier || {};
+  const li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
+  // À l'ECOS national, on est toujours interne.
+  const ctx = c.domain ? c.context.replace(/\b(E|e)xterne\b/g, (m, e) => e === 'E' ? 'Interne' : 'interne') : c.context;
+  const role = /^\s*(Vous êtes|Tu es)/.test(ctx) ? '' : `<b>Vous êtes interne ${LIEU[c.service] || 'en ' + esc(s.name.toLowerCase())}.</b> `;
+  return `<p>${role}${esc(ctx)}</p>
+    ${dos.interro && dos.interro.length ? `<h3>Ce que rapporte le patient</h3><ul class="vg-list">${dos.interro.map(([l, a]) => `<li><span>${esc(l)}</span> « ${esc(a)} »</li>`).join('')}</ul>` : ''}
+    ${dos.exam && dos.exam.length ? `<h3>Examen clinique</h3><ul class="vg-list">${dos.exam.map(([l, a]) => `<li><span>${esc(l)}</span> ${esc(a)}</li>`).join('')}</ul>` : ''}
+    ${c.vitalsText && c.domain && c.domain !== 'examen' && c.domain !== 'interro' ? `<p class="vg-vitals">📟 ${esc(c.vitalsText)}</p>` : ''}
+    ${v.dxGiven ? `<p class="vg-dx">Le diagnostic retenu est : <b>${esc(v.dxGiven)}</b>.</p>` : ''}
+    <h3>Vous devez</h3><ul class="vg-must">${li(v.devez || [])}</ul>
+    ${v.nepas && v.nepas.length ? `<h3>Vous ne devez pas</h3><ul class="vg-not">${li(v.nepas)}</ul>` : ''}
+    ${c.docs.length ? `<h3>Documents dans la station</h3><ul>${c.docs.map(d => `<li>${esc(d.title)}</li>`).join('')}</ul>` : ''}
+    ${c.domain ? `<p class="vg-type">${STATION_TYPES[c.stationType]}</p>` : ''}`;
+}
 function renderBrief(id) {
-  const c = byId(id), s = SVC[c.service];
+  const c = byId(id), s = SVC[c.service], d = c.domain ? DOMAINS[c.domain] : null;
+  const p = progress[c.id];
   $app.innerHTML = `
   <div class="brief">
-    <button class="btn ghost" id="back">← Retour à l'hôpital</button>
+    <button class="btn ghost" id="back">← ${esc(c.short)}</button>
     <article class="door" style="--c:${s.color}">
-      <div class="door-head"><small>${s.icon} Service ${esc(s.name)} · Station</small><h2>${esc(c.short)}</h2></div>
+      <div class="door-head"><small>${s.icon} ${esc(s.name)} · ${d ? 'Station ECOS' : 'Cas complet (entraînement)'}</small>
+        <h2>${d ? `${d.icon} ${esc(d.label)}` : esc(c.short)}</h2></div>
       <div class="door-body">
         <div class="door-meta">
           <span class="badge ${c.level}">${LEVELS[c.level]}</span>
-          ${c.format !== 'clinique' ? `<span class="chip">${FORMATS[c.format].icon} ${esc(FORMATS[c.format].label)}</span>` : ''}
           <span class="chip">⏱️ ${Math.round(c.duration / 60)} min</span>
+          ${d ? `<span class="chip">${c.stationType === 'SANS' ? '🗒️ Sans patient' : c.stationType === 'PSS' ? '👩‍⚕️ Avec infirmier·e' : '🧑 Avec patient'}</span>` : ''}
           ${c.course || c.events ? '<span class="chip">⚠️ Patient instable possible</span>' : ''}
-          ${progress[c.id] ? `<span class="chip">Meilleur score : ${progress[c.id].best.toFixed(1)}/20 (${progress[c.id].attempts} essai${progress[c.id].attempts > 1 ? 's' : ''})</span>` : ''}
+          ${p ? `<span class="chip">Meilleur score : ${p.best.toFixed(1)}/20 (${p.attempts} essai${p.attempts > 1 ? 's' : ''})</span>` : ''}
         </div>
-        ${c.sdd.length ? `<div class="sdd-chips">${c.sdd.map(n => `<span class="chip sdd" title="${esc(SDD_BY_N[n] ? SDD_BY_N[n].t : '')}">${esc(sddLabel(n))}</span>`).join('')}</div>` : ''}
-        <h3>Contexte</h3>
-        <p>${esc(c.context)}</p>
-        <h3>Votre mission</h3>
-        <ol>${c.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
-        <div class="tips">💬 Parle ou écris comme en vrai : interroge, examine (« j'ausculte… »), prescris (« je demande une NFS »), traite (« je donne… »). Rien n'est proposé, comme le jour J.
+        ${c.sdd.length ? `<div class="sdd-chips">${c.sdd.map(n => `<span class="chip sdd">${esc(sddLabel(n))}</span>`).join('')}</div>` : ''}
+        <div class="vignette">${vignetteHtml(c)}</div>
+        <div class="tips">💬 Parle ou écris comme en vrai${c.stationType === 'SANS' ? ' : énonce à voix haute ton raisonnement (« je demande un ECG pour… », « je mets en place… »)' : ' : interroge, examine (« j\'ausculte… »), explique'}. Rien n'est proposé, comme le jour J.
           ${Voice.canListen() ? '' : '<br>🎤 La dictée vocale n’est pas disponible dans ce navigateur (utilise Safari ou Chrome).'}</div>
       </div>
       <div class="door-foot">
         <label class="toggle"><input type="checkbox" id="opt-timed" ${settings.timed ? 'checked' : ''}> Chronomètre</label>
-        <label class="toggle"><input type="checkbox" id="opt-tts" ${settings.tts ? 'checked' : ''}> Le patient parle à voix haute</label>
+        <label class="toggle"><input type="checkbox" id="opt-tts" ${settings.tts ? 'checked' : ''}> Voix à haute voix</label>
         <span style="flex:1"></span>
-        <button class="btn primary big" id="enter">Entrer dans la salle →</button>
+        <button class="btn primary big" id="enter">Entrer dans la station →</button>
       </div>
     </article>
   </div>`;
-  document.getElementById('back').onclick = renderHome;
+  document.getElementById('back').onclick = () => renderPatient(c.caseId || c.id);
   document.getElementById('opt-timed').onchange = e => { settings.timed = e.target.checked; saveSettings(); };
   document.getElementById('opt-tts').onchange = e => { settings.tts = e.target.checked; saveSettings(); };
   document.getElementById('enter').onclick = () => startStation(id);
@@ -281,13 +359,14 @@ function startStation(id) {
   const c = byId(id), s = SVC[c.service];
   const st = new Station(c, { timed: settings.timed });
   const speakerLabel = c.speaker ? c.speaker.label : shortName(c);
-  const use3d = settings.p3d && c.patient.age >= 15 && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
+  const noPatient = c.stationType === 'SANS';
+  const use3d = !noPatient && settings.p3d && c.patient.age >= 15 && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
   const hasMon = !!c.vitals;
   $app.innerHTML = `
   <div class="station${use3d ? ' has3d' : ''}">
     <header class="st-top">
       <button class="btn" id="quit" title="Quitter">✕</button>
-      <div class="grow title">${s.icon} ${esc(c.short)}<small>${esc(s.name)} · ${LEVELS[c.level]}</small></div>
+      <div class="grow title">${c.domain ? DOMAINS[c.domain].icon + ' ' + esc(DOMAINS[c.domain].short) : s.icon + ' ' + esc(c.short)}<small>${c.sdd[0] ? esc(sddLabel(c.sdd[0])) : esc(s.name)} · ${LEVELS[c.level]}</small></div>
       <button class="btn" id="pause" title="Pause">⏸</button>
       <div class="timer" id="timer">--:--</div>
       <button class="btn end" id="finish">Terminer</button>
@@ -297,9 +376,10 @@ function startStation(id) {
         ${use3d ? '<div class="face3d" id="face3d"><span class="face3d-msg">Le patient arrive…</span></div>' : ''}
         ${hasMon ? '<div class="monitor"><div id="mon-wave"></div><div class="vitals" id="vitals"></div></div>' : ''}
         ${c.docs.length ? `<div class="docs-card"><b>📄 Documents</b>${c.docs.map((d, i) => `<button class="btn doc-btn" data-doc="${i}">${esc(d.title)}</button>`).join('')}</div>` : ''}
-        <div class="pcard"><div class="avatar" id="avatar">${c.patient.age < 3 ? '👶' : c.patient.sex === 'F' ? '👩' : c.patient.age > 65 ? '👴' : '👨'}</div>
+        ${noPatient ? '<div class="pcard"><div class="avatar">🗒️</div><div><b>Station sans patient</b><span class="mood">Exprime ton raisonnement à voix haute.</span></div></div>' : ''}
+        <div class="pcard" ${noPatient ? 'hidden' : ''}><div class="avatar" id="avatar">${c.patient.age < 3 ? '👶' : c.patient.sex === 'F' ? '👩' : c.patient.age > 65 ? '👴' : '👨'}</div>
           <div><b>${esc(c.patient.name)}</b><span class="mood">${esc(c.patient.ageLabel || c.patient.age + ' ans')}${c.speaker ? ' · accompagné(e) : ' + esc(c.speaker.label) : ''}</span><div class="mood" id="mood"></div></div></div>
-        <details class="consignes" open><summary>Consignes</summary><p>${esc(c.context)}</p><ol>${c.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>
+        <details class="consignes vignette" open><summary>📋 Vignette</summary>${vignetteHtml(c)}</details>
       </aside>
       <main class="st-main">
         <div class="log" id="log"></div>
@@ -314,6 +394,7 @@ function startStation(id) {
           <div class="st-actions">
             ${c.write ? `<button class="btn primary" id="btn-write">📝 ${esc(c.write.label)}</button>` : ''}
             ${c.dx ? '<button class="btn" id="btn-dx">🧠 <span class="hide-mobile">Annoncer mon</span> diagnostic</button>' : ''}
+            <button class="btn" id="btn-vignette">📋 Vignette</button>
             <button class="btn" id="btn-help">💡 ${settings.help ? 'Masquer l’aide' : 'Aide'}</button>
             <button class="btn" id="btn-tts">${settings.tts ? '🔊' : '🔇'} Voix</button>
           </div>
@@ -359,6 +440,8 @@ function startStation(id) {
   const subj = c.patient.age < 15 ? "L'enfant" : c.patient.sex === 'F' ? 'La patiente' : 'Le patient';
   push({ who: 'narrator', text: c.format === 'interpretation'
     ? '🔬 Station d’interprétation : le document est dans le panneau « 📄 Documents ». Analysez-le à voix haute, l’examinateur vous écoute.'
+    : noPatient ? '🗒️ Station sans patient : les examinateurs vous écoutent sans répondre. Exprimez votre raisonnement à voix haute ; les données sont sur la vignette (📋).'
+    : c.stationType === 'PSS' ? `Vous entrez dans le box. ${subj} est là, une infirmière vous assiste : donnez-lui vos consignes.`
     : `Vous entrez dans la salle. ${subj} ${c.speaker ? 'est accompagné' + (c.patient.sex === 'F' && c.patient.age >= 15 ? 'e' : '') + ' de ' + c.speaker.label + '.' : 'vous attend.'}` });
 
   // Moniteur (seulement si le patient a des constantes)
@@ -473,6 +556,10 @@ function startStation(id) {
   document.getElementById('quit').onclick = () => confirmModal('Quitter la station sans correction ?', 'Quitter', renderHome);
   if (c.dx) document.getElementById('btn-dx').onclick = () => openDx(st);
   if (c.write) document.getElementById('btn-write').onclick = () => openWrite(st);
+  document.getElementById('btn-vignette').onclick = () => {
+    openModal(`<div class="vignette">${vignetteHtml(c)}</div><div class="row"><button class="btn primary" id="m-close">Fermer</button></div>`);
+    document.getElementById('m-close').onclick = closeModal;
+  };
   document.getElementById('btn-help').onclick = e => {
     settings.help = !settings.help; saveSettings();
     const h = document.getElementById('help'); h.hidden = !settings.help;
@@ -577,7 +664,7 @@ function renderDebrief(c, r) {
       <div class="score-hero">
         <div class="score-ring" style="--p:${pct};--sc:${color}"><div><b>${r.score20.toFixed(1)}</b><span>/ 20</span></div></div>
         <div>
-          <div class="small muted">${s.icon} ${esc(s.name)} · ${LEVELS[c.level]} · durée ${fmt(r.time)}</div>
+          <div class="small muted">${c.domain ? DOMAINS[c.domain].icon + ' ' + esc(DOMAINS[c.domain].label) : s.icon + ' ' + esc(s.name) + ' · cas complet'} · ${LEVELS[c.level]} · durée ${fmt(r.time)}</div>
           <div class="verdict">${verdict}</div>
           <div class="muted">${c.dx ? 'Diagnostic' : 'Station'} : <b>${esc(c.title)}</b></div>
           ${c.sdd.length ? `<div class="sdd-chips">${c.sdd.map(n => `<span class="chip sdd">${esc(sddLabel(n))}</span>`).join('')}</div>` : ''}
@@ -626,12 +713,14 @@ function renderDebrief(c, r) {
     <div class="actions-row">
       <button class="btn primary big" id="retry">↻ Refaire cette station</button>
       ${Cloud.enabled ? '<button class="btn big" id="challenge">🎯 Défier mes amis</button>' : ''}
+      ${(STATIONS_OF[c.caseId || c.id] || []).length ? '<button class="btn big" id="patient">🧑 Les autres stations de ce patient</button>' : ''}
       <button class="btn big" id="home2">🏥 Retour à l'hôpital</button>
     </div>
   </div>`;
   document.getElementById('home').onclick = renderHome;
   document.getElementById('home2').onclick = renderHome;
   document.getElementById('retry').onclick = () => renderBrief(c.id);
+  const $pt = document.getElementById('patient'); if ($pt) $pt.onclick = () => renderPatient(c.caseId || c.id);
   const $ch = document.getElementById('challenge');
   if ($ch) $ch.onclick = () => openChallenge(c);
   document.getElementById('copy-report').onclick = async () => {
