@@ -7,6 +7,7 @@ const CATS = {
   para: { label: 'Examens complémentaires', icon: '🧪' },
   raison: { label: 'Raisonnement', icon: '🧠' },
   ttt: { label: 'Prise en charge', icon: '💉' },
+  ecrit: { label: 'Rédaction', icon: '📝' },
 };
 
 const INTENTS = [];
@@ -14,7 +15,7 @@ function I(id, cat, label, kw, def, opts = {}) { INTENTS.push({ id, cat, label, 
 
 // ───────── Communication ─────────
 I('com_presentation', 'com', 'Se présenter (nom, fonction)', 'bonjour;bonsoir;mappelle$;externe|etudiant|etudiante|interne|stagiaire', 'Bonjour.');
-I('com_identite', 'com', "Vérifier l'identité du patient", 'appelez$;nom$;prenom;naissance;quel age$;age$', "Je m'appelle {name}, j'ai {age}.");
+I('com_identite', 'com', "Vérifier l'identité du patient", 'appelez comment|nom|prenom;nom$;prenom;naissance;quel age$;age$', "Je m'appelle {name}, j'ai {age}.");
 I('com_hygiene', 'com', 'Hygiène des mains (SHA)', 'lave mains;lavage mains;friction;sha$;hydroalcool;solution hydro', '(Vous réalisez une friction hydro-alcoolique des mains.)', { who: 'narrator' });
 I('com_consentement', 'com', "Demander l'accord avant l'examen", 'accord$;permet|permettez|autorisez;vais examiner;puis examiner', "Oui, allez-y.");
 I('com_annonce', 'com', 'Expliquer / annoncer le diagnostic et la suite', 'explique|expliquer|expliquons;annonce|annoncer;resume|resumer|recapitul;allons faire;allez etre;va falloir', "D'accord… Merci de m'expliquer.");
@@ -252,7 +253,7 @@ I('tt_insuline', 'ttt', 'Insuline IV', 'insuline;insulinotherapie;actrapid;novor
 I('tt_potassium', 'ttt', 'Supplémentation potassique', 'mets|donne|injecte|perfuse|administre|passe|ajoute potassium|kcl;kcl$;chlorure potassium;supplement|supplementation|apport|apports potass|potassium;diffu k', 'Supplémentation en potassium débutée.');
 I('tt_calcium', 'ttt', 'Gluconate / chlorure de calcium', 'gluconate calcium;chlorure calcium;calcium iv|intraveineux;gluconate', 'Sel de calcium injecté.', { needsIV: true });
 I('tt_kayexalate', 'ttt', 'Résine échangeuse (Kayexalate)', 'kayexalate;resine;lokelma;polystyrene', 'Résine échangeuse de potassium donnée.');
-I('tt_bicar', 'ttt', 'Bicarbonate de sodium', 'bicarbonate;bicar$;alcalinis', 'Bicarbonate administré.', { needsIV: true });
+I('tt_bicar', 'ttt', 'Bicarbonate de sodium', 'bicarbonate sodium|perfus|perfusion|donne|injecte|passe|iv$|molaire|isotonique;bicar$;alcalinis', 'Bicarbonate administré.', { needsIV: true });
 I('tt_dialyse', 'ttt', 'Épuration extrarénale (dialyse)', 'dialyse|dialyser|hemodialyse;epuration extra|extrarenale;eer$', 'Le néphrologue organise l’épuration extrarénale.');
 I('tt_diuretique', 'ttt', 'Diurétique (furosémide)', 'furosemide;lasilix;diuretique|diuretiques', 'Furosémide administré.');
 I('tt_vni', 'ttt', 'Ventilation non invasive', 'vni$;ventilation non invasive;cpap$;bipap;oxygenotherapie haut debit;optiflow;ohd$', 'VNI débutée.');
@@ -319,5 +320,27 @@ I('tt_drainage_uri', 'ttt', 'Drainage des urines (JJ / néphrostomie)', 'sonde j
 I('tt_avis', 'ttt', 'Appel d’un spécialiste / du senior', 'avis|appel|appelle|appeler|contact|prevenir|previens neuro|neurolog|neurochir|cardio|urolog|uro$|rea$|reanimat|gastro|hepato|pneumo|nephro|pediatr|endocrin|infectio|senior|specialis|vascul|onco|ophtalm|orl$|psychiatr|samu|smur', 'Le spécialiste est prévenu et arrive.');
 I('tt_endoscopie', 'ttt', 'Endoscopie thérapeutique en urgence', 'endoscopie urgence|therapeutique|hemostatique;ligature varices|elastique;hemostase endoscopique', 'Endoscopie digestive organisée en urgence.');
 I('tt_psy', 'ttt', 'Évaluation psychiatrique / risque suicidaire', 'risque suicidaire;evaluation psy|psychiatrique;psychiatre;idees suicidaires|noires', 'Évaluation psychiatrique prévue.');
+
+// ───────── Rédaction (ordonnance, certificat, courrier) : repérés seulement dans un document écrit ─────────
+// re = motif cherché dans le texte (minuscules, sans accents, ponctuation conservée).
+function W(id, label, re) { INTENTS.push({ id, cat: 'ecrit', label, kw: '', re, def: 'Noté.', docOnly: true }); }
+W('doc_prescripteur', 'Identification du prescripteur (nom, qualité, RPPS)', String.raw`\b(dr|docteur|pr|interne|externe)\b|rpps|adeli|\bmedecin\b`);
+W('doc_date', 'Date', String.raw`\b\d{1,2}\s?[/.-]\s?\d{1,2}\s?[/.-]\s?\d{2,4}\b|\b\d{1,2}(er)? (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b|\bdate\b|\bfait le\b|aujourd`);
+W('doc_patient', 'Identification du patient (nom, prénom)', String.raw`\b(mme|madame|mr|monsieur|mlle|mademoiselle|patient|patiente|enfant)\b\s*:?\s*[a-z]|\bm\.\s*[a-z]|\bnom\b|\bprenom\b`);
+W('doc_age_poids', 'Âge et/ou poids du patient', String.raw`\b\d{1,3}\s?(ans|mois|kg|kilos?)\b|\bpoids\b|\bage\b`);
+W('doc_posologie', 'Posologie précise (dose, forme, nombre de prises)', String.raw`\b\d+([.,]\d+)?\s?(mg|g|ml|ui|µg|mcg|gouttes?|comprimes?|gelules?|sachets?|bouffees?|cp|cps|inhalations?|stylos?|ampoules?)\b`);
+W('doc_rythme', 'Rythme des prises (matin, midi, soir, fois par jour)', String.raw`fois par jour|par jour|\/ ?j\b|\bmatin\b|\bmidi\b|\bsoir\b|au coucher|toutes les \d+|\bx ?\d\b`);
+W('doc_duree', 'Durée du traitement', String.raw`pendant\s+\d+|\b\d+\s?(jours?|j|semaines?|sem|mois)\b|\bduree\b|\bqsp\b|a vie|au long cours`);
+W('doc_signature', 'Signature', String.raw`\bsignature\b|\bsigne\b|\bcachet\b`);
+W('doc_renouvellement', 'Renouvellement précisé', String.raw`renouvel|\bqsp\b|a renouveler|non renouvelable`);
+W('doc_constat', 'Description objective de ce qui est constaté (« je constate… »)', String.raw`constate|j ai examine|avoir examine|presente\s*:|l examen (clinique )?(retrouve|montre)|a l examen`);
+W('doc_dires', 'Distinguer les dires du patient (« selon ses dires »)', String.raw`selon (ses|les) dires|dit avoir|declare avoir|rapporte avoir|aux dires|selon (lui|elle)`);
+W('doc_itt', "Durée d'ITT (incapacité totale de travail)", String.raw`\bitt\b|incapacite totale (de )?travail`);
+W('doc_remis', 'Remis en main propre à l’intéressé(e)', String.raw`main(s)? propre|remis a l interesse|a sa demande|a la demande de l interesse|pour servir et valoir`);
+W('doc_destinataire', 'Destinataire du courrier (cher confrère…)', String.raw`(cher|chere|tres cher) (confrere|consoeur|collegue)|\bconfrere\b|\bconsoeur\b|\ba l attention\b`);
+W('doc_motif', 'Motif du courrier / de la demande', String.raw`\bmotif\b|je vous adresse|pour (avis|prise en charge|bilan)|adresse pour|merci de (bien vouloir|voir|recevoir)`);
+W('doc_atcd', 'Antécédents et traitements en cours', String.raw`antecedent|\batcd\b|traitement (en cours|actuel|habituel)|allergi`);
+W('doc_question', 'Question posée clairement au correspondant / à l’examen', String.raw`recherche (d|de)|\?|question|eliminer|a la recherche|suspicion|hypothese`);
+W('doc_politesse', 'Formule de politesse / remerciements', String.raw`je vous remercie|merci (de|pour)|bien confraternellement|confraternellement|cordialement|salutations`);
 
 const INTENT_BY_ID = Object.fromEntries(INTENTS.map(i => [i.id, i]));

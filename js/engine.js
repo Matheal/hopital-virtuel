@@ -6,8 +6,9 @@ class Station {
     this.c = c;
     this.t = 0;
     this.timed = opts.timed !== false;
-    this.v = { ...c.vitals };
-    this.v0 = { ...c.vitals };
+    this.v = { ...(c.vitals || {}) };
+    this.v0 = { ...(c.vitals || {}) };
+    this.docText = null;        // document rédigé (ordonnance, certificat…)
     this.factor = 1;            // vitesse d'aggravation (1 = pas traité, ≤ 0 = stabilisé)
     this.scoped = false;
     this.done = new Map();      // id -> temps (s)
@@ -21,6 +22,9 @@ class Station {
     this.unrecognized = [];
     this.listeners = [];
     this.intents = INTENTS.concat(c.extraIntents || []);
+    this.chatIntents = this.intents.filter(i => !i.docOnly); // les éléments « écrit seulement » ne se disent pas à l'oral
+    // En interprétation, on parle à l'examinateur : pas d'interrogatoire ni d'examen d'un patient.
+    if (c.format === 'interpretation') this.chatIntents = this.chatIntents.filter(i => i.own || ['raison', 'para', 'ttt'].includes(i.cat));
   }
 
   on(fn) { this.listeners.push(fn); }
@@ -100,6 +104,7 @@ class Station {
 
   severity() {
     if (this.arrest) return 'arrest';
+    if (!this.c.vitals) return 'ok';
     const v = this.v;
     if (this.c.patient.age < 3) {
       if (v.spo2 < 90 || v.fc > 200 || v.pas < 60) return 'critical';
@@ -114,7 +119,7 @@ class Station {
   // ───────── Saisie libre ─────────
   input(text) {
     if (this.over) return;
-    const matches = NLP.match(text, this.intents);
+    const matches = NLP.match(text, this.chatIntents);
     const out = [];
     if (!matches.length) {
       this.unrecognized.push(text);
@@ -122,6 +127,22 @@ class Station {
       out.push(isQuestion
         ? { who: this.speakerWho(), text: "Pardon ? Je n'ai pas bien compris votre question…" }
         : { who: 'system', text: 'Action non reconnue. Reformulez plus simplement (ex. « je prescris un ECG », « j\'ausculte les poumons »).' });
+    }
+    // Une question générique sans réponse prévue pour ce cas ne s'ajoute pas à une phrase déjà comprise
+    // (évite les « Je ne saurais pas trop dire » parasites).
+    if (matches.length > 1) {
+      const ans = this.c.answers || {};
+      const noise = m => !m.it.own && ['interro', 'exam'].includes(m.it.cat) && !(m.id in ans);
+      if (matches.some(m => !noise(m))) matches.splice(0, matches.length, ...matches.filter(m => !noise(m)));
+    }
+    // Négation (« je ne donne pas de… », « sans… », « surtout pas… ») : on ne déclenche ni traitement ni examen.
+    const toks = NLP.tokenize(text);
+    if (toks.some(w => ['pas', 'jamais', 'aucun', 'aucune', 'sans', 'eviter', 'evite', 'contre'].includes(w))) {
+      const neg = matches.filter(m => ['ttt', 'para'].includes(m.it.cat) && !m.it.own);
+      if (neg.length) {
+        matches.splice(0, matches.length, ...matches.filter(m => !neg.includes(m)));
+        if (!matches.length) out.push({ who: 'system', text: '(Noté.)' });
+      }
     }
     // La voie veineuse d'abord, si elle est dans la même phrase qu'un traitement IV
     matches.sort((a, b) => (b.id === 'tt_vvp') - (a.id === 'tt_vvp'));
@@ -158,7 +179,7 @@ class Station {
         return [{ who, text }];
       }
       case 'exam': {
-        if (id === 'ex_constantes') { this.scoped = true; return [{ who: 'narrator', text: '📟 Patient scopé : ' + this.vitalsText() }]; }
+        if (id === 'ex_constantes' && this.c.vitals) { this.scoped = true; return [{ who: 'narrator', text: '📟 Patient scopé : ' + this.vitalsText() }]; }
         return [{ who: 'narrator', text: '🩺 ' + (ans[id] ?? it.def), title: it.label }];
       }
       case 'para': {
@@ -169,12 +190,16 @@ class Station {
       }
       case 'raison':
         return [{ who: 'narrator', text: '🧠 ' + (ans[id] ?? it.def) }];
+      case 'ecrit':
+        return [{ who: 'nurse', text: ans[id] ?? it.def }];
       case 'ttt': {
         if (id === 'tt_choc_ext' || id === 'tt_mce') return this.resus(id, first);
         if (!first && !fx.repeat) return [{ who: 'nurse', text: `${it.label} : c'est déjà fait.` }];
         if (fx.eff) this.applyEff(fx.eff);
         if (fx.stab) this.factor -= fx.stab;
-        const msgs = [{ who: 'nurse', text: fx.say || it.def }];
+        // Hors prise en charge clinique (annonce, éducation, rédaction…), on explique ou on prescrit : rien n'est « administré ».
+        const talkOnly = ['annonce', 'education', 'ecrit', 'consultation'].includes(this.c.format);
+        const msgs = [fx.say ? { who: 'nurse', text: fx.say } : talkOnly ? { who: 'system', text: `📝 Noté : ${it.label}.` } : { who: 'nurse', text: it.def }];
         if (fx.react) msgs.push({ who: this.speakerWho(), text: fx.react });
         return msgs;
       }
@@ -210,9 +235,33 @@ class Station {
     return parts.join(' · ');
   }
 
+  // ───────── Document rédigé ─────────
+  // Le texte entier est analysé : chaque élément attendu présent est compté (sans limite de nombre, contrairement à l'oral).
+  writeDoc(text) {
+    if (this.over || !text.trim()) return;
+    this.docText = text;
+    const fx = this.c.fx || {};
+    // On retire ce que la version précédente du document avait apporté (ce qui a été fait à l'oral reste acquis).
+    for (const id of this.docDone || []) { this.done.delete(id); this.penalties.delete(id); }
+    this.docDone = new Set();
+    const flat = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe');
+    const found = i => i.re ? new RegExp(i.re, 'i').test(flat) : !!i.kw && NLP.test(text, i.kw);
+    const hits = this.intents.filter(i => (i.docOnly || i.cat === 'ttt' || i.cat === 'para' || i.cat === 'ecrit' || i.own) && found(i));
+    for (const it of hits) {
+      if (this.done.has(it.id)) continue;
+      this.done.set(it.id, this.t);
+      this.docDone.add(it.id);
+      const f = fx[it.id] || {};
+      if (f.pen) this.penalties.set(it.id, { pen: f.pen, why: f.why || '', label: it.label });
+    }
+    const label = (this.c.write && this.c.write.label) || 'Document';
+    this.emit([{ who: 'system', text: `📝 ${label} remis(e) à l'examinateur. Tu peux encore le modifier jusqu'à la fin : seule la dernière version compte.` }]);
+  }
+
   // ───────── Diagnostic ─────────
   setDx(text) {
     const d = this.c.dx;
+    if (!d) return;
     let level = 'none';
     if (NLP.test(text, d.full)) level = 'full';
     else if (d.partial && NLP.test(text, d.partial)) level = 'partial';
@@ -259,7 +308,7 @@ class Station {
     let score20 = Math.round((net / max) * 200) / 10;
     const missedCrit = items.filter(i => i.crit && i.got === 0);
     if (this.dead) score20 = Math.min(score20, 5);
-    return { score20, earned, max, penTotal, pens, cats, items, missedCrit, dead: this.dead, dx: this.dx, unrecognized: this.unrecognized, time: this.t };
+    return { score20, earned, max, penTotal, pens, cats, items, missedCrit, dead: this.dead, dx: this.dx, doc: this.docText, unrecognized: this.unrecognized, time: this.t };
   }
 }
 

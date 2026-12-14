@@ -30,7 +30,7 @@ const openRooms = new Set(); // services dépliés sur l'accueil
 const BEDS_SHOWN = 4;
 
 // ───────────────────────── Accueil ─────────────────────────
-function renderHome() {
+function renderHome(keepScroll) {
   stopStation();
   const done = Object.values(progress);
   const avg = done.length ? (done.reduce((s, p) => s + p.best, 0) / done.length).toFixed(1) : '–';
@@ -41,16 +41,7 @@ function renderHome() {
       <section class="room" style="--c:${s.color}">
         <div class="room-head"><span class="room-icon">${s.icon}</span><span class="room-name">${s.name}</span>
           <span class="room-count">${beds.length} patient${beds.length > 1 ? 's' : ''}</span></div>
-        ${beds.map((c, i) => {
-          const p = progress[c.id];
-          const hide = i >= BEDS_SHOWN && !openRooms.has(s.id);
-          return `<button class="bed ${p ? 'done' : ''}" data-case="${c.id}"${hide ? ' hidden' : ''}>
-            <span class="bed-top"><span class="badge ${c.level}">${LEVELS[c.level]}</span>
-              ${p ? `<span class="score">${p.best.toFixed(1)}/20</span>` : '<span class="score muted">nouveau</span>'}</span>
-            <span class="bed-title">${esc(c.short)}</span>
-            <span class="small muted">${esc(shortName(c))}, ${esc(c.patient.ageLabel || c.patient.age + ' ans')}</span>
-          </button>`;
-        }).join('') || '<div class="room-empty">Aucun patient pour l’instant</div>'}
+        ${beds.map((c, i) => bedHtml(c, i >= BEDS_SHOWN && !openRooms.has(s.id))).join('') || '<div class="room-empty">Aucun patient pour l’instant</div>'}
         ${beds.length > BEDS_SHOWN ? `<button class="room-more" data-room="${s.id}">${openRooms.has(s.id) ? 'Réduire ▲' : `Voir les ${beds.length} patients ▼`}</button>` : ''}
       </section>`;
   });
@@ -73,12 +64,17 @@ function renderHome() {
       <span class="spacer"></span>
       <button class="btn" id="btn-random">🎲 Patient au hasard</button>
     </div>
+    <div class="sdd-bar">
+      <input id="sdd-q" type="search" placeholder="🔎 Situation de départ : n° ou mot-clé (ex. 161, douleur thoracique, ordonnance…)" value="${esc(sddQuery)}" autocomplete="off">
+      <button class="btn" id="btn-sdd">📋 Les 356 situations de départ</button>
+    </div>
+    <div id="home-main">${sddQuery ? sddResults(sddQuery, list) : `
     <div class="hospital">
       ${rooms.slice(0, 4).join('')}
       <div class="corridor">Couloir</div>
       ${rooms.slice(4).join('')}
       <div class="entrance">🚪 Entrée de l'hôpital</div>
-    </div>
+    </div>`}</div>
     <details class="info">
       <summary>Comment ça marche ?</summary>
       <ul>
@@ -91,7 +87,16 @@ function renderHome() {
       <div class="warn-box">⚠️ Ces cas ont été rédigés par une IA à partir des référentiels. Ils servent à <b>s'entraîner au raisonnement</b>, pas à remplacer tes collèges et les recommandations officielles, qui font foi. Si tu repères une erreur, signale-la depuis le débrief.</div>
     </details>
   </div>`;
-  $app.querySelectorAll('[data-case]').forEach(b => b.onclick = () => renderBrief(b.dataset.case));
+  wireBeds($app);
+  const $q = document.getElementById('sdd-q');
+  $q.oninput = () => {
+    sddQuery = $q.value;
+    const pos = $q.selectionStart;
+    renderHome(true);
+    const q2 = document.getElementById('sdd-q'); q2.focus(); q2.setSelectionRange(pos, pos);
+  };
+  document.getElementById('btn-sdd').onclick = () => renderSddList();
+  $app.querySelectorAll('[data-sdd]').forEach(b => b.onclick = () => renderSdd(+b.dataset.sdd));
   $app.querySelectorAll('[data-room]').forEach(b => b.onclick = () => {
     const id = b.dataset.room;
     openRooms.has(id) ? openRooms.delete(id) : openRooms.add(id);
@@ -104,6 +109,81 @@ function renderHome() {
   };
   document.getElementById('btn-settings').onclick = openSettings;
   wireAccountButtons();
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+
+// ───────────────────────── Situations de départ (SDD) ─────────────────────────
+let sddQuery = '';
+const casesForSdd = n => CASES.filter(c => (c.sdd || []).includes(n));
+const sddLabel = n => SDD_BY_N[n] ? `SDD ${n} · ${SDD_BY_N[n].t}` : `SDD ${n}`;
+const plain = t => NLP.normalize(t);
+
+function bedHtml(c, hidden = false) {
+  const p = progress[c.id], f = FORMATS[c.format] || FORMATS.clinique;
+  return `<button class="bed ${p ? 'done' : ''}" data-case="${c.id}"${hidden ? ' hidden' : ''}>
+    <span class="bed-top"><span class="badge ${c.level}">${LEVELS[c.level]}</span>
+      ${p ? `<span class="score">${p.best.toFixed(1)}/20</span>` : '<span class="score muted">nouveau</span>'}</span>
+    <span class="bed-title">${esc(c.short)}</span>
+    <span class="small muted">${c.format !== 'clinique' ? f.icon + ' ' + esc(f.label) + ' · ' : ''}${esc(shortName(c))}, ${esc(c.patient.ageLabel || c.patient.age + ' ans')}</span>
+    ${c.sdd && c.sdd.length ? `<span class="bed-sdd">${c.sdd.slice(0, 3).map(n => `SDD ${n}`).join(' · ')}</span>` : ''}
+  </button>`;
+}
+function wireBeds(root) { root.querySelectorAll('[data-case]').forEach(b => b.onclick = () => renderBrief(b.dataset.case)); }
+
+// Recherche : par numéro de SDD ou par mots (dans les SDD, puis dans les titres des stations).
+function sddResults(q, list) {
+  const words = plain(q).split(' ').filter(Boolean);
+  const num = /^\d{1,3}$/.test(q.trim()) ? +q.trim() : null;
+  const sdds = SDD.filter(s => num ? s.n === num : words.every(w => plain(s.t).includes(w))).slice(0, 40);
+  const ids = new Set(sdds.map(s => s.n));
+  const direct = num ? [] : list.filter(c => !c.sdd.some(n => ids.has(n)) && words.every(w => plain(c.short + ' ' + c.title).includes(w)));
+  if (!sdds.length && !direct.length) return '<p class="muted center">Aucune situation de départ ni station ne correspond.</p>';
+  return `<div class="sdd-results">
+    ${sdds.map(s => {
+      const cs = list.filter(c => c.sdd.includes(s.n));
+      return `<section class="sdd-block">
+        <button class="sdd-head" data-sdd="${s.n}"><b>SDD ${s.n}</b> ${esc(s.t)} <small>${SDD_FAMILIES[s.f].icon} ${esc(SDD_FAMILIES[s.f].label)}</small>
+          <span class="sdd-count ${cs.length ? '' : 'zero'}">${cs.length} station${cs.length > 1 ? 's' : ''}</span></button>
+        ${cs.length ? `<div class="beds">${cs.map(c => bedHtml(c)).join('')}</div>` : '<p class="small muted">Pas encore de station pour cette situation : elle arrive.</p>'}
+      </section>`;
+    }).join('')}
+    ${direct.length ? `<section class="sdd-block"><div class="sdd-head static"><b>Autres stations</b></div><div class="beds">${direct.map(c => bedHtml(c)).join('')}</div></section>` : ''}
+  </div>`;
+}
+
+function renderSddList(fam = store.get('sddFam', 'clinique')) {
+  stopStation();
+  store.set('sddFam', fam);
+  const list = SDD.filter(s => s.f === fam);
+  const covered = SDD.filter(s => casesForSdd(s.n).length).length;
+  $app.innerHTML = `<div class="sdd-page">
+    <button class="btn ghost" id="back">← Retour à l'hôpital</button>
+    <h2>📋 Les 356 situations de départ</h2>
+    <p class="muted">Liste officielle du 2e cycle (R2C). Les stations d'ECOS partent de ces situations. ${covered}/356 ont déjà au moins une station ici.</p>
+    <div class="tabs">${Object.entries(SDD_FAMILIES).map(([k, f]) => `<button class="chip ${k === fam ? 'on' : ''}" data-fam="${k}">${f.icon} ${esc(f.label)} <small>(${SDD.filter(s => s.f === k).length})</small></button>`).join('')}</div>
+    <div class="sdd-list">${list.map(s => {
+      const cs = casesForSdd(s.n), doneN = cs.filter(c => progress[c.id]).length;
+      return `<button class="sdd-row" data-sdd="${s.n}"><span class="n">${s.n}</span><span class="t">${esc(s.t)}</span>
+        <span class="sdd-count ${cs.length ? '' : 'zero'}">${cs.length ? `${doneN}/${cs.length} faite${doneN > 1 ? 's' : ''}` : 'à venir'}</span></button>`;
+    }).join('')}</div></div>`;
+  document.getElementById('back').onclick = () => renderHome();
+  $app.querySelectorAll('[data-fam]').forEach(b => b.onclick = () => renderSddList(b.dataset.fam));
+  $app.querySelectorAll('[data-sdd]').forEach(b => b.onclick = () => renderSdd(+b.dataset.sdd));
+  window.scrollTo(0, 0);
+}
+
+function renderSdd(n) {
+  stopStation();
+  const s = SDD_BY_N[n], cs = casesForSdd(n);
+  $app.innerHTML = `<div class="sdd-page">
+    <button class="btn ghost" id="back">← Toutes les situations de départ</button>
+    <div class="small muted">${SDD_FAMILIES[s.f].icon} ${esc(SDD_FAMILIES[s.f].label)}</div>
+    <h2>SDD ${n} · ${esc(s.t)}</h2>
+    ${cs.length ? `<p class="muted">${cs.length} station${cs.length > 1 ? 's' : ''} partent de cette situation.</p><div class="beds">${cs.map(c => bedHtml(c)).join('')}</div>`
+      : '<p class="muted">Pas encore de station pour cette situation de départ. Elle fait partie des prochains ajouts.</p>'}
+  </div>`;
+  document.getElementById('back').onclick = () => renderSddList(s.f);
+  wireBeds($app);
   window.scrollTo(0, 0);
 }
 
@@ -118,10 +198,12 @@ function renderBrief(id) {
       <div class="door-body">
         <div class="door-meta">
           <span class="badge ${c.level}">${LEVELS[c.level]}</span>
+          ${c.format !== 'clinique' ? `<span class="chip">${FORMATS[c.format].icon} ${esc(FORMATS[c.format].label)}</span>` : ''}
           <span class="chip">⏱️ ${Math.round(c.duration / 60)} min</span>
           ${c.course || c.events ? '<span class="chip">⚠️ Patient instable possible</span>' : ''}
           ${progress[c.id] ? `<span class="chip">Meilleur score : ${progress[c.id].best.toFixed(1)}/20 (${progress[c.id].attempts} essai${progress[c.id].attempts > 1 ? 's' : ''})</span>` : ''}
         </div>
+        ${c.sdd.length ? `<div class="sdd-chips">${c.sdd.map(n => `<span class="chip sdd" title="${esc(SDD_BY_N[n] ? SDD_BY_N[n].t : '')}">${esc(sddLabel(n))}</span>`).join('')}</div>` : ''}
         <h3>Contexte</h3>
         <p>${esc(c.context)}</p>
         <h3>Votre mission</h3>
@@ -149,7 +231,8 @@ function startStation(id) {
   const c = byId(id), s = SVC[c.service];
   const st = new Station(c, { timed: settings.timed });
   const speakerLabel = c.speaker ? c.speaker.label : shortName(c);
-  const use3d = settings.p3d && c.patient.age >= 15 && !!(window.Patient3D ? Patient3D.supported() : true);
+  const use3d = settings.p3d && c.patient.age >= 15 && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
+  const hasMon = !!c.vitals;
   $app.innerHTML = `
   <div class="station${use3d ? ' has3d' : ''}">
     <header class="st-top">
@@ -162,7 +245,8 @@ function startStation(id) {
     <div class="st-body">
       <aside class="st-side">
         ${use3d ? '<div class="face3d" id="face3d"><span class="face3d-msg">Le patient arrive…</span></div>' : ''}
-        <div class="monitor"><div id="mon-wave"></div><div class="vitals" id="vitals"></div></div>
+        ${hasMon ? '<div class="monitor"><div id="mon-wave"></div><div class="vitals" id="vitals"></div></div>' : ''}
+        ${c.docs.length ? `<div class="docs-card"><b>📄 Documents</b>${c.docs.map((d, i) => `<button class="btn doc-btn" data-doc="${i}">${esc(d.title)}</button>`).join('')}</div>` : ''}
         <div class="pcard"><div class="avatar" id="avatar">${c.patient.age < 3 ? '👶' : c.patient.sex === 'F' ? '👩' : c.patient.age > 65 ? '👴' : '👨'}</div>
           <div><b>${esc(c.patient.name)}</b><span class="mood">${esc(c.patient.ageLabel || c.patient.age + ' ans')}${c.speaker ? ' · accompagné(e) : ' + esc(c.speaker.label) : ''}</span><div class="mood" id="mood"></div></div></div>
         <details class="consignes" open><summary>Consignes</summary><p>${esc(c.context)}</p><ol>${c.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>
@@ -178,7 +262,8 @@ function startStation(id) {
             <button class="btn primary send" type="submit">➤</button>
           </form>
           <div class="st-actions">
-            <button class="btn" id="btn-dx">🧠 <span class="hide-mobile">Annoncer mon</span> diagnostic</button>
+            ${c.write ? `<button class="btn primary" id="btn-write">📝 ${esc(c.write.label)}</button>` : ''}
+            ${c.dx ? '<button class="btn" id="btn-dx">🧠 <span class="hide-mobile">Annoncer mon</span> diagnostic</button>' : ''}
             <button class="btn" id="btn-help">💡 ${settings.help ? 'Masquer l’aide' : 'Aide'}</button>
             <button class="btn" id="btn-tts">${settings.tts ? '🔊' : '🔇'} Voix</button>
           </div>
@@ -222,12 +307,19 @@ function startStation(id) {
   st.on(msgs => { msgs.forEach(push); refresh(); if (st.over) endStation(); });
 
   const subj = c.patient.age < 15 ? "L'enfant" : c.patient.sex === 'F' ? 'La patiente' : 'Le patient';
-  push({ who: 'narrator', text: `Vous entrez dans la salle. ${subj} ${c.speaker ? 'est accompagné' + (c.patient.sex === 'F' && c.patient.age >= 15 ? 'e' : '') + ' de ' + c.speaker.label + '.' : 'vous attend.'}` });
+  push({ who: 'narrator', text: c.format === 'interpretation'
+    ? '🔬 Station d’interprétation : le document est dans le panneau « 📄 Documents ». Analysez-le à voix haute, l’examinateur vous écoute.'
+    : `Vous entrez dans la salle. ${subj} ${c.speaker ? 'est accompagné' + (c.patient.sex === 'F' && c.patient.age >= 15 ? 'e' : '') + ' de ' + c.speaker.label + '.' : 'vous attend.'}` });
 
-  // Moniteur
-  const canvas = document.createElement('canvas');
-  document.getElementById('mon-wave').appendChild(canvas);
-  const anim = startEcg(canvas, st);
+  // Moniteur (seulement si le patient a des constantes)
+  let anim = null;
+  if (hasMon) {
+    const canvas = document.createElement('canvas');
+    document.getElementById('mon-wave').appendChild(canvas);
+    anim = startEcg(canvas, st);
+  }
+  $app.querySelectorAll('[data-doc]').forEach(b => b.onclick = () => openDoc(c.docs[+b.dataset.doc]));
+  if (c.docs.length && c.format === 'interpretation') setTimeout(() => openDoc(c.docs[0]), 300);
 
   function refresh() {
     const r = st.remaining, $t = document.getElementById('timer');
@@ -237,7 +329,7 @@ function startStation(id) {
     const v = st.v, rd = Math.round;
     const show = st.scoped, kid = c.patient.age < 3;
     const cell = (k, label, val, alarm) => `<div class="vital ${k} ${show && alarm ? 'alarm' : ''}"><span>${label}</span><b>${show ? val : '--'}</b></div>`;
-    document.getElementById('vitals').innerHTML =
+    if (hasMon) document.getElementById('vitals').innerHTML =
       cell('fc', 'FC', st.arrest ? 'FV' : rd(v.fc), st.arrest || (kid ? v.fc > 180 || v.fc < 90 : v.fc > 120 || v.fc < 50)) +
       cell('pa', 'PA', st.arrest ? '--' : `${rd(v.pas)}/${rd(v.pad)}`, st.arrest || (kid ? v.pas < 65 : v.pas < 90 || v.pas > 180)) +
       cell('spo2', 'SpO₂', rd(v.spo2), v.spo2 < 92) +
@@ -329,7 +421,8 @@ function startStation(id) {
   };
   document.getElementById('finish').onclick = () => confirmModal('Terminer la station maintenant et voir la correction ?', 'Terminer', () => { st.over = true; endStation(); });
   document.getElementById('quit').onclick = () => confirmModal('Quitter la station sans correction ?', 'Quitter', renderHome);
-  document.getElementById('btn-dx').onclick = () => openDx(st);
+  if (c.dx) document.getElementById('btn-dx').onclick = () => openDx(st);
+  if (c.write) document.getElementById('btn-write').onclick = () => openWrite(st);
   document.getElementById('btn-help').onclick = e => {
     settings.help = !settings.help; saveSettings();
     const h = document.getElementById('help'); h.hidden = !settings.help;
@@ -346,7 +439,7 @@ function startStation(id) {
 
 function renderHelp(el, st) {
   const groups = {};
-  st.intents.filter(i => !i.clarify).forEach(i => (groups[i.cat] = groups[i.cat] || []).push(i));
+  st.intents.filter(i => !i.clarify && !i.docOnly && !i.own).forEach(i => (groups[i.cat] = groups[i.cat] || []).push(i));
   el.innerHTML = '<div class="small muted">Ce que l’app sait reconnaître (formule-le avec tes mots) :</div>' +
     Object.entries(groups).map(([cat, list]) => `<h4>${CATS[cat].icon} ${CATS[cat].label}</h4>${list.map(i => `<span class="chip">${esc(i.label)}</span>`).join('')}`).join('');
 }
@@ -418,7 +511,7 @@ function renderDebrief(c, r) {
   const pct = Math.round(r.score20 * 5);
   const color = r.score20 >= 14 ? 'var(--green)' : r.score20 >= 10 ? 'var(--amber)' : 'var(--red)';
   const verdict = r.dead ? 'Patient décédé' : r.score20 >= 16 ? 'Excellent 👏' : r.score20 >= 12 ? 'Station validée' : r.score20 >= 10 ? 'Juste' : 'À retravailler';
-  const order = ['com', 'interro', 'exam', 'para', 'raison', 'ttt'];
+  const order = ['com', 'interro', 'exam', 'para', 'raison', 'ttt', 'ecrit'];
   const rows = order.filter(k => r.cats[k]).map(k => {
     const items = r.items.filter(i => i.cat === k);
     return `<tr class="cat"><td colspan="2">${CATS[k].icon} ${CATS[k].label}</td><td class="pts">${fmtPts(r.cats[k].earned)}/${fmtPts(r.cats[k].max)}</td></tr>` +
@@ -436,7 +529,8 @@ function renderDebrief(c, r) {
         <div>
           <div class="small muted">${s.icon} ${esc(s.name)} · ${LEVELS[c.level]} · durée ${fmt(r.time)}</div>
           <div class="verdict">${verdict}</div>
-          <div class="muted">Diagnostic : <b>${esc(c.title)}</b></div>
+          <div class="muted">${c.dx ? 'Diagnostic' : 'Station'} : <b>${esc(c.title)}</b></div>
+          ${c.sdd.length ? `<div class="sdd-chips">${c.sdd.map(n => `<span class="chip sdd">${esc(sddLabel(n))}</span>`).join('')}</div>` : ''}
           ${r.penTotal ? `<div class="small" style="color:var(--red)">Pénalités : −${fmtPts(r.penTotal)} point(s)</div>` : ''}
         </div>
       </div>
@@ -451,13 +545,15 @@ function renderDebrief(c, r) {
       }).join('')}</div>
     </div>
 
-    <div class="card">
+    ${c.dx ? `<div class="card">
       <h3>Diagnostic</h3>
       <div class="dx-compare">
         <div><small>Ta réponse</small>${r.dx ? esc(r.dx.text) + (r.dx.level === 'full' ? ' ✅' : r.dx.level === 'partial' ? ' 🟠' : ' ❌') : '<i>Aucun diagnostic annoncé</i>'}</div>
         <div><small>Attendu</small>${esc(c.dx.label)}</div>
       </div>
-    </div>
+    </div>` : ''}
+    ${c.write ? `<div class="card"><h3>📝 Ton document</h3>${r.doc ? `<pre class="doc-out">${esc(r.doc)}</pre>` : '<p class="muted">Aucun document remis.</p>'}
+      ${c.write.model ? `<details class="model"><summary>Voir un exemple de document attendu</summary><pre class="doc-out">${esc(c.write.model)}</pre></details>` : ''}</div>` : ''}
 
     <div class="card">
       <h3>Grille de correction</h3>
@@ -509,6 +605,25 @@ function confirmModal(text, okLabel, onOk) {
   openModal(`<p>${esc(text)}</p><div class="row"><button class="btn" id="m-cancel">Annuler</button><button class="btn primary" id="m-ok">${esc(okLabel)}</button></div>`);
   document.getElementById('m-cancel').onclick = closeModal;
   document.getElementById('m-ok').onclick = () => { closeModal(); onOk(); };
+}
+
+// Document fourni (biologie, ECG, compte rendu…) : le HTML vient des fichiers de cas, écrits par nous.
+function openDoc(d) {
+  openModal(`<h3>📄 ${esc(d.title)}</h3><div class="doc-view">${d.html}</div><div class="row"><button class="btn primary" id="m-close">Fermer</button></div>`);
+  document.getElementById('m-close').onclick = closeModal;
+}
+
+// Rédaction (ordonnance, certificat, courrier) : corrigée par repérage des éléments attendus dans le texte.
+function openWrite(st) {
+  const w = st.c.write;
+  openModal(`<h3>📝 ${esc(w.label)}</h3>
+    <p class="small muted">Rédige comme sur papier. Seule la dernière version remise compte. ${esc(w.hint || '')}</p>
+    <textarea id="w-text" class="write-area" spellcheck="true">${esc(st.docText ?? w.tpl ?? '')}</textarea>
+    <div class="row"><button class="btn" id="m-cancel">Annuler</button><button class="btn primary" id="w-ok">Remettre le document</button></div>`);
+  const ta = document.getElementById('w-text');
+  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  document.getElementById('m-cancel').onclick = closeModal;
+  document.getElementById('w-ok').onclick = () => { st.writeDoc(ta.value); closeModal(); };
 }
 
 function openDx(st) {

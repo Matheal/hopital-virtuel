@@ -24,11 +24,13 @@ const NLP = (() => {
   const cache = new Map();
   function compile(kw) {
     if (cache.has(kw)) return cache.get(kw);
+    // Les mots vides (« qu », « vos », « on »…) sont retirés des phrases : on les retire donc aussi des motifs,
+    // sinon un motif qui en contient ne pourrait jamais être reconnu.
     const patterns = kw.split(';').map(p => p.trim()).filter(Boolean).map(p =>
       p.split(/\s+/).filter(Boolean).map(stem => stem.split('|').filter(Boolean).map(a => {
         const exact = a.endsWith('$');
         return { w: normalize(exact ? a.slice(0, -1) : a).replace(/ /g, ''), exact };
-      })));
+      }).filter(a => a.w && !STOP.has(a.w))).filter(alts => alts.length)).filter(p => p.length);
     cache.set(kw, patterns);
     return patterns;
   }
@@ -87,7 +89,8 @@ const NLP = (() => {
       const m = best(tokens, it.kw);
       if (m && m.score >= 2) cands.push({ id: it.id, score: m.score, toks: m.toks, it });
     }
-    cands.sort((a, b) => b.score - a.score);
+    // À score égal, l'action propre au cas passe avant l'action générique.
+    cands.sort((a, b) => b.score - a.score || (b.it.own ? 1 : 0) - (a.it.own ? 1 : 0));
     const taken = new Set(), out = [];
     for (const c of cands) {
       if ([...c.toks].some(i => taken.has(i))) continue;
