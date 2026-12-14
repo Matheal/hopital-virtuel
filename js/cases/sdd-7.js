@@ -1,0 +1,348 @@
+// Lot 7 : dernières SDD (tétanos, scoliose, rhumatisme psoriasique, PPR, chéloïde, hémangiome, brûlure oculaire,
+// granulome à la biopsie, tests allergologiques, contention, afflux massif de victimes).
+const NOTE7 = '(L’examinateur prend note.)';
+
+C({
+  id: 'urg-tetanos', s: 'urgences', lvl: 'ecos', fmt: 'clinique', sdd: [29, 150, 174],
+  short: 'Il n’arrive plus à ouvrir la bouche', title: 'Contracture généralisée : tétanos',
+  p: ['Marcel Joly', 79, 'M'], look: { pain: 0.5 },
+  ctx: "Vous êtes interne aux urgences. M. Joly, 79 ans, agriculteur retraité, consulte car depuis hier il n'arrive plus à ouvrir la bouche et a « le dos raide ». Prenez-le en charge.",
+  a: {
+    motif: "J'ai la mâchoire bloquée, je n'arrive plus à ouvrir la bouche. Et le dos tout raide.",
+    debut: "Depuis hier matin, ça s'aggrave.",
+    trauma: "Je me suis planté une écharde de rosier dans la main il y a 10 jours, en jardinant. Je n'ai rien fait.",
+    vaccins: "Le tétanos ? Je crois que mon dernier vaccin, c'était à l'armée.",
+    sg_fievre: "Non, pas vraiment de fièvre.",
+    sg_neuro: "Je n'ai pas perdu connaissance. Je pense normalement.",
+    traitements: "Un médicament pour la tension.",
+    ex_constantes: "T 37,8 °C, FC 108/min, PA 165/95 mmHg, FR 20/min, SpO₂ 96 %.",
+    ex_neuro: "Conscience normale. Trismus serré (ouverture buccale 1 cm), contracture des muscles du cou, de l'abdomen et du dos. Pas de déficit. Spasmes douloureux au bruit.",
+    ex_plaie: "Petite plaie suppurée de la paume gauche avec une écharde résiduelle.",
+  },
+  ki: {
+    tn_plaie: ['interro', 'Plaie récente', "blesse|blessure|plaie|coupe|piqure|ecorchure|echarde", "Je me suis planté une écharde de rosier dans la main il y a 10 jours, en jardinant. Je n'ai rien fait."],
+    tn_statut: ['interro', 'Statut vaccinal antitétanique', "vaccine|vaccinee|vaccination|vaccin|rappel tetanos|quand|dernier|jour;vaccins jour", "Le tétanos ? Je crois que mon dernier vaccin, c'était à l'armée."],
+    tn_abaisse: ['exam', 'Signe de l’abaisse-langue captif', "abaisse langue;abaisse langue captif;signe abaisse", "L'abaisse-langue introduit dans la bouche est mordu et bloqué par une contraction réflexe : signe positif."],
+    tn_rea: ['ttt', 'Hospitalisation en réanimation, au calme (risque de spasmes laryngés)', "reanimation|rea$|soins intensifs;calme|obscurite|lumiere|bruit;spasme laryng|larynge", "Réanimation contactée, il est transféré en chambre calme et sombre."],
+    tn_ig: ['ttt', 'Immunoglobulines antitétaniques', "immunoglobuline|immunoglobulines|gammaglobulines;serum antitetanique;sat$", "Immunoglobulines antitétaniques injectées."],
+    tn_vaccin: ['ttt', 'Vaccination antitétanique (dans un autre site)', "vaccin|vaccination|vacciner|rappel;anatoxine", "Première dose de vaccin injectée dans l'autre bras."],
+    tn_parage: ['ttt', 'Parage de la plaie (retirer l’écharde)', "parage;retir|enlev|extrai echarde|corps|etranger;nettoy|desinfect plaie", "Plaie parée, écharde retirée."],
+    tn_metro: ['ttt', 'Antibiothérapie par métronidazole', "metronidazole|flagyl", "Métronidazole débuté."],
+    tn_bzd: ['ttt', 'Benzodiazépines (spasmes, contractures)', "benzodiazepine|benzodiazepines|diazepam|midazolam|valium", "Diazépam : les spasmes diminuent."],
+    tn_decl: ['com', 'Déclaration obligatoire', "declaration obligatoire|declarer;ars$|maladie declaration", "Déclaration obligatoire faite à l'ARS."],
+  },
+  fx: {
+    tt_tetanos: { say: "Immunoglobulines et vaccin antitétaniques injectés en deux sites différents." },
+  },
+  dx: ['tetanos generalise;tetanos', 'tetanos', 'Tétanos généralisé (porte d’entrée : plaie de la main, sujet non vacciné)'],
+  g: 'motif, debut, trauma|tn_plaie:3!=Plaie récente (porte d’entrée), vaccins|tn_statut:2!=Statut vaccinal, ex_constantes, ex_neuro:2, tn_abaisse:2, ex_plaie, tn_rea:3!, tn_ig|tt_tetanos:3!=Immunoglobulines antitétaniques, tn_vaccin:2, tn_parage:2, tn_metro:2, tn_bzd:2, tn_decl, dx:2',
+  voir: "<b>Trismus</b> d'installation progressive, contractures permanentes avec paroxysmes, conscience normale, chez un sujet âgé <b>non vacciné</b> avec une plaie souillée : <b>tétanos</b>. Le diagnostic est clinique (abaisse-langue captif). Il se prévient par la vaccination.",
+  pec: ["Réanimation, au calme ; risque de spasme laryngé et de dysautonomie.", "Immunoglobulines + vaccination (sites différents), parage de la porte d'entrée, métronidazole.", "Benzodiazépines, curarisation et ventilation si besoin.", "Déclaration obligatoire ; la maladie n'est pas immunisante : vacciner.", "Prévention : rappels à 25, 45, 65 ans puis tous les 10 ans."],
+  pieges: ["Prendre le trismus pour un problème dentaire ou une ATM.", "Oublier le statut vaccinal devant une plaie."],
+  refs: "HCSP 2024 : prévention du tétanos ; Collège des maladies infectieuses (ECN.Pilly).",
+});
+
+C({
+  id: 'loco-scoliose', s: 'locomoteur', lvl: 'debutant', fmt: 'consultation', sdd: [65, 113],
+  short: 'Une épaule plus haute que l’autre', title: 'Scoliose de l’adolescente',
+  p: ['Zoé Fontaine', 12, 'F'], sp: 'Mère',
+  ctx: "Vous êtes externe en pédiatrie de ville. Zoé, 12 ans, est amenée par sa mère qui trouve qu'une épaule est plus haute que l'autre. Menez la consultation.",
+  a: {
+    motif: "(La mère) On a remarqué à la piscine qu'elle avait une épaule plus haute, et une hanche qui ressort.",
+    debut: "(La mère) Cet été.",
+    sg_neuro: "Non, pas de faiblesse, pas de fourmis dans les jambes.",
+    intensite: "Elle n'a pas mal au dos.",
+    gyneco_ddr: "Pas encore de règles.",
+    atcd_fam: "(La mère) Ma sœur a eu une scoliose.",
+    ped_comportement: "Elle fait de la danse deux fois par semaine.",
+  },
+  ki: {
+    sc_douleur: ['interro', 'Douleur du dos', "mal dos;douleur dos|rachis;dos douloureux", "Elle n'a pas mal au dos."],
+    sc_adams: ['exam', 'Test de penchement en avant (gibbosité)', "pencher|penchez|penche avant;adams;gibbosite|bosse;flexion avant", "Penchée en avant : gibbosité thoracique droite de 1,5 cm."],
+    sc_exam: ['exam', 'Examen debout (épaules, taille, fil à plomb, longueur des membres)', "epaules|bassin|taille|plis;fil plomb;longueur jambes|membres;debout regarder|examiner", "Épaule droite surélevée, pli de taille asymétrique ; membres de même longueur."],
+    sc_neuro: ['exam', 'Examen neurologique et cutané (scoliose secondaire)', "neurologique|reflexes|force;taches cafe|cutane|peau;examen neuro", "Examen neurologique normal, pas de tache café-au-lait."],
+    sc_puberte: ['raison', 'Stade pubertaire / croissance restante (risque d’aggravation)', "puberte|pubertaire|tanner;croissance;regles;risser", "Stade de Tanner 2, pas de règles : forte croissance restante, risque d'évolution."],
+    sc_radio: ['para', 'Radiographie du rachis entier face et profil debout (angle de Cobb)', "radio|radiographie rachis|colonne|dos;rachis entier;eos;cobb", "Radiographie : scoliose thoracique droite, angle de Cobb 22°, Risser 0."],
+    sc_ortho: ['ttt', 'Avis orthopédiste pédiatrique (corset si Cobb > 20-25° évolutif)', "orthopediste|orthopedique|chirurgien;corset;surveillance radiologique|radio", "Rendez-vous avec l'orthopédiste, un corset sera peut-être proposé."],
+    sc_sport: ['com', 'Pas de contre-indication au sport ; surveillance tous les 4-6 mois pendant la croissance', "sport|danse continuer|autorise|possible|garder;surveiller|surveillance|revoir mois", "Elle pourra continuer la danse ? Super."],
+  },
+  dx: ['scoliose idiopathique;scoliose', 'scoliose', 'Scoliose thoracique droite idiopathique de l’adolescente (Cobb 22°, croissance restante)'],
+  g: 'motif, intensite|sc_douleur=Douleur (alerte si douloureuse), sg_neuro:2, atcd_fam, sc_exam:2, sc_adams:3!, sc_neuro:2!, sc_puberte:2!, sc_radio:3!, sc_ortho:2, sc_sport:2, dx:2',
+  voir: "La scoliose est une déformation <b>tridimensionnelle</b> avec <b>gibbosité</b> (test de penchement en avant), à distinguer de l'attitude scoliotique. Le risque d'aggravation dépend de la <b>croissance restante</b> (puberté, Risser). Une scoliose douloureuse ou avec signes neurologiques doit faire chercher une cause.",
+  pec: ["Examen debout et penché en avant, neurologique, cutané.", "Radiographie du rachis entier debout (EOS si possible) : angle de Cobb, Risser.", "< 20° : surveillance ; 20-40° évolutive : corset ; > 45-50° : chirurgie.", "Surveillance clinique et radiologique pendant toute la croissance.", "Le sport est autorisé et encouragé."],
+  pieges: ["Confondre attitude scoliotique et scoliose.", "Ne pas surveiller pendant la puberté."],
+  refs: "SOFOP ; HAS : scoliose idiopathique.",
+});
+
+C({
+  id: 'loco-rhumatisme-psoriasique', s: 'locomoteur', lvl: 'ecos', fmt: 'consultation', sdd: [70, 81, 56],
+  short: 'Des doigts gonflés et des ongles abîmés', title: 'Rhumatisme psoriasique',
+  p: ['Olivier Renaud', 42, 'M'],
+  ctx: "Vous êtes interne en rhumatologie (consultation). M. Renaud, 42 ans, consulte pour des douleurs des doigts et un doigt « en saucisse ». Menez la consultation.",
+  a: {
+    motif: "J'ai mal aux doigts depuis 6 mois, et mon majeur droit est gonflé comme une saucisse.",
+    debut: "Depuis 6 mois.",
+    caractere: "Plus raide et douloureux le matin, pendant une heure. Ça me réveille la nuit.",
+    atcd_med: "J'ai du psoriasis sur les coudes depuis 10 ans.",
+    atcd_fam: "Mon père avait aussi du psoriasis.",
+    sg_cutane: "Des plaques sur les coudes et le cuir chevelu.",
+    traitements: "Une crème pour le psoriasis.",
+    tabac: "Un demi-paquet par jour.",
+  },
+  ki: {
+    rp_pso: ['interro', 'Psoriasis', "psoriasis;plaques peau|coudes", "J'ai du psoriasis sur les coudes depuis 10 ans, mon père aussi."],
+    rp_ongles: ['exam', 'Examiner les ongles (ponctuations en dé à coudre, onycholyse)', "ongle|ongles;onycholyse;de coudre|ponctuations", "Ongles : ponctuations en dé à coudre, onycholyse de 3 ongles."],
+    rp_doigts: ['exam', 'Examiner les articulations (dactylite, interphalangiennes distales)', "doigts|articulations|mains examiner|palper|regarder;dactylite|saucisse;interphalangiennes|ipd$;synovite|synovites", "Dactylite du 3e doigt droit, synovite des interphalangiennes distales de 3 doigts, déformation débutante de l'IPD de l'index."],
+    rp_rachis: ['interro', 'Rechercher une atteinte axiale (lombalgie inflammatoire), enthésites (talons)', "dos nuit|fesses|lombaire|lombalgie;talon|talons|achille|enthesite;fesse", "Parfois mal aux talons le matin. Pas de mal de dos."],
+    rp_bio: ['para', 'Bilan : CRP, facteur rhumatoïde, anti-CCP (négatifs), bilan pré-thérapeutique', "crp|vs$|bilan inflammatoire;facteur rhumatoide|fr$;anti ccp|ccp|citrullin;bilan biologique|sanguin", "CRP 18 mg/L. Facteur rhumatoïde et anti-CCP négatifs."],
+    rp_radio: ['para', 'Radiographies des mains et des pieds', "radio|radiographie|radiographies mains|pieds", "Érosions de l'IPD de l'index avec apposition périostée : aspect évocateur."],
+    rp_mtx: ['ttt', 'Traitement de fond (méthotrexate), AINS en attendant', "methotrexate;traitement fond;ains|anti inflammatoire;biotherapie|anti tnf", "Un traitement de fond, d'accord. Il y a des précautions ?"],
+    rp_mtx_precaution: ['com', 'Méthotrexate : acide folique, contraception, pas d’alcool, surveillance NFS-transaminases', "acide folique|speciafoldine;alcool;contraception|grossesse;surveillance|nfs|transaminases", "Pas d'alcool et une prise de sang régulière, compris."],
+    rp_cv: ['com', 'Prendre en charge le risque cardiovasculaire (tabac)', "tabac|fumer arret|arreter;cardiovasculaire|cardiaque risque", "J'essaierai d'arrêter de fumer."],
+  },
+  dx: ['rhumatisme psoriasique;arthrite psoriasique', 'psoriasique', 'Rhumatisme psoriasique périphérique (dactylite, atteinte des IPD, atteinte unguéale)'],
+  g: 'motif, caractere:2=Horaire inflammatoire, atcd_med|rp_pso:3!=Psoriasis personnel, atcd_fam, rp_ongles:3!, rp_doigts:3!, rp_rachis:2, rp_bio:2, rp_radio:2, rp_mtx:2!, rp_mtx_precaution:2, rp_cv, dx:2',
+  voir: "Douleurs articulaires inflammatoires avec <b>dactylite</b> (doigt en saucisse), atteinte des <b>interphalangiennes distales</b> et <b>atteinte unguéale</b> chez un patient psoriasique : <b>rhumatisme psoriasique</b>. Le facteur rhumatoïde et les anti-CCP sont négatifs.",
+  pec: ["Interrogatoire : psoriasis personnel ou familial, horaire inflammatoire, atteinte axiale, enthésites, uvéite.", "Examen : articulations, ongles, peau (cuir chevelu, ombilic, pli interfessier).", "Bilan : CRP, FR, anti-CCP ; radios des mains et pieds (érosions + apposition périostée).", "AINS, traitement de fond (méthotrexate) ; biothérapie si échec.", "Facteurs de risque cardiovasculaire, comorbidités métaboliques."],
+  pieges: ["Oublier d'examiner les ongles et la peau.", "Conclure à de l'arthrose devant une atteinte des IPD."],
+  refs: "SFR 2022 : prise en charge du rhumatisme psoriasique ; EULAR 2023.",
+});
+
+C({
+  id: 'interne-ppr', s: 'interne', lvl: 'ecos', fmt: 'consultation', sdd: [77, 56, 251],
+  short: 'Elle n’arrive plus à lever les bras le matin', title: 'Myalgies des ceintures : pseudo-polyarthrite rhizomélique',
+  p: ['Jacqueline Mallet', 74, 'F'],
+  ctx: "Vous êtes externe en médecine interne (consultation). Mme Mallet, 74 ans, consulte pour des douleurs des épaules et des cuisses depuis 6 semaines. Menez la consultation.",
+  a: {
+    motif: "J'ai mal aux épaules et aux cuisses. Le matin, je n'arrive pas à me coiffer ni à sortir du lit.",
+    debut: "Il y a 6 semaines, assez brutalement.",
+    caractere: "Le matin je suis complètement raide pendant deux heures, puis ça va un peu mieux.",
+    sg_aeg: "Je suis fatiguée, j'ai perdu 3 kilos.",
+    sg_fievre: "Un peu de fièvre le soir, 37,8.",
+    traitements: "Atorvastatine depuis 5 ans, rien de nouveau.",
+    ex_membre: "Douleur à la mobilisation des épaules et des hanches, force musculaire normale (testing 5/5). Pas de synovite des mains.",
+    bio_crp: "CRP 62 mg/L, VS 70 mm.",
+    bio_ck: "CPK normales.",
+  },
+  ki: {
+    pp_raideur: ['interro', 'Raideur matinale', "raide|raideur|rouille|derouillage;matin raide|raideur", "Le matin je suis complètement raide pendant deux heures."],
+    pp_horton: ['interro', 'Rechercher une maladie de Horton (céphalées, claudication de la mâchoire, troubles visuels)', "cephalee|cephalees|maux tete|mal tete|tempe|tempes;machoire|machonner|claudication;vue|vision|voir flou|double;cuir chevelu", "Non, pas de mal de tête, la mâchoire va bien, je vois bien."],
+    pp_temporale: ['exam', 'Palper les artères temporales', "temporale|temporales;arteres tempes|tempes palper", "Artères temporales souples, bien battantes, non douloureuses."],
+    pp_force: ['raison', 'Force musculaire normale et CPK normales (pas de myosite)', "force normale|conservee;testing;cpk|ck normales;myosite pas", "Pas de déficit, CPK normales : ce n'est pas une myopathie."],
+    pp_diag: ['raison', 'Éliminer les diagnostics différentiels (PR du sujet âgé, néoplasie, infection)', "polyarthrite rhumatoide|anti ccp|facteur rhumatoide;cancer|neoplasie;infection|endocardite;tsh$;electrophorese", "FR et anti-CCP négatifs, électrophorèse normale, TSH normale, radio thoracique normale."],
+    pp_cortico: ['ttt', 'Corticothérapie (prednisone 12,5-25 mg/j), efficacité spectaculaire attendue', "cortico|corticoides|corticotherapie|prednisone|cortancyl|prednisolone", "(Une semaine plus tard) Je revis, je peux me coiffer !"],
+    pp_mesures: ['ttt', 'Mesures associées : calcium-vitamine D, ostéodensitométrie, surveillance glycémie et TA', "calcium|vitamine d;osteodensitometrie|densitometrie|osteoporose;glycemie|tension surveiller;regime|sel", "Calcium, vitamine D et une densitométrie, d'accord."],
+    pp_alerte: ['com', 'Consulter en urgence si céphalées ou troubles visuels (Horton)', "urgence|urgent vue|vision|cephalee;troubles visuels;cecite|aveugle;mal tete consulter", "Si j'ai mal à la tête ou que ma vue baisse, je viens tout de suite."],
+  },
+  dx: ['pseudo polyarthrite rhizomelique;ppr$', 'polymyalgia|rhizomelique', 'Pseudo-polyarthrite rhizomélique (sans signe de maladie de Horton)'],
+  g: 'motif, caractere|pp_raideur:2=Raideur matinale, sg_aeg, ex_membre:2, pp_force:2, bio_crp:2!, bio_ck, pp_horton:3!, pp_temporale:2!, pp_diag:2, pp_cortico:3!, pp_mesures:2, pp_alerte:2!, dx:2',
+  voir: "Après 50 ans, des <b>douleurs des ceintures</b> (épaules, hanches) avec <b>raideur matinale</b> et syndrome inflammatoire, force et CPK normales : <b>pseudo-polyarthrite rhizomélique</b>. On cherche toujours une <b>maladie de Horton</b> associée (risque de cécité).",
+  pec: ["Signes de Horton : céphalées, hyperesthésie du cuir chevelu, claudication de la mâchoire, troubles visuels, artères temporales anormales.", "Éliminer PR, myopathie (CPK), cancer, infection, hypothyroïdie.", "Prednisone 12,5-25 mg/j, réponse rapide (sinon revoir le diagnostic), décroissance lente sur 1-2 ans.", "Mesures associées : calcium-vitamine D, ostéodensitométrie, surveillance glycémie/TA/poids.", "Horton : corticoïdes à plus forte dose en urgence, biopsie ou écho-doppler des temporales."],
+  pieges: ["Ne pas chercher les signes de Horton.", "Attribuer les myalgies à la statine sans regarder la CRP."],
+  refs: "EULAR/ACR 2015 : pseudo-polyarthrite rhizomélique ; SNFMI.",
+});
+
+C({
+  id: 'sens-cheloide', s: 'sens', lvl: 'debutant', fmt: 'consultation', sdd: [83],
+  short: 'Une boule sur l’oreille après un piercing', title: 'Cicatrice anormale : chéloïde',
+  p: ['Aïcha Diallo', 19, 'F'],
+  ctx: "Vous êtes externe en dermatologie. Mme Diallo, 19 ans, consulte pour une « boule » qui grossit sur le lobe de l'oreille gauche, depuis un piercing il y a un an. Menez la consultation.",
+  a: {
+    motif: "J'ai une boule sur le lobe de l'oreille depuis mon piercing, elle grossit et elle me gratte.",
+    debut: "Elle est apparue 2 mois après le piercing, il y a un an, et elle continue de grossir.",
+    sg_cutane: "Elle gratte et elle est un peu douloureuse.",
+    atcd_med: "J'ai déjà eu une cicatrice épaisse après un vaccin sur l'épaule.",
+    atcd_fam: "Ma mère a la même chose.",
+    traitements: "Rien.",
+  },
+  ki: {
+    ch_exam: ['exam', 'Examiner la lésion (débord de la cicatrice initiale)', "examine|regarder|palper lesion|boule|lobe|oreille;deborde|depasse cicatrice;examen lesion", "Nodule ferme, lisse, rosé, de 2 cm, qui déborde largement le trajet du piercing."],
+    ch_diff: ['raison', 'Chéloïde (déborde, ne régresse pas) vs cicatrice hypertrophique (limitée, régresse)', "cheloide;hypertrophique;deborde|depasse;regresse|regression", "Elle déborde et grossit encore : c'est une chéloïde."],
+    ch_cortico: ['ttt', 'Injections intralésionnelles de corticoïde (triamcinolone)', "injection|injections intralesionnelles|intralesionnelle|corticoide;triamcinolone|kenacort;corticoide injection", "Des injections dans la boule, toutes les 4 à 6 semaines, d'accord."],
+    ch_pas_exerese: ['com', 'Pas d’exérèse chirurgicale seule (récidive majeure)', "pas chirurgie|exerese|enlever|operer;recidive|recidiver;chirurgie seule", "Ah, si on l'enlève simplement, elle revient plus grosse ?"],
+    ch_compression: ['ttt', 'Compression (boucle de pression), gel de silicone', "compression|pression;boucle pression|clip;silicone|gel", "Une boucle qui comprime, je veux bien."],
+    ch_prev: ['com', 'Prévention : éviter les nouveaux piercings/tatouages et les gestes non nécessaires', "eviter piercing|piercings|tatouage|tatouages;prevention;nouveau piercing;terrain|predisposition", "Pas d'autre piercing, compris."],
+  },
+  dx: ['cheloide', 'cicatrice', 'Cicatrice chéloïde du lobe de l’oreille (terrain prédisposé)'],
+  g: 'motif, debut, atcd_med:2=Antécédent de cicatrice anormale, atcd_fam:2=Terrain familial, ch_exam:2, ch_diff:3!, ch_pas_exerese:3!, ch_cortico:3!, ch_compression:2, ch_prev:2, dx:2',
+  voir: "La <b>chéloïde</b> déborde la cicatrice initiale, ne régresse pas et récidive après exérèse ; la cicatrice <b>hypertrophique</b> reste limitée et s'améliore spontanément. Terrain : peau foncée, antécédents familiaux, zones (lobe, sternum, épaules).",
+  pec: ["Distinguer chéloïde et cicatrice hypertrophique.", "Injections intralésionnelles de corticoïde, compression, silicone.", "Exérèse seulement associée à un traitement adjuvant (corticoïdes, radiothérapie), jamais seule.", "Prévention chez les sujets prédisposés."],
+  pieges: ["Proposer une exérèse simple.", "Confondre avec une cicatrice hypertrophique qui va régresser."],
+  refs: "Collège de dermatologie : cicatrices anormales ; SFD.",
+});
+
+C({
+  id: 'pedia-hemangiome', s: 'pedia', lvl: 'debutant', fmt: 'education', sdd: [90, 296],
+  short: 'Une tache rouge qui grossit sur le front de son bébé', title: 'Tache cutanée du nourrisson : hémangiome infantile',
+  p: ['Jules', 0, 'M', '7 semaines'], sp: 'Mère',
+  ctx: "Vous êtes interne en pédiatrie de ville. Jules, 7 semaines, est amené par sa mère pour une tache rouge du front apparue après la naissance, qui grossit. Expliquez la situation et la conduite à tenir.",
+  a: {
+    motif: "Il a une tache rouge sur le front qui n'était pas là à la naissance et qui grossit vite.",
+    debut: "Elle est apparue vers 10 jours de vie, comme une petite tache, et elle a doublé de taille.",
+    ped_naissance: "Né à 37 semaines, 2,6 kg.",
+    ped_alimentation: "Il boit bien, il grossit bien.",
+    ex_cutane: "Tuméfaction rouge vif, framboisée, de 2 cm, du front, à 1,5 cm du sourcil, non ulcérée. Pas d'autre lésion.",
+    com_questions: "Est-ce que ça va rester toute sa vie ? Il faut l'enlever ?",
+  },
+  ki: {
+    hm_evol: ['com', 'Expliquer l’évolution : croissance jusqu’à 6-9 mois puis régression lente', "grossir|croissance mois;regresser|regression|disparaitre|diminuer|pali;plusieurs annees|ans;involution", "Donc elle grossit encore quelques mois, puis elle disparaît doucement."],
+    hm_benin: ['com', 'Tumeur vasculaire bénigne, fréquente, non contagieuse, pas de faute', "benin|benigne;frequent|frequente;pas grave|dangereux;tumeur vasculaire;pas faute", "Ouf, ce n'est pas grave."],
+    hm_alerte: ['raison', 'Rechercher les localisations à risque (yeux, nez, lèvres, siège, segmentaire)', "oeil|yeux|paupiere|vision;nez|levre|levres;segmentaire|grande taille;ulceration|ulcere|saigne;localisation risque", "Il est proche de l'œil mais n'atteint pas la paupière ; pas d'ulcération."],
+    hm_photo: ['com', 'Surveillance photographique régulière', "photo|photos|photographier;surveiller|surveillance|revoir", "Je ferai des photos toutes les semaines."],
+    hm_propra: ['ttt', 'Avis spécialisé rapide (propranolol si zone à risque ou croissance rapide)', "propranolol|hemangiol;betabloquant;dermatologue|dermatologie|centre|specialiste;avis rapide", "On prend un rendez-vous rapide en dermatologie pédiatrique."],
+    hm_ulcere: ['com', 'Signes devant faire consulter (ulcération, saignement, gêne de l’ouverture de l’œil)', "ulceration|ulcere|plaie|saignement|saigne;ouvrir oeil|paupiere;consulter si|revenir si", "Si ça saigne ou que ça gêne son œil, je reviens tout de suite."],
+  },
+  dx: null,
+  g: 'motif, debut:2=Apparition après la naissance et croissance, ped_naissance=Prématurité / petit poids, ex_cutane:2, hm_benin:2, hm_evol:3!, hm_alerte:3!, hm_propra:3!, hm_photo, hm_ulcere:2',
+  voir: "L'<b>hémangiome infantile</b> apparaît dans les premières semaines, <b>grossit jusqu'à 6-9 mois</b> puis <b>régresse lentement</b>. La plupart ne nécessitent aucun traitement ; un <b>avis rapide</b> s'impose pour les localisations à risque (péri-orbitaire, nez, lèvres, siège, segmentaire du visage) ou les formes ulcérées : <b>propranolol</b>.",
+  pec: ["Distinguer de l'angiome plan (présent à la naissance, ne grossit pas) et de la tache mongoloïde.", "Rechercher les localisations à risque fonctionnel ou esthétique, les formes segmentaires (syndrome PHACE), les hémangiomes multiples (atteinte hépatique).", "Propranolol par un centre spécialisé, idéalement avant 3 mois si indiqué.", "Surveillance photographique, consignes en cas d'ulcération."],
+  pieges: ["Rassurer sans regarder la proximité de l'œil.", "Attendre la phase de régression pour une lésion à risque."],
+  refs: "SFD / Groupe de dermatologie pédiatrique : hémangiomes infantiles ; HAS : propranolol.",
+});
+
+C({
+  id: 'sens-brulure-oeil', s: 'sens', lvl: 'debutant', fmt: 'clinique', sdd: [141, 152],
+  short: 'Du déboucheur de canalisation dans l’œil', title: 'Brûlure oculaire chimique (base)',
+  p: ['Nicolas Barbier', 36, 'M'], look: { pain: 0.8 },
+  ctx: "Vous êtes interne aux urgences. M. Barbier, 36 ans, a reçu du déboucheur de canalisation (soude) dans l'œil droit il y a 15 minutes. Il crie de douleur. Prenez-le en charge.",
+  a: {
+    motif: "J'ai pris du Destop dans l'œil, ça brûle horriblement !",
+    debut: "Il y a un quart d'heure, en débouchant l'évier.",
+    trauma: "Le produit a giclé, je n'avais pas de lunettes.",
+    allergies: "Pas d'allergie.",
+    traitements: "Rien.",
+  },
+  ki: {
+    bo_lavage: ['ttt', 'Lavage oculaire immédiat et abondant (sérum physiologique, ≥ 15-30 min)', "lavage|laver|rincer|rincage oeil|oculaire|abondant;serum physiologique;eau abondante|abondamment;irriguer|irrigation", "Lavage abondant au sérum physiologique pendant 30 minutes."],
+    bo_anesth: ['ttt', 'Collyre anesthésique pour permettre le lavage', "collyre anesthesique|anesthesiant;oxybuprocaine|cebesine|tetracaine", "Collyre anesthésique instillé : il ouvre enfin l'œil."],
+    bo_paupiere: ['ttt', 'Retourner les paupières, retirer les particules (culs-de-sac)', "paupiere|paupieres retourner|ecarter|eversion;culs sac;particules", "Paupières retournées, culs-de-sac rincés."],
+    bo_ph: ['para', 'Contrôler le pH lacrymal (bandelette) jusqu’à normalisation', "ph$;bandelette;papier ph;acidite|basicite", "pH 11 au départ, 7,5 après 30 minutes de lavage."],
+    bo_pas_neutr: ['com', 'Ne pas tenter de neutraliser le produit', "pas neutraliser;neutraliser pas|jamais;acide pas;vinaigre", "D'accord, juste de l'eau."],
+    bo_ophtalmo: ['ttt', 'Avis ophtalmologique en urgence (gravité : ischémie limbique, fluorescéine)', "ophtalmo|ophtalmologue|ophtalmologique;fluoresceine;lampe fente|biomicroscop;limbe|limbique", "L'ophtalmologue examine : ulcère cornéen étendu, ischémie limbique sur 2 heures. Hospitalisation."],
+    bo_produit: ['interro', 'Identifier le produit (acide ou base, étiquette)', "quel produit;produit nom|etiquette;acide|base|soude|basique;composition", "C'est de la soude, c'est marqué sur le flacon."],
+  },
+  dx: ['brulure chimique|caustique oeil|oculaire;brulure base|basique', 'brulure', 'Brûlure oculaire chimique par une base (soude), œil droit'],
+  g: 'bo_lavage:3!@120, bo_produit:2, bo_anesth:2, bo_paupiere:2, bo_ph:2!, bo_pas_neutr:2, bo_ophtalmo|tt_avis:3!=Avis ophtalmologique en urgence, tt_antalgique, dx:2',
+  voir: "Brûlure chimique de l'œil = <b>urgence absolue</b> : le <b>lavage immédiat et prolongé</b> passe avant tout le reste. Les <b>bases</b> (soude, ciment, chaux) sont les plus graves (pénètrent l'œil). On contrôle le pH, puis l'ophtalmologue évalue la gravité (ischémie limbique).",
+  pec: ["Lavage immédiat, abondant, prolongé (≥ 15-30 min) au sérum physiologique ou à l'eau, après collyre anesthésique.", "Retourner les paupières, nettoyer les culs-de-sac.", "pH lacrymal jusqu'à normalisation ; ne jamais neutraliser.", "Examen ophtalmologique en urgence : fluorescéine, ischémie limbique, opacité cornéenne.", "Traitement : collyres antibiotiques, corticoïdes, cycloplégiques ; suivi (risque de cécité)."],
+  pieges: ["Interroger longuement avant de laver.", "Tenter de neutraliser avec un acide."],
+  refs: "SFO : brûlures oculaires ; Collège d'ophtalmologie.",
+});
+
+C({
+  id: 'interne-interp-granulome', s: 'interne', lvl: 'ecos', fmt: 'interpretation', sdd: [179, 181, 158],
+  short: 'Compte rendu de la biopsie d’un ganglion médiastinal', title: 'Interprétation : granulome épithélioïde sans nécrose (sarcoïdose)',
+  p: ['Fatou Keita', 34, 'F'], sp: 'Examinateur',
+  ctx: "Station d'interprétation. Mme Keita, 34 ans, a des adénopathies médiastinales bilatérales découvertes sur une radio pour une toux sèche. Une biopsie ganglionnaire par écho-endoscopie bronchique a été faite. Voici le compte rendu. Analysez-le et proposez la suite.",
+  docs: [['Compte rendu d’anatomopathologie', `<p><b>Ganglion médiastinal (station 7), cytoponction écho-guidée.</b></p>
+  <p>Nombreux granulomes épithélioïdes et gigantocellulaires, bien limités, confluents, <b>sans nécrose caséeuse</b>. Pas de cellule tumorale.</p>
+  <p>Coloration de Ziehl-Neelsen : pas de BAAR. Coloration PAS / Grocott : pas de champignon.</p>
+  <p><b>Conclusion :</b> lymphadénite granulomateuse épithélioïde non nécrosante, compatible avec une sarcoïdose dans un contexte évocateur. Culture mycobactérienne en cours.</p>`]],
+  a: { com_annonce: NOTE7 },
+  ki: {
+    gr_granulome: ['raison', 'Granulome épithélioïde et gigantocellulaire', "granulome|granulomes;epithelioide|gigantocellulaire;granulomateuse", NOTE7],
+    gr_necrose: ['raison', 'Sans nécrose caséeuse : oriente vers la sarcoïdose (la nécrose caséeuse oriente vers la tuberculose)', "necrose;caseeuse;non necrosant;necrosante", NOTE7],
+    gr_tb: ['raison', 'Éliminer la tuberculose (culture, Ziehl négatif) et les autres granulomatoses', "tuberculose|bk$|mycobacterie|ziehl|culture;eliminer infection|tuberculose;champignon|mycose;lymphome", NOTE7],
+    gr_bilan: ['para', 'Bilan d’extension : calcémie, calciurie, créatinine, ECA, NFS, bilan hépatique', "calcemie|calciurie;eca$|enzyme conversion;creatinine|bilan renal;bilan hepatique;nfs", NOTE7],
+    gr_poumon: ['para', 'Scanner thoracique et EFR (DLCO)', "efr$|explorations fonctionnelles|dlco;scanner thoracique|tdm thorax|thoracique", NOTE7],
+    gr_ecg: ['para', 'ECG (± Holter, IRM cardiaque) : atteinte cardiaque', "ecg$|electrocardiogramme;holter;irm cardiaque|coeur|cardiaque", NOTE7],
+    gr_oeil: ['para', 'Examen ophtalmologique (uvéite)', "ophtalmo|ophtalmologique|ophtalmologue;uveite|oeil|yeux;lampe fente", NOTE7],
+  },
+  dx: ['sarcoidose', 'granulomatose', 'Granulomatose épithélioïde sans nécrose caséeuse compatible avec une sarcoïdose médiastino-ganglionnaire (tuberculose à éliminer)'],
+  g: 'gr_granulome:2!, gr_necrose:3!, gr_tb:3!, gr_bilan:2!, gr_poumon|bio_efr:2=Scanner thoracique et EFR, gr_ecg:2!, gr_oeil:2, dx:3',
+  voir: "Un <b>granulome épithélioïde et gigantocellulaire</b> est une réaction inflammatoire. <b>Avec nécrose caséeuse</b> : tuberculose avant tout. <b>Sans nécrose</b> : sarcoïdose (diagnostic d'élimination). Toute sarcoïdose impose un <b>bilan d'extension</b> (cœur, œil, rein, calcium).",
+  pec: ["Lire : type de réaction (aiguë, chronique, granulomateuse), nécrose, agents infectieux (Ziehl, PAS), cellules tumorales.", "Sarcoïdose : diagnostic d'élimination (tuberculose, mycoses, lymphome, médicaments, béryllium).", "Bilan : calcémie, calciurie, créatinine, ECA, NFS, bilan hépatique, EFR, ECG, examen ophtalmologique.", "Traitement seulement si atteinte menaçante (cœur, œil, rein, neurologique, poumon évolutif)."],
+  pieges: ["Conclure à une sarcoïdose sans éliminer la tuberculose.", "Oublier l'ECG et l'examen ophtalmologique."],
+  refs: "PNDS sarcoïdose 2019 ; ERS 2021.",
+});
+
+C({
+  id: 'interne-interp-allergo', s: 'interne', lvl: 'debutant', fmt: 'interpretation', sdd: [237, 155],
+  short: 'Prick-tests d’un jeune homme qui éternue chaque printemps', title: 'Interprétation : prick-tests cutanés (rhinite allergique aux pollens)',
+  p: ['Maxime Leroy', 22, 'M'], sp: 'Examinateur',
+  ctx: "Station d'interprétation. M. Leroy, 22 ans, a chaque année de mai à juillet des éternuements, une rhinorrhée claire et les yeux qui piquent. Voici les résultats des prick-tests réalisés en dehors de toute prise d'antihistaminique. Analysez-les et proposez la prise en charge.",
+  docs: [['Prick-tests (diamètre de la papule)', `<table>
+    <tr><th>Allergène</th><th>Papule</th></tr>
+    <tr><td>Témoin négatif (sérum physiologique)</td><td>0 mm</td></tr>
+    <tr><td>Témoin positif (histamine)</td><td>6 mm</td></tr>
+    <tr><td>Pollens de graminées</td><td class="ab">9 mm</td></tr>
+    <tr><td>Pollens de bouleau</td><td>1 mm</td></tr>
+    <tr><td>Acariens (<i>D. pteronyssinus</i>)</td><td>0 mm</td></tr>
+    <tr><td>Chat</td><td>0 mm</td></tr>
+    <tr><td>Alternaria</td><td>0 mm</td></tr>
+  </table>`]],
+  a: { com_annonce: NOTE7 },
+  ki: {
+    al_temoins: ['raison', 'Vérifier les témoins (négatif à 0, positif à l’histamine) : test interprétable', "temoin|temoins;histamine positif|positive;interpretable|valide", NOTE7],
+    al_gram: ['raison', 'Sensibilisation aux graminées (papule ≥ 3 mm)', "graminees positif|positive|positifs|9;sensibilisation graminees|graminees;3 mm", NOTE7],
+    al_concord: ['raison', 'Concordance avec la clinique (saisonnière mai-juillet) = allergie', "concordance|concorde|correspond|coherent;saison|saisonniere|printemps|mai|juillet;clinique correspond", NOTE7],
+    al_sensib: ['raison', 'Un test positif seul = sensibilisation, pas allergie', "sensibilisation pas allergie;positif seul|isole;pas forcement allergie", NOTE7],
+    al_eviction: ['com', 'Mesures d’éviction (fenêtres fermées aux pics polliniques, douche, vêtements)', "eviction|eviter;fenetres|fenetre;pollinique|pollen bulletin;douche|cheveux", NOTE7],
+    al_ah1: ['ttt', 'Antihistaminique oral et corticoïde nasal', "antihistaminique|antihistaminiques|anti h1|cetirizine|desloratadine|bilastine;corticoide nasal|spray nasal|nasonex|avamys", NOTE7],
+    al_itl: ['ttt', 'Immunothérapie allergénique (désensibilisation) à discuter', "desensibilisation|immunotherapie;itsl|sublinguale|comprime graminees|grazax", NOTE7],
+    al_asthme: ['interro', 'Rechercher un asthme associé', "asthme|sifflement|siffle;dyspnee|essouffl;efr$", NOTE7],
+  },
+  dx: ['rhinite allergique graminees|pollens;allergie graminees', 'rhinite allergique', 'Rhinite allergique saisonnière aux pollens de graminées'],
+  g: 'al_temoins:3!, al_gram:2!, al_sensib:2, al_concord:3!, al_asthme:2, al_eviction:2, al_ah1|tt_antiH1:2=Antihistaminique et corticoïde nasal, al_itl:2, dx:2',
+  voir: "On lit d'abord les <b>témoins</b> (négatif à 0, histamine positive), sinon le test n'est pas interprétable. Une papule ≥ 3 mm = <b>sensibilisation</b> ; on ne parle d'<b>allergie</b> que si elle <b>concorde avec la clinique</b> (ici : symptômes de mai à juillet = graminées).",
+  pec: ["Prick-tests à distance des antihistaminiques (5-7 jours), témoins obligatoires.", "Interprétation : sensibilisation ≠ allergie ; confronter à l'histoire clinique.", "Rhinite allergique : éviction, antihistaminique, corticoïde nasal, lavages.", "Immunothérapie allergénique si symptômes gênants malgré le traitement.", "Rechercher un asthme (EFR) ; patch-tests pour l'eczéma de contact, IDR pour les venins et médicaments."],
+  pieges: ["Interpréter sans regarder les témoins.", "Parler d'allergie sur un test positif sans symptôme correspondant."],
+  refs: "SFA / ARIA 2019 : rhinite allergique ; EAACI : tests cutanés.",
+});
+
+C({
+  id: 'psy-contention', s: 'psy', lvl: 'ecos', fmt: 'clinique', sdd: [244, 114, 343],
+  short: 'Le patient frappe les murs et menace l’équipe', title: 'Agitation : mise en place et suivi d’une contention mécanique',
+  p: ['Damien Royer', 31, 'M'], look: { pain: 0.1 },
+  ctx: "Vous êtes interne de garde en psychiatrie. M. Royer, 31 ans, hospitalisé sans consentement (SDT) pour un épisode maniaque, est très agité : il frappe les murs, menace les infirmiers. La désescalade verbale a échoué. Le psychiatre senior décide d'une mise en isolement avec contention. Gérez la situation.",
+  a: {
+    motif: "(Il crie.) Laissez-moi sortir ! Vous n'avez pas le droit ! Je vais tous vous dénoncer !",
+    traitements: "(Dossier) Lithium débuté il y a 3 jours, loxapine si besoin.",
+    drogues: "(Dossier) Cannabis la semaine dernière.",
+    ex_constantes: "Impossible à prendre pour l'instant.",
+  },
+  ki: {
+    co_desescalade: ['com', 'Tenter d’abord la désescalade (parler calmement, proposer un traitement per os)', "calme|calmement;desescalade;parler|discuter;proposer traitement|medicament|comprime;per os", "(Il hurle.) Je ne prends rien du tout !"],
+    co_dernier: ['raison', 'Contention = dernier recours, danger imminent pour lui ou autrui', "dernier recours;danger imminent|immediat;proteger|securite;mesure exceptionnelle", "Mesure décidée en dernier recours, pour prévenir un dommage immédiat."],
+    co_equipe: ['ttt', 'Équipe en nombre suffisant, technique sécurisée', "equipe|renfort|soignants nombre|suffisant;cinq|5 personnes;technique;securite equipe", "Cinq soignants formés réalisent la contention sans incident."],
+    co_prescr: ['ttt', 'Décision et prescription médicale écrite, durée limitée (6 h renouvelable, max 24 h)', "6 heures;six heures;ecrite;decision medicale;renouvel;24 heures;duree limitee", "Prescription écrite par le psychiatre : contention pour 6 heures."],
+    co_sedation: ['ttt', 'Traitement sédatif (loxapine / benzodiazépine)', "loxapine|loxapac;benzodiazepine|diazepam|lorazepam;sedation|sedatif|calmant;injection|im$", "Loxapine IM administrée. Il se calme progressivement."],
+    co_surv: ['ttt', 'Surveillance rapprochée : constantes, hydratation, alimentation, élimination, thrombose (HBPM)', "surveillance|surveiller;constantes;hydratation|boire;hbpm|anticoagulation|thrombose|phlebite;elimination|uriner;toutes heures", "Surveillance toutes les heures, HBPM préventive, hydratation, élimination."],
+    co_info: ['com', 'Informer le patient (motifs, durée), puis réévaluer pour lever dès que possible', "expliquer|explique|informer pourquoi|raison;lever|levee|retirer des que;reevaluer|reevaluation", "(Plus calme, après 2 heures.) … D'accord. Vous pouvez enlever les attaches ?"],
+    co_trace: ['ttt', 'Traçabilité : registre, information des proches, du JLD si prolongation', "registre;tracabilite|tracer|noter dossier;juge|jld;famille|proche informer|prevenir", "Inscription au registre, information de sa sœur."],
+  },
+  dx: null,
+  g: 'co_desescalade:2!, co_dernier:2!, co_equipe:2, co_prescr:3!, co_sedation:2, co_surv:3!, co_info:2!, co_trace:2!',
+  voir: "La contention mécanique est une mesure de <b>dernier recours</b>, sur <b>décision d'un psychiatre</b>, pour une <b>durée limitée</b> (6 h renouvelables jusqu'à 24 h en psychiatrie), avec une <b>surveillance somatique</b> rapprochée et une <b>traçabilité</b> (registre). Elle est levée dès que possible.",
+  pec: ["Désescalade verbale, traitement proposé per os, puis sédation si besoin.", "Décision médicale écrite et motivée ; 6 h renouvelables, 24 h au maximum (loi de 2022) ; information du JLD et des proches en cas de renouvellement exceptionnel.", "Surveillance : constantes, hydratation, alimentation, élimination, prévention thrombo-embolique, examen médical régulier.", "Information du patient, réévaluation et levée dès que possible ; reprise de l'épisode avec le patient.", "Registre d'isolement et de contention."],
+  pieges: ["Contention sans prescription ni durée.", "Oublier la prévention de la thrombose et l'hydratation."],
+  refs: "Loi du 22 janvier 2022 (art. L3222-5-1 CSP) ; HAS 2017 : isolement et contention en psychiatrie générale.",
+});
+
+C({
+  id: 'urg-afflux-massif', s: 'urgences', lvl: 'ecos', fmt: 'clinique', sdd: [346, 171, 175],
+  short: 'Un bus s’est renversé : 20 blessés arrivent', title: 'Situation sanitaire exceptionnelle : afflux massif de victimes et triage',
+  p: ['Cadre de santé', 45, 'F'], sp: 'Cadre de santé',
+  ctx: "Vous êtes interne aux urgences, 23 h. Le SAMU annonce un accident de car : une vingtaine de blessés vont arriver dans l'heure. Le cadre de santé est à côté de vous. Les quatre premières victimes arrivent : Paul, qui crie, avec une jambe déformée et un pouls à 100 ; Sonia, inconsciente, FR 35, pouls radial absent ; Tom, un adolescent qui marche, avec une plaie du front ; Henri, qui ne respire pas malgré la libération des voies aériennes. Organisez-vous.",
+  a: {
+    motif: "(Le cadre) Qu'est-ce qu'on fait ? On n'a que 4 box libres et un seul médecin senior.",
+    com_questions: "(Le cadre) Et les familles qui appellent, on leur dit quoi ?",
+  },
+  ki: {
+    am_planblanc: ['ttt', 'Faire déclencher le plan blanc (direction / administrateur de garde)', "plan blanc;direction|directeur|administrateur garde;plan orsan|orsec;cellule crise", "(Le cadre) J'appelle l'administrateur de garde pour déclencher le plan blanc."],
+    am_rappel: ['ttt', 'Rappeler du personnel, libérer des lits, ouvrir des zones', "rappeler|rappel personnel|medecins|soignants;liberer lits|places|box;zones;transferer|sortir patients", "Les rappels sont lancés, on libère les patients stables."],
+    am_triage: ['raison', 'Organiser un tri (urgences absolues / relatives) à l’entrée', "trier|triage|tri$;medecin trieur;start$", "Un médecin trieur est placé à l'entrée."],
+    am_b: ['raison', 'Sonia : urgence absolue (détresse respiratoire et circulatoire)', "sonia urgence|absolue|prioritaire|premier|dechocage|ua;sonia", "Sonia est conduite au déchocage en priorité."],
+    am_a: ['raison', 'Paul : urgence relative (fracture, stable)', "paul urgence|relative|attendre|stable|ur;paul", "Paul est installé en zone d'urgences relatives, antalgie."],
+    am_c: ['raison', 'Tom : impliqué / blessé léger (marche)', "tom leger|legere|implique|marche|attendre|ur;tom", "Tom est orienté vers la zone des blessés légers."],
+    am_d: ['raison', 'Henri : décédé / dépassé (ne respire pas après libération des voies aériennes)', "henri decede|depasse|mort|reanimer;henri", "Henri est déclaré décédé ; on ne mobilise pas l'équipe dessus en situation d'afflux."],
+    am_tracer: ['ttt', 'Identifier et tracer chaque victime (fiche, bracelet SINUS)', "sinus|bracelet|fiche|identifier|tracer|tracabilite;numero victime", "Chaque victime reçoit un bracelet et une fiche."],
+    am_familles: ['com', 'Cellule d’accueil des familles, communication par la direction', "familles|famille accueil|cellule;communication|communiquer direction;cump$|psychologique", "(Le cadre) On ouvre un espace pour les familles, la direction gère la communication, la CUMP est appelée."],
+  },
+  dx: null,
+  g: 'am_planblanc:3!, am_triage:3!, am_b:2!, am_a:2, am_c:2, am_d:2, am_rappel:2, am_tracer:2, am_familles:2',
+  voir: "Lors d'un afflux massif, la logique change : <b>faire le plus de bien au plus grand nombre</b>. On déclenche le <b>plan blanc</b> (directeur de l'établissement), on <b>trie</b> (urgences absolues, relatives, impliqués, décédés), on <b>trace</b> les victimes (SINUS) et on organise l'accueil des familles.",
+  pec: ["Alerte, déclenchement du plan blanc (dispositif ORSAN), cellule de crise.", "Rappel de personnel, libération de lits, zones dédiées (UA, UR, impliqués).", "Tri par un médecin trieur : UA (détresse vitale), UR, impliqués ; décédés/dépassés.", "Identification et traçabilité (SINUS), communication par la direction, cellule d'accueil des familles, CUMP."],
+  pieges: ["S'occuper du premier arrivé au lieu de trier.", "Mobiliser l'équipe sur une victime dépassée."],
+  refs: "Ministère de la Santé : guide ORSAN 2019 ; plan blanc ; SFMU : médecine de catastrophe.",
+});

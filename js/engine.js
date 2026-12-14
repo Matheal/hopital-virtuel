@@ -141,6 +141,10 @@ class Station {
         if (matches.some(m => !stray(m))) matches.splice(0, matches.length, ...matches.filter(m => !stray(m)));
       }
     }
+    // Une question (« êtes-vous vacciné ? ») interroge : elle ne déclenche pas de traitement générique.
+    if (/\?\s*$/.test(text) && matches.some(m => ['interro', 'com'].includes(m.it.cat))) {
+      matches.splice(0, matches.length, ...matches.filter(m => m.it.own || m.it.cat !== 'ttt'));
+    }
     // Négation (« je ne donne pas de… », « sans… », « surtout pas… ») : on ne déclenche ni traitement ni examen.
     const toks = NLP.tokenize(text);
     if (toks.some(w => ['pas', 'jamais', 'aucun', 'aucune', 'sans', 'eviter', 'evite', 'contre', 'arrete', 'arreter', 'arret', 'stoppe', 'stopper', 'suspends', 'suspendre'].includes(w))) {

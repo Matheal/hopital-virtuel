@@ -35,7 +35,7 @@ function parseGrid(str, skip = [], extra = {}, hasDx = true) {
   const known = w => w.split('|').every(id => id === 'dx' || INTENT_BY_ID[id] || extra[id]);
   const parts = [];
   for (const piece of str.split(',')) {
-    const head = piece.trim().match(/^[a-z0-9_|]+/);
+    const head = piece.trim().match(/^[a-zA-Z0-9_|]+/);
     const open = parts.length && (parts[parts.length - 1].split('(').length > parts[parts.length - 1].split(')').length);
     if ((head && known(head[0]) && !open) || !parts.length) parts.push(piece.trim());
     else parts[parts.length - 1] += ',' + piece;
@@ -44,7 +44,7 @@ function parseGrid(str, skip = [], extra = {}, hasDx = true) {
     let label = null;
     const eq = raw.indexOf('=');
     if (eq >= 0) { label = raw.slice(eq + 1).trim(); raw = raw.slice(0, eq).trim(); }
-    const m = raw.match(/^([a-z0-9_|]+)(?::([\d.]+))?(!)?(?:@(\d+))?(?:<([a-z0-9_+]+))?$/);
+    const m = raw.match(/^([a-zA-Z0-9_|]+)(?::([\d.]+))?(!)?(?:@(\d+))?(?:<([a-z0-9_+]+))?$/);
     if (!m) throw new Error('Grille invalide : ' + raw);
     const ids = m[1].split('|');
     const g = ids.length > 1 ? { any: ids } : { id: ids[0] };
