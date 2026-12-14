@@ -209,7 +209,7 @@ C({
     ko_dernier: ['interro', 'Heure de la dernière consommation', "dernier verre|consommation|prise;derniere fois bu|boire;depuis quand bu|boire|bu", "Mon dernier verre, c'était avant-hier soir, avant l'accident."],
     ko_halluc: ['interro', 'Rechercher hallucinations et confusion', "hallucin|voyez choses|bestioles|insectes|animaux;entendez voix;confus|confusion;ou etes|sommes|date aujourd", "Non… je ne vois rien de bizarre. On est à l'hôpital, mardi."],
     ko_bzd: ['ttt', 'Benzodiazépine à demi-vie longue (diazépam), oxazépam si atteinte hépatique', "diazepam|valium;oxazepam|seresta;benzodiazepine|benzodiazepines|bzd", "Diazépam administré. Il se calme progressivement."],
-    ko_b1: ['ttt', 'Vitamine B1 (thiamine) avant tout apport glucosé', "b1$|vitamine b1|thiamine|benerva", "Thiamine administrée."],
+    ko_b1: ['ttt', 'Vitamine B1 (thiamine) avant tout apport glucosé', "b1$;thiamine;benerva", "Thiamine administrée."],
     ko_hydrat: ['ttt', 'Hydratation, correction de K et Mg, surveillance rapprochée', "hydrat|hydratation|perfusion;potassium|kaliemie|magnesium corriger|supplementer;surveillance|surveiller rapproch|cushman|horaire", "Hydratation et supplémentation lancées, surveillance toutes les heures avec le score."],
     ko_suivi: ['com', 'Proposer un accompagnement addictologique', "addictolog|addiction;elsa$;arreter boire|alcool;sevrage accompagner|suivi;consultation alcool", "Oui… il faudrait peut-être que j'en parle à quelqu'un."],
   },
