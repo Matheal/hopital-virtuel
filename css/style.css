@@ -510,3 +510,15 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ───────── Vrais documents : ECG et imagerie ───────── */
+.modal-card.wide { width: min(1100px, 100%); }
+.ecg-wrap { overflow: auto; border-radius: 10px; border: 1px solid var(--line); max-height: 70vh; background: #fff8f6; -webkit-overflow-scrolling: touch; }
+.ecg-wrap canvas { display: block; }
+.ecg-bar { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.msg .media-btn { margin: 4px 0 2px; }
+.reading { margin-top: 6px; font-size: .9rem; }
+.reading summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.media-img { margin: 0; }
+.media-img img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 10px; background: #000; }
+.media-img figcaption { margin-top: 6px; }

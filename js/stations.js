@@ -150,6 +150,28 @@ const STATIONS_OF = {}; // id du cas → ses stations
         list.push(make(c, dom, grid, extra));
       }
     }
+    // Iconographie : un vrai document (ECG, imagerie) à analyser à voix haute, sans patient.
+    for (const [intent, m] of Object.entries(c.media || {})) {
+      if (!m.keys || !m.keys.length) continue;
+      const extra = [...(c.extraIntents || [])];
+      const grid = [{ id: 'com_presentation', pts: 1 }];
+      m.keys.forEach(([label, kw, pts], i) => {
+        const id = `ic_${m.key}_${i}`;
+        if (!extra.some(x => x.id === id)) extra.push({ id, cat: 'raison', label, kw, def: '(Noté.)', own: true });
+        grid.push({ id, pts: pts || 1 });
+      });
+      const fam = n => (SDD_BY_N[n] || {}).f;
+      const sdd = c.sdd.find(n => fam(n) === 'paraclinique') || c.sdd[0];
+      const what = m.ecg ? 'ECG 12 dérivations' : (m.title || 'document');
+      const nIc = list.filter(x => x.domain === 'iconographie').length;
+      list.push(make(c, 'iconographie', grid, {
+        ...(nIc ? { id: `${c.id}~iconographie-${nIc + 1}` } : {}),
+        sdd: [sdd].filter(Boolean), allowCats: ['com', 'raison'], extraIntents: extra, icono: { intent, media: m, what },
+        course: undefined, events: undefined, vitals: null, dx: null, write: null, docs: [],
+        vignette: { devez: [`Analyser ce ${what} de façon structurée, à voix haute${m.ecg ? ' (rythme, fréquence, conduction, QRS, repolarisation)' : ''}.`, 'Conclure par votre interprétation.'],
+          nepas: ['Interroger ou examiner le patient.', 'Proposer le traitement.'] },
+      }));
+    }
     for (const s of list) { for (const n of s.sdd) used[n] = (used[n] || 0) + 1; STATIONS.push(s); STATION_BY_ID[s.id] = s; }
     STATIONS_OF[c.id] = list;
   }

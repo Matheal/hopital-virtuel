@@ -375,6 +375,7 @@ function startStation(id) {
       <aside class="st-side">
         ${use3d ? '<div class="face3d" id="face3d"><span class="face3d-msg">Le patient arrive…</span></div>' : ''}
         ${hasMon ? '<div class="monitor"><div id="mon-wave"></div><div class="vitals" id="vitals"></div></div>' : ''}
+        ${c.icono ? `<div class="docs-card"><b>📄 Document à analyser</b><button class="btn doc-btn" id="btn-icono">${c.icono.media.ecg ? '📈' : '🩻'} ${esc(c.icono.what)}</button></div>` : ''}
         ${c.docs.length ? `<div class="docs-card"><b>📄 Documents</b>${c.docs.map((d, i) => `<button class="btn doc-btn" data-doc="${i}">${esc(d.title)}</button>`).join('')}</div>` : ''}
         ${noPatient ? '<div class="pcard"><div class="avatar">🗒️</div><div><b>Station sans patient</b><span class="mood">Exprime ton raisonnement à voix haute.</span></div></div>' : ''}
         <div class="pcard" ${noPatient ? 'hidden' : ''}><div class="avatar" id="avatar">${c.patient.age < 3 ? '👶' : c.patient.sex === 'F' ? '👩' : c.patient.age > 65 ? '👴' : '👨'}</div>
@@ -421,7 +422,10 @@ function startStation(id) {
     const cls = m.who + (m.alert ? ' alert' : '');
     el.className = 'msg ' + cls;
     const label = { you: 'Vous', patient: speakerLabel, companion: speakerLabel, nurse: 'Infirmier·e', result: '📋 Résultat' + (m.title ? ' — ' + m.title : '') }[m.who];
-    el.innerHTML = (label ? `<span class="who">${esc(label)}<span class="time">${fmt(st.t)}</span></span>` : '') + esc(m.text);
+    el.innerHTML = (label ? `<span class="who">${esc(label)}<span class="time">${fmt(st.t)}</span></span>` : '') + (m.media
+      ? `<button class="btn primary media-btn">${m.media.ecg ? '📈 Ouvrir l’ECG' : '🩻 Ouvrir l’image'}</button><details class="reading"><summary>Lecture (après la tienne)</summary>${esc(m.text)}</details>`
+      : esc(m.text));
+    if (m.media) el.querySelector('.media-btn').onclick = () => openMedia(m.media, m.title);
     $log.appendChild(el);
     $log.scrollTop = $log.scrollHeight;
     if (settings.tts && (m.who === 'patient' || m.who === 'companion')) {
@@ -452,6 +456,7 @@ function startStation(id) {
     anim = startEcg(canvas, st);
   }
   $app.querySelectorAll('[data-doc]').forEach(b => b.onclick = () => openDoc(c.docs[+b.dataset.doc]));
+  if (c.icono) { const ob = document.getElementById('btn-icono'); ob.onclick = () => openMedia(c.icono.media, c.icono.what, true); setTimeout(() => openMedia(c.icono.media, c.icono.what, true), 300); }
   if (c.docs.length && c.format === 'interpretation') setTimeout(() => openDoc(c.docs[0]), 300);
 
   function refresh() {
@@ -737,7 +742,7 @@ const fmtPts = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
 // ───────────────────────── Modales ─────────────────────────
 const $modal = document.getElementById('modal'), $mbody = document.getElementById('modal-body');
 function openModal(html) { $mbody.innerHTML = html; $modal.hidden = false; }
-function closeModal() { $modal.hidden = true; $mbody.innerHTML = ''; }
+function closeModal() { $modal.hidden = true; $mbody.innerHTML = ''; $modal.querySelector('.modal-card').classList.remove('wide'); }
 $modal.addEventListener('click', e => { if (e.target === $modal) closeModal(); });
 
 function confirmModal(text, okLabel, onOk) {
@@ -747,6 +752,16 @@ function confirmModal(text, okLabel, onOk) {
 }
 
 // Document fourni (biologie, ECG, compte rendu…) : le HTML vient des fichiers de cas, écrits par nous.
+// Vrai document (ECG ou imagerie), en grand. `exam` : station d'iconographie (pas de lecture affichée).
+function openMedia(m, title, exam) {
+  openModal(`<h3>${m.ecg ? '📈' : '🩻'} ${esc(title || 'Document')}</h3><div id="media-box"></div>
+    <div class="row"><button class="btn primary" id="m-close">Fermer</button></div>`);
+  $modal.querySelector('.modal-card').classList.add('wide');
+  const box = document.getElementById('media-box');
+  if (m.ecg) ECG.view(box, m.ecg);
+  else box.innerHTML = `<figure class="media-img"><img src="${m.img}" alt="${esc(title || 'Imagerie')}"><figcaption class="small muted">${esc(m.credit || '')}${m.page ? ` · <a href="${esc(m.page)}" target="_blank" rel="noopener">source</a>` : ''}</figcaption></figure>`;
+  document.getElementById('m-close').onclick = closeModal;
+}
 function openDoc(d) {
   openModal(`<h3>📄 ${esc(d.title)}</h3><div class="doc-view">${d.html}</div><div class="row"><button class="btn primary" id="m-close">Fermer</button></div>`);
   document.getElementById('m-close').onclick = closeModal;

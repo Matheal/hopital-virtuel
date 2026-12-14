@@ -82,7 +82,7 @@ class Station {
     }
 
     for (const p of this.pending.filter(p => p.at <= this.t)) {
-      out.push({ who: 'result', text: p.text, title: p.label });
+      out.push({ who: 'result', text: p.text, title: p.label, media: p.media });
     }
     this.pending = this.pending.filter(p => p.at > this.t);
 
@@ -159,6 +159,10 @@ class Station {
       const off = matches.filter(m => !this.c.allowCats.includes(m.it.cat));
       if (off.length) {
         matches.splice(0, matches.length, ...matches.filter(m => !off.includes(m)));
+        // Une phrase déjà comprise dans le domaine de la station : on ignore le reste sans le signaler.
+        if (matches.length) off.length = 0;
+      }
+      if (off.length) {
         const noPatient = this.c.stationType === 'SANS' && off.some(m => ['interro', 'exam'].includes(m.it.cat));
         out.push({ who: 'system', text: noPatient
           ? '🚫 Pas de patient dans cette station : les données cliniques sont sur la vignette (📋).'
@@ -168,7 +172,8 @@ class Station {
     // La voie veineuse d'abord, si elle est dans la même phrase qu'un traitement IV
     matches.sort((a, b) => (b.id === 'tt_vvp') - (a.id === 'tt_vvp'));
     for (const m of matches) out.push(...this.act(m.id));
-    this.emit(out);
+    // Pas de doublons (« (Noté.) » répété quand une phrase coche plusieurs éléments)
+    this.emit(out.filter((o, i) => !out.slice(0, i).some(p => p.who === o.who && p.text === o.text)));
   }
 
   speakerWho() { return this.c.speaker ? 'companion' : 'patient'; }
@@ -208,7 +213,7 @@ class Station {
       case 'para': {
         if (!first) return [{ who: 'nurse', text: `${it.label} : déjà demandé${this.pending.some(p => p.id === id) ? ', le résultat arrive.' : '.'}` }];
         const delay = fx.delay ?? it.delay ?? 60;
-        this.pending.push({ id, at: this.t + delay, label: it.label, text: ans[id] ?? it.def });
+        this.pending.push({ id, at: this.t + delay, label: it.label, text: ans[id] ?? it.def, media: (this.c.media || {})[id] });
         return [{ who: 'nurse', text: `${it.label} : c'est demandé. Résultat dans ~${delay < 60 ? delay + ' s' : Math.round(delay / 60) + ' min'} (temps accéléré).` }];
       }
       case 'raison':

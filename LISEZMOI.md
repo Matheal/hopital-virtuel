@@ -57,3 +57,9 @@ Copie un bloc `C({...})` d'un fichier de `js/cases/` (ex. `neuro-1.js`), change 
 ## Comptes, amis et défis
 
 Voir **COMPTES.md** pour activer les comptes (Supabase, gratuit) : progression synchronisée entre appareils, groupes d'amis avec code d'invitation, classement, défis sur un cas et comparaison des grilles.
+
+## Sources des vrais documents
+
+- **ECG** : vrais tracés 12 dérivations de la base PTB-XL (Wagner et al., PhysioNet, licence CC BY 4.0), dans `ecg/`. Le numéro du tracé est affiché sous chaque ECG.
+- **Imageries** : images libres de Wikimedia Commons, dans `img/`. L'auteur, la licence et le lien vers la source sont affichés sous chaque image.
+- Chaque document a été vérifié à l'œil avant d'être associé à un cas ; le texte du cas a été adapté au vrai document.
