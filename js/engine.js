@@ -134,6 +134,12 @@ class Station {
       const ans = this.c.answers || {};
       const noise = m => !m.it.own && ['interro', 'exam'].includes(m.it.cat) && !(m.id in ans);
       if (matches.some(m => !noise(m))) matches.splice(0, matches.length, ...matches.filter(m => !noise(m)));
+      // Hors prise en charge clinique, un traitement ou examen générique absent de la grille n'accompagne pas une phrase déjà comprise.
+      if (this.c.format && this.c.format !== 'clinique') {
+        const inGrid = new Set(this.c.grid.flatMap(g => g.any || [g.id]));
+        const stray = m => !m.it.own && ['ttt', 'para'].includes(m.it.cat) && !inGrid.has(m.id) && !(this.c.fx || {})[m.id];
+        if (matches.some(m => !stray(m))) matches.splice(0, matches.length, ...matches.filter(m => !stray(m)));
+      }
     }
     // Négation (« je ne donne pas de… », « sans… », « surtout pas… ») : on ne déclenche ni traitement ni examen.
     const toks = NLP.tokenize(text);

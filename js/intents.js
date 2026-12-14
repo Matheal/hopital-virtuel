@@ -18,7 +18,7 @@ I('com_presentation', 'com', 'Se présenter (nom, fonction)', 'bonjour;bonsoir;m
 I('com_identite', 'com', "Vérifier l'identité du patient", 'appelez comment|nom|prenom;nom$;prenom;naissance;quel age$;age$', "Je m'appelle {name}, j'ai {age}.");
 I('com_hygiene', 'com', 'Hygiène des mains (SHA)', 'lave mains;lavage mains;friction;sha$;hydroalcool;solution hydro', '(Vous réalisez une friction hydro-alcoolique des mains.)', { who: 'narrator' });
 I('com_consentement', 'com', "Demander l'accord avant l'examen", 'accord$;permet|permettez|autorisez;vais examiner;puis examiner', "Oui, allez-y.");
-I('com_annonce', 'com', 'Expliquer / annoncer le diagnostic et la suite', 'explique|expliquer|expliquons;annonce|annoncer;resume|resumer|recapitul;allons faire;allez etre;va falloir', "D'accord… Merci de m'expliquer.");
+I('com_annonce', 'com', 'Expliquer / annoncer le diagnostic et la suite', 'explique|expliquer|expliquons;annonce|annoncer;resume|resumer|recapitul;allons traiter|soigner|hospitaliser|operer|surveiller|realiser;allez hospitalise|hospitalisee|opere|operee|traite|traitee|soigne|soignee|rester;va falloir', "D'accord… Merci de m'expliquer.");
 I('com_questions', 'com', 'Vérifier la compréhension / laisser poser des questions', 'questions$;compris$;comprenez;clair$', "Non, c'est clair, merci.");
 I('com_empathie', 'com', 'Empathie / réassurance', 'comprends$;inquiet|inquiete|inquietude|angoisse|stresse;rassur;occupe vous;occuper vous', "Merci… ça me rassure un peu.");
 
@@ -72,7 +72,7 @@ I('ped_alimentation', 'interro', 'Alimentation du nourrisson', 'biberon|biberons
 I('ped_couches', 'interro', 'Diurèse (couches)', 'couche|couches;mouille', "Oui, comme d'habitude.");
 I('ped_comportement', 'interro', 'Comportement / tonus', 'comportement;tonique;joue$|jouer;sourit;somnolent;grognon|ronchon|geignard;reveille|eveille;habitude comme', "Il est comme d'habitude.");
 I('ped_apnee', 'interro', 'Apnées / cyanose', 'apnee;arrete respirer;pause respir;bleu$;cyanos', "Non, jamais.");
-I('ped_naissance', 'interro', 'Terme / naissance', 'terme$;prematur;accouchement;ne quand;naissance passee', "Né à terme, sans problème.");
+I('ped_naissance', 'interro', 'Terme / naissance', 'terme$;prematur;accouchement;naissance passee', "Né à terme, sans problème.");
 
 // ───────── Examen clinique ─────────
 I('ex_examen', 'exam', 'Examen clinique', 'examine|examiner|examen clinique', 'Que souhaitez-vous examiner précisément ? (ex. « j\'ausculte les poumons », « je palpe l\'abdomen »)', { clarify: true, who: 'narrator' });
@@ -107,7 +107,7 @@ I('bio_lactates', 'para', 'Lactates', 'lactate|lactates', 'Lactates normaux.', {
 I('bio_nfs', 'para', 'NFS', 'nfs$;numeration;hemogramme;globules;plaquette|plaquettes;hemoglobine', 'NFS dans les normes.', { delay: B });
 I('bio_iono', 'para', 'Ionogramme', 'iono|ionogramme;kaliemie;natremie;potassium;sodium', 'Ionogramme dans les normes.', { delay: B });
 I('bio_creat', 'para', 'Fonction rénale', 'creat|creatinine|creatininemie;uree;fonction renale;dfg$;clairance', 'Fonction rénale normale.', { delay: B });
-I('bio_crp', 'para', 'CRP / PCT', 'crp$;proteine c;procalcit;pct$', 'CRP < 5 mg/L.', { delay: B });
+I('bio_crp', 'para', 'CRP / PCT', 'crp$;proteine reactive;procalcit;pct$', 'CRP < 5 mg/L.', { delay: B });
 I('bio_tropo', 'para', 'Troponine', 'tropo;troponine', 'Troponine négative.', { delay: B });
 I('bio_bnp', 'para', 'BNP / NT-proBNP', 'bnp$;probnp;natriur', 'BNP normal.', { delay: B });
 I('bio_dd', 'para', 'D-dimères', 'dimere|dimeres;ddimere|ddimeres', 'D-dimères négatifs.', { delay: B });
@@ -167,10 +167,10 @@ I('tt_macrolide', 'ttt', 'Macrolide', 'macrolide;azithro|azithromycine;clarithro
 I('tt_jeun', 'ttt', 'Laisser à jeun', 'jeun$;rien manger;rien bouche', 'Patient laissé à jeun.');
 I('tt_chir', 'ttt', 'Avis / prise en charge chirurgicale', 'chirurgien|chirurgienne;chirurgical|chirurgicale|chirurgie;avis chir;bloc$|bloc operatoire;operer;appendicectomie;coelioscopie;laparoscopie', 'Le chirurgien de garde est appelé.');
 I('tt_avis_gyneco', 'ttt', 'Avis gynécologique', 'gynecologue|gyneco$;obstetricien;avis gyneco', 'Le gynécologue de garde est appelé.');
-I('tt_anti_d', 'ttt', 'Prévention anti-D', 'anti d$;antid$;rhophylac;immunoglobuline|immunoglobulines;allo immunisation|allo-immunisation;alloimmunisation', 'Immunoglobulines anti-D prescrites.');
+I('tt_anti_d', 'ttt', 'Prévention anti-D', 'antid$;rhophylac;immunoglobuline|immunoglobulines;allo immunisation|allo-immunisation;alloimmunisation', 'Immunoglobulines anti-D prescrites.');
 I('tt_methotrexate', 'ttt', 'Méthotrexate', 'methotrexate;mtx$', 'Méthotrexate prescrit.');
 I('tt_drp', 'ttt', 'Désobstruction rhinopharyngée', 'drp$;desobstru;lavage nez|nasal;serum phys nez|nasal;moucher|mouche', 'Désobstruction rhinopharyngée expliquée et réalisée.');
-I('tt_fractionnement', 'ttt', 'Fractionnement de l\'alimentation', 'fractionn;petites quantites;biberons plus;repas fractionnes', 'Fractionnement de l\'alimentation expliqué.');
+I('tt_fractionnement', 'ttt', 'Fractionnement de l\'alimentation', 'fractionn;petites quantites;biberons petits|frequents|fractionnes;repas fractionnes', 'Fractionnement de l\'alimentation expliqué.');
 I('tt_kine', 'ttt', 'Kinésithérapie respiratoire', 'kine$;kinesi', 'Kinésithérapie prescrite.');
 I('tt_retour_domicile', 'ttt', 'Retour à domicile', 'domicile;retour maison;rentrer maison|chez;sortie$;ambulatoire;rentrer$', 'Retour à domicile organisé.');
 I('tt_hospit', 'ttt', 'Hospitalisation / surveillance', 'hospitalis;hospit$;garder;surveillance hopital|urgences|scope;rea$|reanimation;usc$;soins intensifs;usic$', 'Hospitalisation organisée.');
@@ -316,7 +316,7 @@ I('tt_vitb1', 'ttt', 'Vitamine B1', 'vitamine b1;thiamine;benerva', 'Vitamine B1
 I('tt_antiemetique', 'ttt', 'Antiémétique', 'antiemetique|antiemetiques;ondansetron;zophren;primperan;metoclopramide;vogalene;anti vomissement', 'Antiémétique administré.');
 I('tt_antispasmo', 'ttt', 'Antispasmodique', 'spasfon;antispasmod;phloroglucinol', 'Antispasmodique administré.');
 I('tt_cpre', 'ttt', 'Drainage biliaire (CPRE)', 'cpre$;sphincterotomie;drainage biliaire|voies biliaires;catheterisme retrograde', 'CPRE avec drainage biliaire programmée en urgence.');
-I('tt_drainage_uri', 'ttt', 'Drainage des urines (JJ / néphrostomie)', 'sonde jj|double;double j;nephrostomie;drainage urinaire|urines|voies urinaires|rein;derivation urinaire;deriver urines', 'Drainage des urines organisé en urgence.');
+I('tt_drainage_uri', 'ttt', 'Drainage des urines (JJ / néphrostomie)', 'sonde jj;sonde double;jj$;nephrostomie;drainage urinaire;drainage urines;drainer urines|rein|reins;derivation urinaire;deriver urines', 'Drainage des urines organisé en urgence.');
 I('tt_avis', 'ttt', 'Appel d’un spécialiste / du senior', 'avis|appel|appelle|appeler|contact|prevenir|previens neuro|neurolog|neurochir|cardio|urolog|uro$|rea$|reanimat|gastro|hepato|pneumo|nephro|pediatr|endocrin|infectio|senior|specialis|vascul|onco|ophtalm|orl$|psychiatr|samu|smur', 'Le spécialiste est prévenu et arrive.');
 I('tt_endoscopie', 'ttt', 'Endoscopie thérapeutique en urgence', 'endoscopie urgence|therapeutique|hemostatique;ligature varices|elastique;hemostase endoscopique', 'Endoscopie digestive organisée en urgence.');
 I('tt_psy', 'ttt', 'Évaluation psychiatrique / risque suicidaire', 'risque suicidaire;evaluation psy|psychiatrique;psychiatre;idees suicidaires|noires', 'Évaluation psychiatrique prévue.');
