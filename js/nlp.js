@@ -15,6 +15,8 @@ const NLP = (() => {
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[^a-z0-9]+/g, ' ').replace(/\banti d\b/g, 'antid').replace(/\bm appelle\b/g, 'mappelle')
       .replace(/\bmots de\b/g, 'maux de')
+      // « avez-vous bu », « j'ai bu » : le verbe boire, pas la bandelette urinaire (BU)
+      .replace(/\b(vous|tu|il|elle|j ai|ai|as|a|avez|avons|ont|on|deja|jamais|rien|trop|pas) bu\b/g, '$1 boire')
       .replace(/^\s*(d accord|ok|okay|tres bien|bien|merci|alors|euh|bon)( madame| monsieur)?\b/, '').trim();
   }
   function tokenize(text) {
