@@ -221,7 +221,10 @@ class Station {
   askAI(text, allowed) {
     const key = 'ai' + (++this.aiSeq);
     this.emit([{ who: 'system', text: '🤖 Je réfléchis…', mid: key }]);
-    const actions = allowed.map(i => ({ id: i.id, label: i.label, cat: (CATS[i.cat] || {}).label || i.cat }));
+    // Toutes les actions sont proposées à l'IA : un geste interdit par la vignette est ainsi reconnu,
+    // puis signalé « Hors consigne » (non compté) au lieu d'un simple « non reconnu ».
+    const all = this.chatIntents;
+    const actions = all.map(i => ({ id: i.id, label: i.label, cat: (CATS[i.cat] || {}).label || i.cat }));
     const p = this.c.patient || {};
     const contexte = [this.c.format && this.c.format !== 'clinique' ? 'format ' + this.c.format : '', this.c.stationType === 'SANS' ? 'station sans patient (on parle à l’examinateur)' : '',
       p.age != null ? `patient de ${p.ageLabel || p.age + ' ans'}` : '', this.c.speaker ? 'accompagné de ' + this.c.speaker.label : '',
@@ -229,7 +232,7 @@ class Station {
     const done = res => {
       if (this.over) return this.emit([{ who: 'system', text: '', replace: key }]);
       if (res && res.id && res.confiance >= 0.8) {
-        const it = allowed.find(i => i.id === res.id);
+        const it = all.find(i => i.id === res.id);
         this.emit([{ who: 'system', text: `🤖 Compris comme : ${it.label}`, replace: key }]);
         this.input(text, { force: res.id });
       } else {
