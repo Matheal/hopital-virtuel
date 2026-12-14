@@ -18,7 +18,7 @@ I('com_presentation', 'com', 'Se présenter (nom, fonction)', 'bonjour;bonsoir;m
 I('com_identite', 'com', "Vérifier l'identité du patient", 'appelez comment|nom|prenom;nom$;prenom;naissance;quel age$;age$', "Je m'appelle {name}, j'ai {age}.");
 I('com_hygiene', 'com', 'Hygiène des mains (SHA)', 'lave mains;lavage mains;friction;sha$;hydroalcool;solution hydro', '(Vous réalisez une friction hydro-alcoolique des mains.)', { who: 'narrator' });
 I('com_consentement', 'com', "Demander l'accord avant l'examen", 'accord$;permet|permettez|autorisez;vais examiner;puis examiner', "Oui, allez-y.");
-I('com_annonce', 'com', 'Expliquer / annoncer le diagnostic et la suite', 'explique|expliquer|expliquons;annonce|annoncer;resume|resumer|recapitul;allons traiter|soigner|hospitaliser|operer|surveiller|realiser;allez hospitalise|hospitalisee|opere|operee|traite|traitee|soigne|soignee|rester;va falloir', "D'accord… Merci de m'expliquer.");
+I('com_annonce', 'com', 'Expliquer / annoncer le diagnostic et la suite', 'explique|expliquer|expliquons;annonce|annoncer;resume|resumer|recapitul;allons traiter|soigner|hospitaliser|operer|surveiller|realiser;allez hospitalise|hospitalisee|opere|operee|traite|traitee|soigne|soignee|rester;va falloir;agit$;diagnostic;resultats montrent|retrouvent|confirment;examens montrent|retrouvent|confirment;souffrez$;atteint$|atteinte$;mauvaise nouvelle;nouvelle annoncer', "D'accord… Merci de m'expliquer.");
 I('com_questions', 'com', 'Vérifier la compréhension / laisser poser des questions', 'questions$;compris$;comprenez;clair$', "Non, c'est clair, merci.");
 I('com_empathie', 'com', 'Empathie / réassurance', 'comprends$;inquiet|inquiete|inquietude|angoisse|stresse;rassur;occupe vous;occuper vous', "Merci… ça me rassure un peu.");
 
@@ -28,7 +28,7 @@ I('debut', 'interro', 'Date / heure de début', 'quand$;depuis;debut|debute;comm
 I('mode_debut', 'interro', "Mode d'installation (brutal / progressif)", 'brutal|brutalement|soudain|soudainement;progressif|progressivement;coup$;installe', "Plutôt progressivement.");
 I('localisation', 'interro', 'Localisation de la douleur', 'ou$ mal;ou$ douleur;ou$ situe;localis;montrer|montrez;endroit;ou$ exactement', "Je ne saurais pas trop dire.");
 I('irradiation', 'interro', 'Irradiation', 'irradi;diffuse;propage;descend;remonte;ailleurs;part quelque', "Non, ça reste au même endroit.");
-I('caractere', 'interro', 'Type de douleur', 'type douleur;type mal;comme$;ressemble;serre|serrement|etau|oppress|brulure|pique|poignard|crampe;decrire|decrivez|decrire;caracter', "C'est difficile à décrire.");
+I('caractere', 'interro', 'Type de douleur', 'type douleur;type mal;comment$ mal|douleur;quel genre|sorte mal|douleur;comme$;ressemble;serre|serrement|etau|oppress|brulure|pique|poignard|crampe;decrire|decrivez|decrire;caracter', "C'est difficile à décrire.");
 I('intensite', 'interro', 'Intensité (EVA)', 'intensite;eva$;note|noter;fort$|forte$;10$', "Je dirais 5 sur 10.");
 I('facteurs', 'interro', 'Facteurs aggravants / calmants', 'soulage|calme|aggrave|augmente|diminue|ameliore;position douleur|mal;effort$;inspir|respirez fort;declenche douleur|mal;bougez|bouger mal', "Rien de particulier.");
 I('deja', 'interro', 'Épisodes antérieurs', 'deja$;premiere fois;auparavant;episode precedent;avant ca;deja arrive', "Non, c'est la première fois.");
@@ -49,9 +49,9 @@ I('sg_cutane', 'interro', 'Signes cutanés', 'bouton;rougeur;plaque;demange|dema
 I('sg_oedeme', 'interro', 'Œdèmes / jambes gonflées', 'gonfl jambe|cheville|pied;oedeme;enfle;jambes lourdes', "Non.");
 I('sg_aeg', 'interro', 'AEG (poids, appétit, asthénie)', 'poids;maigri;amaigr;fatigue|fatigu;asthenie;appetit;anorexie', "Non, pas de changement de ce côté-là.");
 I('sg_gorge', 'interro', 'Gorge / voix / déglutition', 'gorge;avaler|deglut;voix$;levre|levres;langue$', "Non, la gorge ça va.");
-I('atcd_med', 'interro', 'Antécédents médicaux', 'antecedent;maladie|malade|maladies;probleme sante;suivi$|suivie$;chronique', "Non, rien de particulier.");
+I('atcd_med', 'interro', 'Antécédents médicaux', 'antecedent|antecedents|atcd$;maladie|malade|maladies;probleme sante;suivi$|suivie$;chronique', "Non, rien de particulier.");
 I('fdr_cv', 'interro', 'Facteurs de risque cardiovasculaire', 'diabete|diabetique;hypertension|tension$;cholesterol;facteur risque;cardiovasc', "Non, pas que je sache.");
-I('atcd_chir', 'interro', 'Antécédents chirurgicaux', 'opere|operee|operation;chirurg;intervention', "Non, jamais opéré.");
+I('atcd_chir', 'interro', 'Antécédents chirurgicaux', 'opere|operee|operation;chirurg;intervention;antecedent|antecedents|atcd$ chirurg|operatoire|operation;deja opere|operee|operation|chirurg|intervention', "Non, jamais opéré.");
 I('atcd_fam', 'interro', 'Antécédents familiaux', 'famille;familial|familiaux;parents$;pere$;mere$;frere|soeur;hereditaire', "Rien de particulier dans la famille.");
 I('traitements', 'interro', 'Traitements en cours', 'traitement|traitements;medicament|medicaments;prenez;cachet', "Non, je ne prends rien.");
 I('allergies', 'interro', 'Allergies', 'allerg', "Non, pas d'allergie connue.");
@@ -127,7 +127,7 @@ I('img_echo_pelv', 'para', 'Échographie pelvienne', 'echo|echographie pelvienne
 I('img_echo_renale', 'para', 'Échographie rénale', 'echo|echographie renale|rein|reins|urinaire|voies', 'Échographie rénale normale.', { delay: IMG });
 I('img_echo_coeur', 'para', 'Échographie cardiaque', 'echo|echographie coeur|cardiaque;echocardio;ett$', 'Échographie cardiaque normale.', { delay: IMG });
 I('img_scanner', 'para', 'Scanner', 'scanner$;tdm$;scan$', 'Quel scanner souhaitez-vous ? (cérébral, thoracique, abdominal…)', { clarify: true, who: 'nurse' });
-I('img_tdm_cerebral', 'para', 'Scanner cérébral', 'scanner|tdm|scan cerebral|cerebrale|tete|crane', 'Scanner cérébral normal.', { delay: IMG });
+I('img_tdm_cerebral', 'para', 'Scanner cérébral', 'scanner|tdm|scan cerebral|cerebrale|tete|crane|avc|encephal', 'Scanner cérébral normal.', { delay: IMG });
 I('img_irm', 'para', 'IRM', 'irm$', 'IRM normale.', { delay: IMG });
 I('img_angiotdm_thorax', 'para', 'Angioscanner thoracique', 'angioscanner;angio scanner|tdm', 'Angioscanner thoracique normal.', { delay: IMG });
 I('img_tdm_abdo', 'para', 'Scanner abdomino-pelvien', 'scanner|tdm abdo|abdominal|abdomino|ventre;uroscanner', 'Scanner abdomino-pelvien normal.', { delay: IMG });
@@ -165,7 +165,7 @@ I('tt_c3g', 'ttt', 'C3G (ceftriaxone / céfotaxime)', 'ceftriaxone;rocephine;c3g
 I('tt_fq', 'ttt', 'Fluoroquinolone', 'fluoroquinolone|quinolone;ciprofloxacine|cipro$;ciflox;levofloxacine;tavanic;ofloxacine;oflocet', 'Fluoroquinolone prescrite.');
 I('tt_macrolide', 'ttt', 'Macrolide', 'macrolide;azithro|azithromycine;clarithro|clarithromycine;spiramycine;zithromax', 'Macrolide prescrit.');
 I('tt_jeun', 'ttt', 'Laisser à jeun', 'jeun$;rien manger;rien bouche', 'Patient laissé à jeun.');
-I('tt_chir', 'ttt', 'Avis / prise en charge chirurgicale', 'chirurgien|chirurgienne;chirurgical|chirurgicale|chirurgie;avis chir;bloc$|bloc operatoire;operer;appendicectomie;coelioscopie;laparoscopie', 'Le chirurgien de garde est appelé.');
+I('tt_chir', 'ttt', 'Avis / prise en charge chirurgicale', 'chirurgien$|chirurgienne$|chirurgiens$;avis chirurgical$|chirurgicale$|chirurgie$;prise charge chirurgical$|chirurgicale$;traitement chirurgical$;chirurgie$ urgence;avis chir$;bloc$|bloc operatoire;operer$;appendicectomie;coelioscopie;laparoscopie', 'Le chirurgien de garde est appelé.');
 I('tt_avis_gyneco', 'ttt', 'Avis gynécologique', 'gynecologue|gyneco$;obstetricien;avis gyneco', 'Le gynécologue de garde est appelé.');
 I('tt_anti_d', 'ttt', 'Prévention anti-D', 'antid$;rhophylac;immunoglobuline|immunoglobulines;allo immunisation|allo-immunisation;alloimmunisation', 'Immunoglobulines anti-D prescrites.');
 I('tt_methotrexate', 'ttt', 'Méthotrexate', 'methotrexate;mtx$', 'Méthotrexate prescrit.');

@@ -426,6 +426,22 @@ function startStation(id) {
       ? `<button class="btn primary media-btn">${m.media.ecg ? '📈 Ouvrir l’ECG' : '🩻 Ouvrir l’image'}</button><details class="reading"><summary>Lecture (après la tienne)</summary>${esc(m.text)}</details>`
       : esc(m.text));
     if (m.media) el.querySelector('.media-btn').onclick = () => openMedia(m.media, m.title);
+    if (m.suggest) {
+      // « Tu voulais dire… » : un clic joue l'action et l'app retient la formulation pour la prochaine fois.
+      const box = document.createElement('div');
+      box.className = 'suggest';
+      for (const sg of m.suggest) {
+        const b = document.createElement('button');
+        b.className = 'chip'; b.type = 'button'; b.textContent = sg.label;
+        b.onclick = () => { if (st.over) return; el.textContent = '✓ Compris comme : ' + sg.label + ' (retenu pour la prochaine fois)'; st.input(m.src, { force: sg.id }); };
+        box.appendChild(b);
+      }
+      const no = document.createElement('button');
+      no.className = 'chip ghost sg-none'; no.type = 'button'; no.textContent = 'Aucune';
+      no.onclick = () => box.remove();
+      box.appendChild(no);
+      el.appendChild(box);
+    }
     $log.appendChild(el);
     $log.scrollTop = $log.scrollHeight;
     if (settings.tts && (m.who === 'patient' || m.who === 'companion')) {

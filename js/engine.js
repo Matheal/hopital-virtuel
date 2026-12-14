@@ -117,16 +117,41 @@ class Station {
   }
 
   // ───────── Saisie libre ─────────
-  input(text) {
+  input(text, opts = {}) {
     if (this.over) return;
-    const matches = NLP.match(text, this.chatIntents);
+    let matches;
+    if (opts.force) {
+      // L'étudiant a choisi une action proposée pour une phrase non comprise : on la joue et on retient la formulation.
+      const it = this.chatIntents.find(i => i.id === opts.force);
+      if (!it) return;
+      matches = [{ id: it.id, it, score: 99, toks: new Set() }];
+      const k = this.unrecognized.lastIndexOf(text);
+      if (k >= 0) this.unrecognized.splice(k, 1);
+      NLP.learn(text, it.id);
+    } else matches = NLP.match(text, this.chatIntents);
     const out = [];
-    if (!matches.length) {
+    const said = opts.force ? null : this.saidDx(text, matches);
+    if (said) {
+      if (!this.dx || this.dx.level !== 'full') {
+        this.dx = { text, level: said.level, t: this.t };
+        out.push({ who: 'system', text: '🧠 Diagnostic énoncé : retenu comme ton hypothèse principale.' });
+      }
+      // En annonçant, on n'examine pas : « vous avez un purpura » ne vaut pas inspection de la peau.
+      if (said.annonce) matches.splice(0, matches.length, ...matches.filter(m => m.it.own || !['exam', 'interro'].includes(m.it.cat)));
+      // « Vous avez un AVC » : c'est aussi l'annonce au patient.
+      const ann = this.chatIntents.find(i => i.id === 'com_annonce');
+      if (said.annonce && ann && !matches.some(m => m.id === 'com_annonce') && (!this.c.allowCats || this.c.allowCats.includes('com')))
+        matches.push({ id: ann.id, it: ann, score: 1, toks: new Set() });
+    }
+    if (!matches.length && !said) {
       this.unrecognized.push(text);
       const isQuestion = /\?\s*$/.test(text) || /^(est-ce|avez|êtes|etes|vous|quel|quand|comment|où|ou |depuis|pourquoi|combien|as-tu|tu )/i.test(text.trim());
-      out.push(isQuestion
-        ? { who: this.speakerWho(), text: "Pardon ? Je n'ai pas bien compris votre question…" }
-        : { who: 'system', text: 'Action non reconnue. Reformulez plus simplement (ex. « je prescris un ECG », « j\'ausculte les poumons »).' });
+      const allowed = this.c.allowCats ? this.chatIntents.filter(i => this.c.allowCats.includes(i.cat)) : this.chatIntents;
+      const suggest = NLP.suggest(text, allowed);
+      if (isQuestion) out.push({ who: this.speakerWho(), text: "Pardon ? Je n'ai pas bien compris votre question…" });
+      out.push(suggest.length
+        ? { who: 'system', text: isQuestion ? 'Tu voulais dire :' : 'Pas compris. Tu voulais dire :', suggest, src: text }
+        : { who: 'system', text: isQuestion ? 'Reformule avec des mots simples.' : 'Action non reconnue. Reformulez plus simplement (ex. « je prescris un ECG », « j\'ausculte les poumons »).' });
     }
     // Une question générique sans réponse prévue pour ce cas ne s'ajoute pas à une phrase déjà comprise
     // (évite les « Je ne saurais pas trop dire » parasites).
@@ -141,6 +166,9 @@ class Station {
         if (matches.some(m => !stray(m))) matches.splice(0, matches.length, ...matches.filter(m => !stray(m)));
       }
     }
+    // « Je demande un scanner pour éliminer une hémorragie » : une prescription, pas une question au patient.
+    if (!/\?\s*$/.test(text) && matches.some(m => ['para', 'ttt'].includes(m.it.cat)))
+      matches.splice(0, matches.length, ...matches.filter(m => m.it.own || m.it.cat !== 'interro'));
     // Une question (« êtes-vous vacciné ? ») interroge : elle ne déclenche pas de traitement générique.
     if (/\?\s*$/.test(text) && matches.some(m => ['interro', 'com'].includes(m.it.cat))) {
       matches.splice(0, matches.length, ...matches.filter(m => m.it.own || m.it.cat !== 'ttt'));
@@ -174,6 +202,26 @@ class Station {
     for (const m of matches) out.push(...this.act(m.id));
     // Pas de doublons (« (Noté.) » répété quand une phrase coche plusieurs éléments)
     this.emit(out.filter((o, i) => !out.slice(0, i).some(p => p.who === o.who && p.text === o.text)));
+  }
+
+  // Le diagnostic du cas est-il énoncé dans la phrase (« vous avez un AVC », « je pense à une appendicite ») ?
+  // Pas dans une question ni quand on cherche à l'éliminer (« avez-vous déjà eu un AVC ? », « pour éliminer une EP »).
+  saidDx(text, matches = []) {
+    const d = this.c.dx;
+    if (!d) return null;
+    const level = NLP.test(text, d.full) ? 'full' : d.partial && NLP.test(text, d.partial) ? 'partial' : null;
+    if (!level) return null;
+    const n = ' ' + NLP.normalize(text) + ' ';
+    if (/\?\s*$/.test(text) || /^\s*(est ce|avez vous|as tu|etes vous|a t il|a t elle|y a t il|vous avez deja|avez)\b/.test(n.trim())) return null;
+    if (/ (deja|antecedent|antecedents|famille|familial|eliminer|elimine|exclure|exclu|ecarter|rechercher|recherche|cherche|risque|eviter|prevenir|prevention|pas|aucun|aucune|sans|si) /.test(n)) return null;
+    const annonce = / (vous avez|vous faites|vous presentez|vous souffrez|souffrez|atteint|atteinte|votre enfant a|votre fils a|votre fille a|il a|elle a|il fait|elle fait|il s agit|s agit|c est|ca ressemble|ressemble|on pense|je pense|nous pensons|on suspecte|je suspecte|suspicion|probablement|probable|evoque|evoquons|evocateur|diagnostic|compatible|en faveur|on a trouve|montre|montrent|retrouve|confirme|confirment|malheureusement) /.test(n);
+    // « Vous avez fait un malaise », « je prends la tension » : une question ou un geste ordinaire qui contient
+    // un mot du diagnostic. Sans formule d'annonce explicite, on ne le compte pas comme diagnostic.
+    const strong = / (il s agit|s agit|c est|ca ressemble|on pense|je pense|nous pensons|on suspecte|je suspecte|suspicion|probablement|probable|evoque|evoquons|evocateur|diagnostic|compatible|en faveur|on a trouve|montre|montrent|confirme|confirment|malheureusement|souffrez|atteint|atteinte) /.test(n);
+    // On ne l'écarte que si ces mots-là sont entièrement expliqués par la question ou le geste.
+    const dxToks = NLP.hit(text, level === 'full' ? d.full : d.partial);
+    if (!strong && dxToks && matches.some(m => !m.it.own && ['interro', 'exam', 'para'].includes(m.it.cat) && [...dxToks].every(i => m.toks.has(i)))) return null;
+    return { level, annonce };
   }
 
   speakerWho() { return this.c.speaker ? 'companion' : 'patient'; }

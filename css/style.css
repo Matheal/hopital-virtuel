@@ -522,3 +522,9 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 .media-img { margin: 0; }
 .media-img img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 10px; background: #000; }
 .media-img figcaption { margin-top: 6px; }
+
+/* « Tu voulais dire… » */
+.msg .suggest { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; white-space: normal; }
+.msg .suggest .chip { font: inherit; font-size: .85rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--accent, #3b82f6); background: var(--panel); color: var(--text, inherit); cursor: pointer; }
+.msg .suggest .chip:hover { background: var(--accent, #3b82f6); color: #fff; }
+.msg .suggest .chip.ghost { border-color: var(--line); color: var(--muted); }
