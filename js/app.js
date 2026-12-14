@@ -8,6 +8,11 @@ const SERVICES = [
   { id: 'neuro', name: 'Neurologie', icon: '🧠', color: '#12a594' },
   { id: 'gastro', name: 'Digestif', icon: '🩻', color: '#a0703f' },
   { id: 'nephro', name: 'Néphro-urologie', icon: '💧', color: '#0a84c6' },
+  { id: 'medgen', name: 'Médecine générale & prévention', icon: '🩺', color: '#2f8f4e' },
+  { id: 'psy', name: 'Psychiatrie & addictologie', icon: '💭', color: '#6a5acd' },
+  { id: 'interne', name: 'Sang, endocrino & médecine interne', icon: '🩸', color: '#b5303e' },
+  { id: 'locomoteur', name: 'Os, articulations & chirurgie', icon: '🦴', color: '#7a6a58' },
+  { id: 'sens', name: 'ORL, ophtalmo & dermato', icon: '👁️', color: '#c06c18' },
 ];
 const SVC = Object.fromEntries(SERVICES.map(s => [s.id, s]));
 const LEVELS = { debutant: 'Débutant', ecos: 'Niveau ECOS' };
@@ -35,7 +40,8 @@ function renderHome(keepScroll) {
   const done = Object.values(progress);
   const avg = done.length ? (done.reduce((s, p) => s + p.best, 0) / done.length).toFixed(1) : '–';
   const list = CASES.filter(c => filter === 'all' || c.level === filter);
-  const rooms = SERVICES.map(s => {
+  // Un service sans patient n'est pas affiché (les nouveaux services se remplissent au fil des lots).
+  const rooms = SERVICES.filter(s => CASES.some(c => c.service === s.id)).map(s => {
     const beds = list.filter(c => c.service === s.id);
     return `
       <section class="room" style="--c:${s.color}">

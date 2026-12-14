@@ -137,8 +137,8 @@ class Station {
     }
     // Négation (« je ne donne pas de… », « sans… », « surtout pas… ») : on ne déclenche ni traitement ni examen.
     const toks = NLP.tokenize(text);
-    if (toks.some(w => ['pas', 'jamais', 'aucun', 'aucune', 'sans', 'eviter', 'evite', 'contre'].includes(w))) {
-      const neg = matches.filter(m => ['ttt', 'para'].includes(m.it.cat) && !m.it.own);
+    if (toks.some(w => ['pas', 'jamais', 'aucun', 'aucune', 'sans', 'eviter', 'evite', 'contre', 'arrete', 'arreter', 'arret', 'stoppe', 'stopper', 'suspends', 'suspendre'].includes(w))) {
+      const neg = matches.filter(m => ['ttt', 'para'].includes(m.it.cat) && !m.it.own && m.id !== 'tt_stop_med');
       if (neg.length) {
         matches.splice(0, matches.length, ...matches.filter(m => !neg.includes(m)));
         if (!matches.length) out.push({ who: 'system', text: '(Noté.)' });
