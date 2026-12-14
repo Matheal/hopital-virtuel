@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hôpital Virtuel · ECOS</title>
+  <meta name="description" content="Simulateur gratuit de patients virtuels façon ECOS pour étudiants en médecine.">
+  <meta name="theme-color" content="#0e6e6e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Hôpital ECOS">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="js/nlp.js"></script>
+  <script src="js/intents.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/casekit.js"></script>
+  <script src="js/cases/cardio-1.js"></script>
+  <script src="js/cases/cardio-2.js"></script>
+  <script src="js/cases/cardio-3.js"></script>
+  <script src="js/cases/cardio-sca.js"></script>
+  <script src="js/cases/gastro-1.js"></script>
+  <script src="js/cases/gastro-2.js"></script>
+  <script src="js/cases/gastro-3.js"></script>
+  <script src="js/cases/gastro-appendicite.js"></script>
+  <script src="js/cases/gyneco-1.js"></script>
+  <script src="js/cases/gyneco-2.js"></script>
+  <script src="js/cases/gyneco-3.js"></script>
+  <script src="js/cases/gyneco-geu.js"></script>
+  <script src="js/cases/nephro-1.js"></script>
+  <script src="js/cases/nephro-2.js"></script>
+  <script src="js/cases/nephro-3.js"></script>
+  <script src="js/cases/nephro-pna.js"></script>
+  <script src="js/cases/neuro-1.js"></script>
+  <script src="js/cases/neuro-2.js"></script>
+  <script src="js/cases/neuro-3.js"></script>
+  <script src="js/cases/neuro-avc.js"></script>
+  <script src="js/cases/pedia-1.js"></script>
+  <script src="js/cases/pedia-2.js"></script>
+  <script src="js/cases/pedia-3.js"></script>
+  <script src="js/cases/pedia-bronchiolite.js"></script>
+  <script src="js/cases/pneumo-1.js"></script>
+  <script src="js/cases/pneumo-2.js"></script>
+  <script src="js/cases/pneumo-3.js"></script>
+  <script src="js/cases/pneumo-pac.js"></script>
+  <script src="js/cases/urg-anaphylaxie.js"></script>
+  <script src="js/cases/urgences-1.js"></script>
+  <script src="js/cases/urgences-2.js"></script>
+  <script src="js/cases/urgences-3.js"></script>
+  <script src="js/app.js"></script>
+  <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.js" } }</script>
+  <script type="module" src="js/patient3d.js"></script>
+</body>
+</html>

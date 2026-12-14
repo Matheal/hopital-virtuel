@@ -1,0 +1,51 @@
+# Hôpital Virtuel · ECOS
+
+Simulateur gratuit de patients virtuels façon ECOS. Il fonctionne dans le navigateur (Mac, iPhone, iPad, PC) et s'installe comme une application.
+
+## Tester sur le Mac
+
+Dans le Terminal, depuis ce dossier :
+
+```bash
+python3 -m http.server 8765
+```
+
+Puis ouvre http://localhost:8765 dans Safari ou Chrome.
+
+## Mettre en ligne gratuitement (pour l'iPhone, l'iPad et les amis)
+
+1. Crée un compte gratuit sur https://github.com.
+2. Crée un nouveau dépôt **public** (par exemple `hopital-ecos`).
+3. « Add file → Upload files » : glisse tout le contenu de ce dossier (index.html, css, js, icons, manifest.webmanifest, sw.js).
+4. Settings → Pages → Source : « Deploy from a branch », branche `main`, dossier `/ (root)`.
+5. Au bout d'une minute, le site est en ligne à l'adresse `https://<ton-pseudo>.github.io/hopital-ecos/`.
+
+**Installer sur iPhone / iPad** : ouvre le lien dans Safari → bouton Partager → « Sur l'écran d'accueil ».
+
+La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pages et sur localhost.
+
+## Structure
+
+| Fichier | Rôle |
+|---|---|
+| `js/nlp.js` | Compréhension du texte libre (mots-clés, tolérance aux fautes) |
+| `js/intents.js` | Toutes les actions reconnues (questions, examens, traitements) avec leurs mots-clés |
+| `js/engine.js` | Moteur de station : chrono, constantes qui évoluent, arrêt cardiaque, score |
+| `js/voice.js` | Dictée vocale et voix du patient (gratuites, intégrées au navigateur) |
+| `js/app.js` | Interface : hôpital, porte de station, station, débrief |
+| `js/casekit.js` | Format compact `C({...})` pour écrire un cas (grille, débrief générés) |
+| `js/cases/*.js` | Les cas cliniques : 19 par service, 152 au total |
+| `sw.js` | Fonctionnement hors ligne (à chaque mise à jour, change `VERSION`) |
+
+## Ajouter un cas
+
+Copie un bloc `C({...})` d'un fichier de `js/cases/` (ex. `neuro-1.js`), change l'`id` et le contenu, puis ajoute le fichier s'il est nouveau : une ligne `<script>` dans `index.html` et son chemin dans `sw.js`. Les identifiants utilisables (`motif`, `ex_abdo`, `tt_c3g`…) sont dans `js/intents.js`.
+
+## Patient 3D
+
+- Visage animé avec [Three.js](https://threejs.org) (licence MIT, copie locale dans `vendor/three/`).
+- Modèle de tête « Face Cap » de Bannaflak (bannaflak.com/face-cap), fourni avec les exemples de Three.js : `models/facecap.glb`.
+- Réglage par cas avec le champ `look` : `{ skin: '#f0c2a6', pain: 0–1, flush: 0–1, sweat: 0–1, palsy: 'R', reliefBy: ['tt_…'] }`.
+  Cyanose, pâleur, somnolence, dyspnée et arrêt sont calculés automatiquement à partir des constantes.
+- Pas de 3D pour les enfants de moins de 15 ans (le modèle est adulte) : l'icône classique reste affichée.
+- Désactivable dans ⚙️ Réglages → « Patient en 3D ».

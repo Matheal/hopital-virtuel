@@ -1,0 +1,266 @@
+// Moteur d'une station : temps, constantes qui évoluent, actions, score.
+const CASES = [];
+
+class Station {
+  constructor(c, opts = {}) {
+    this.c = c;
+    this.t = 0;
+    this.timed = opts.timed !== false;
+    this.v = { ...c.vitals };
+    this.v0 = { ...c.vitals };
+    this.factor = 1;            // vitesse d'aggravation (1 = pas traité, ≤ 0 = stabilisé)
+    this.scoped = false;
+    this.done = new Map();      // id -> temps (s)
+    this.pending = [];          // résultats en attente
+    this.penalties = new Map(); // id -> {pen, why, label}
+    this.firedEvents = new Set();
+    this.dx = null;
+    this.arrest = null;
+    this.dead = false;
+    this.over = false;
+    this.unrecognized = [];
+    this.listeners = [];
+    this.intents = INTENTS.concat(c.extraIntents || []);
+  }
+
+  on(fn) { this.listeners.push(fn); }
+  emit(msgs) { if (msgs.length) this.listeners.forEach(fn => fn(msgs)); }
+
+  get remaining() { return Math.max(0, this.c.duration - this.t); }
+
+  tpl(s) {
+    const p = this.c.patient;
+    return s.replace('{name}', p.name).replace('{age}', p.ageLabel || `${p.age} ans`);
+  }
+
+  // ───────── Horloge ─────────
+  tick() {
+    if (this.over) return;
+    this.t++;
+    const out = [];
+    const course = this.c.course;
+
+    if (this.arrest) {
+      this.v.pas = 0; this.v.pad = 0; this.v.spo2 = Math.max(40, this.v.spo2 - 1.5);
+      if (this.t - this.arrest.since > this.arrest.limit) {
+        this.dead = true;
+        out.push({ who: 'system', text: '💀 Malgré la réanimation, le patient est décédé (arrêt cardiaque non choqué à temps).' });
+      }
+    } else if (course) {
+      if (this.factor > 0 && course.rate) {
+        for (const [k, r] of Object.entries(course.rate)) if (this.v[k] != null) this.v[k] += (r / 60) * this.factor;
+      } else if (this.factor <= 0 && course.target) {
+        for (const [k, tgt] of Object.entries(course.target)) {
+          if (this.v[k] == null) continue;
+          const d = tgt - this.v[k];
+          this.v[k] += Math.sign(d) * Math.min(Math.abs(d), Math.max(0.4, Math.abs(d) * 0.04));
+        }
+      }
+      const dead = course.dead || {};
+      if ((dead.minPas && this.v.pas < dead.minPas) || (dead.minSpo2 && this.v.spo2 < dead.minSpo2)) {
+        this.dead = true;
+        out.push({ who: 'system', text: '💀 Le patient fait un arrêt cardio-respiratoire et décède. La prise en charge a été trop tardive ou inadaptée.' });
+      }
+    }
+    this.clamp();
+
+    for (const ev of this.c.events || []) {
+      if (this.firedEvents.has(ev)) continue;
+      if (this.t < ev.at) continue;
+      this.firedEvents.add(ev);
+      if ((ev.unless || []).some(id => this.done.has(id))) continue;
+      if (ev.eff) this.applyEff(ev.eff);
+      if (ev.arrest) {
+        this.arrest = { since: this.t, limit: 75, before: { ...this.v } };
+        this.scoped = true;
+      }
+      out.push({ who: ev.who || 'narrator', text: ev.text, alert: !!ev.alert || !!ev.arrest });
+    }
+
+    for (const p of this.pending.filter(p => p.at <= this.t)) {
+      out.push({ who: 'result', text: p.text, title: p.label });
+    }
+    this.pending = this.pending.filter(p => p.at > this.t);
+
+    if (this.dead) this.over = true;
+    else if (this.timed && this.t >= this.c.duration) {
+      this.over = true;
+      out.push({ who: 'system', text: '⏱️ Temps écoulé : fin de la station.' });
+    }
+    this.emit(out);
+  }
+
+  clamp() {
+    const v = this.v;
+    const lim = { fc: [0, 220], pas: [0, 240], pad: [0, 140], fr: [4, 70], spo2: [40, 100], gcs: [3, 15] };
+    for (const [k, [a, b]] of Object.entries(lim)) if (v[k] != null) v[k] = Math.min(b, Math.max(a, v[k]));
+  }
+
+  applyEff(eff) { for (const [k, d] of Object.entries(eff)) if (this.v[k] != null) this.v[k] += d; this.clamp(); }
+
+  severity() {
+    if (this.arrest) return 'arrest';
+    const v = this.v;
+    if (this.c.patient.age < 3) {
+      if (v.spo2 < 90 || v.fc > 200 || v.pas < 60) return 'critical';
+      if (v.spo2 < 93 || v.fc > 180 || v.fr > 60) return 'warn';
+      return 'ok';
+    }
+    if (v.pas < 85 || v.spo2 < 90 || v.fc > 130 || (v.gcs != null && v.gcs < 13)) return 'critical';
+    if (v.pas < 100 || v.spo2 < 94 || v.fc > 110 || v.fr > 24) return 'warn';
+    return 'ok';
+  }
+
+  // ───────── Saisie libre ─────────
+  input(text) {
+    if (this.over) return;
+    const matches = NLP.match(text, this.intents);
+    const out = [];
+    if (!matches.length) {
+      this.unrecognized.push(text);
+      const isQuestion = /\?\s*$/.test(text) || /^(est-ce|avez|êtes|etes|vous|quel|quand|comment|où|ou |depuis|pourquoi|combien|as-tu|tu )/i.test(text.trim());
+      out.push(isQuestion
+        ? { who: this.speakerWho(), text: "Pardon ? Je n'ai pas bien compris votre question…" }
+        : { who: 'system', text: 'Action non reconnue. Reformulez plus simplement (ex. « je prescris un ECG », « j\'ausculte les poumons »).' });
+    }
+    // La voie veineuse d'abord, si elle est dans la même phrase qu'un traitement IV
+    matches.sort((a, b) => (b.id === 'tt_vvp') - (a.id === 'tt_vvp'));
+    for (const m of matches) out.push(...this.act(m.id));
+    this.emit(out);
+  }
+
+  speakerWho() { return this.c.speaker ? 'companion' : 'patient'; }
+
+  act(id) {
+    const it = this.intents.find(i => i.id === id);
+    if (!it) return [];
+    if (it.alias) return it.alias.flatMap(a => this.act(a));
+    const fx = (this.c.fx || {})[id] || {};
+    if (it.clarify && !fx.say) return [{ who: it.who || 'nurse', text: it.def }];
+
+    // Prérequis (ex. voie veineuse)
+    const needs = fx.needs || (it.needsIV ? { any: ['tt_vvp'], msg: "Docteur, ce patient n'a pas de voie veineuse : je ne peux pas passer ça en IV." } : null);
+    if (needs && !needs.any.some(n => this.done.has(n))) {
+      if (needs.pen && !this.penalties.has(id + ':needs')) this.penalties.set(id + ':needs', { pen: needs.pen, why: needs.why || needs.msg, label: it.label });
+      return [{ who: 'nurse', text: needs.msg }];
+    }
+
+    const first = !this.done.has(id);
+    if (first) this.done.set(id, this.t);
+    if (fx.pen && first) this.penalties.set(id, { pen: fx.pen, why: fx.why || '', label: it.label });
+    const ans = this.c.answers || {};
+
+    switch (it.cat) {
+      case 'com':
+      case 'interro': {
+        const text = this.tpl(ans[id] ?? it.def);
+        const who = it.who || this.speakerWho();
+        return [{ who, text }];
+      }
+      case 'exam': {
+        if (id === 'ex_constantes') { this.scoped = true; return [{ who: 'narrator', text: '📟 Patient scopé : ' + this.vitalsText() }]; }
+        return [{ who: 'narrator', text: '🩺 ' + (ans[id] ?? it.def), title: it.label }];
+      }
+      case 'para': {
+        if (!first) return [{ who: 'nurse', text: `${it.label} : déjà demandé${this.pending.some(p => p.id === id) ? ', le résultat arrive.' : '.'}` }];
+        const delay = fx.delay ?? it.delay ?? 60;
+        this.pending.push({ id, at: this.t + delay, label: it.label, text: ans[id] ?? it.def });
+        return [{ who: 'nurse', text: `${it.label} : c'est demandé. Résultat dans ~${delay < 60 ? delay + ' s' : Math.round(delay / 60) + ' min'} (temps accéléré).` }];
+      }
+      case 'raison':
+        return [{ who: 'narrator', text: '🧠 ' + (ans[id] ?? it.def) }];
+      case 'ttt': {
+        if (id === 'tt_choc_ext' || id === 'tt_mce') return this.resus(id, first);
+        if (!first && !fx.repeat) return [{ who: 'nurse', text: `${it.label} : c'est déjà fait.` }];
+        if (fx.eff) this.applyEff(fx.eff);
+        if (fx.stab) this.factor -= fx.stab;
+        const msgs = [{ who: 'nurse', text: fx.say || it.def }];
+        if (fx.react) msgs.push({ who: this.speakerWho(), text: fx.react });
+        return msgs;
+      }
+    }
+    return [];
+  }
+
+  resus(id, first) {
+    if (!this.arrest) {
+      if (!this.penalties.has(id)) this.penalties.set(id, { pen: 3, why: "Geste de réanimation sur un patient qui n'est pas en arrêt cardiaque : faute grave.", label: INTENT_BY_ID[id].label });
+      return [{ who: 'nurse', text: "Docteur… le patient est conscient et a un pouls !" }];
+    }
+    if (id === 'tt_mce') {
+      this.arrest.limit += 45;
+      return [{ who: 'nurse', text: 'Massage cardiaque externe débuté (30:2). Le défibrillateur arrive. Le rythme est toujours choquable !' }];
+    }
+    const before = this.arrest.before;
+    this.arrest = null;
+    Object.assign(this.v, before, { pas: Math.max(95, before.pas - 20), spo2: Math.max(92, before.spo2 - 2), fc: 105 });
+    this.factor = Math.min(this.factor, 0.3);
+    return [{ who: 'nurse', text: '⚡ Choc électrique délivré (150-200 J biphasique) : retour en rythme sinusal, le patient reprend un pouls. Ouf.' }];
+  }
+
+  vitalsText() {
+    const v = this.v, r = Math.round;
+    const parts = [];
+    if (v.fc != null) parts.push(`FC ${r(v.fc)}/min`);
+    if (v.pas != null) parts.push(`PA ${r(v.pas)}/${r(v.pad)} mmHg`);
+    if (v.fr != null) parts.push(`FR ${r(v.fr)}/min`);
+    if (v.spo2 != null) parts.push(`SpO₂ ${r(v.spo2)} %`);
+    if (v.temp != null) parts.push(`T° ${v.temp.toFixed(1)} °C`);
+    if (v.gcs != null) parts.push(`GCS ${r(v.gcs)}`);
+    return parts.join(' · ');
+  }
+
+  // ───────── Diagnostic ─────────
+  setDx(text) {
+    const d = this.c.dx;
+    let level = 'none';
+    if (NLP.test(text, d.full)) level = 'full';
+    else if (d.partial && NLP.test(text, d.partial)) level = 'partial';
+    this.dx = { text, level, t: this.t };
+    this.emit([{ who: 'system', text: `🧠 Hypothèse diagnostique notée : « ${text} »` }]);
+  }
+
+  // ───────── Score ─────────
+  result() {
+    const items = [], cats = {};
+    let earned = 0, max = 0;
+    for (const g of this.c.grid) {
+      const ids = g.any || [g.id];
+      const first = ids[0];
+      const it = INTENT_BY_ID[first] || (this.c.extraIntents || []).find(i => i.id === first);
+      const cat = g.cat || (first === 'dx' ? 'raison' : it?.cat || 'raison');
+      const label = g.label || (first === 'dx' ? 'Diagnostic principal' : it?.label || first);
+      let got = 0, note = '';
+      if (first === 'dx') {
+        if (this.dx?.level === 'full') got = g.pts;
+        else if (this.dx?.level === 'partial') { got = g.pts / 2; note = 'Diagnostic incomplet ou imprécis'; }
+        else note = this.dx ? `Vous avez proposé « ${this.dx.text} »` : 'Aucun diagnostic annoncé';
+      } else {
+        const times = ids.filter(i => this.done.has(i)).map(i => this.done.get(i));
+        if (times.length) {
+          const at = Math.min(...times);
+          got = g.pts;
+          if (g.before && at > g.before) { got = g.pts / 2; note = `Fait trop tard (${fmt(at)} au lieu de < ${fmt(g.before)})`; }
+          if (g.beforeIds) {
+            const tooLate = g.beforeIds.filter(b => this.done.has(b) && this.done.get(b) < at);
+            if (tooLate.length) { got = g.pts / 2; note = 'Aurait dû être fait AVANT : ' + tooLate.map(b => INTENT_BY_ID[b]?.label || b).join(', '); }
+          }
+          if (!note) note = `Fait à ${fmt(at)}`;
+        } else note = 'Non fait';
+      }
+      earned += got; max += g.pts;
+      cats[cat] = cats[cat] || { earned: 0, max: 0 };
+      cats[cat].earned += got; cats[cat].max += g.pts;
+      items.push({ label, cat, pts: g.pts, got, note, crit: !!g.crit });
+    }
+    const pens = [...this.penalties.values()];
+    const penTotal = pens.reduce((s, p) => s + p.pen, 0);
+    const net = Math.max(0, earned - penTotal);
+    let score20 = Math.round((net / max) * 200) / 10;
+    const missedCrit = items.filter(i => i.crit && i.got === 0);
+    if (this.dead) score20 = Math.min(score20, 5);
+    return { score20, earned, max, penTotal, pens, cats, items, missedCrit, dead: this.dead, dx: this.dx, unrecognized: this.unrecognized, time: this.t };
+  }
+}
+
+function fmt(s) { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
