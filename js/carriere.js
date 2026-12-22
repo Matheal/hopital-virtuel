@@ -59,15 +59,20 @@ const Carriere = (() => {
     ['or', '🥇', 'Service en or', 'Passer un service en or', e => [e.services.filter(s => s.rang >= 4).length, 1]],
     ['chambre', '🎮', 'Mains expertes', 'Valider 20 patients de la chambre 3D', e => [e.chambre, 20]],
     ['enfants', '🧸', 'Doudou retrouvé', 'Valider 10 patients enfants de la chambre 3D', e => [e.enfants, 10]],
+    ['garde1', '🌙', 'Première garde', 'Terminer une garde', e => [e.gardes, 1]],
+    ['garde16', '🦉', 'Œil de tri', 'Avoir 16/20 ou plus à une garde', e => [e.gardeBest >= 16 ? 1 : 0, 1]],
+    ['garde10', '☕', 'Dix nuits', 'Terminer 10 gardes', e => [e.gardes, 10]],
     ['sdd', '📋', 'Cent situations', 'Rencontrer 100 situations de départ', e => [e.sdd, 100]],
   ].map(([id, ic, nom, but, f]) => ({ id, ic, nom, but, f }));
 
   // État complet à partir d'une progression { id: {best, attempts, date} }
   function etat(prog, jours = [], auj = jour(Date.now())) {
-    const e = { xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0 };
+    const e = { xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0 };
     const doms = new Set(), sdd = new Set(), val = {};
     for (const id in prog) {
-      const c = byId(id), p = prog[id]; if (!c) continue;
+      const c = byId(id), p = prog[id];
+      if (Garde.estGarde(id)) { e.xp += Garde.xp(id, p); e.gardes += p.attempts || 1; e.gardeBest = Math.max(e.gardeBest, p.best); continue; }
+      if (!c) continue;
       const station = !!STATION_BY_ID[id], ok = p.best >= VALIDE;
       e.xp += xpStation(c, p); e.faites++;
       if (station) (c.sdd || []).forEach(n => sdd.add(n));
@@ -177,7 +182,7 @@ function renderCarriere() {
     <details class="info"><summary>Comment gagner de l’XP ?</summary><ul>
       <li>5 XP par point de ton meilleur score, 25 % de plus au niveau ECOS.</li><li>20 XP en plus quand la station est validée (12/20).</li>
       <li>Refaire une station rapporte 10 XP par reprise (5 fois au plus, si ton meilleur score est d’au moins 10/20), et tout ce que tu gagnes en améliorant ce score.</li>
-      <li>Tes anciens scores comptent déjà.</li></ul></details></div>`;
+      <li>Une garde rapporte aussi de l’XP : 5 par point de ta meilleure note (8 pour une garde longue), en plus de celle de chaque patient.</li><li>Tes anciens scores comptent déjà.</li></ul></details></div>`;
   document.getElementById('home').onclick = () => renderHome();
   document.getElementById('car-jour').onclick = () => renderBrief(jourS.id);
   $app.querySelectorAll('[data-svc]').forEach(b => b.onclick = () => ouvrirService(e.services.find(s => s.id === b.dataset.svc)));

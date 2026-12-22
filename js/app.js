@@ -77,6 +77,7 @@ function renderHome(keepScroll) {
         </div>
         ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
         ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Chambre 3D : ${Object.keys(ROOMS).length} patients.</b> Examine-les et dis toi-même ce que tu trouves, comme en stage →</button>` : ''}
+        <button class="banner room-banner" id="btn-garde">🌙 <b>${garde ? 'Reprendre ta garde.' : 'Mode garde.'}</b> ${garde ? 'Des patients t’attendent aux urgences' : 'Plusieurs patients aux urgences : qui vois-tu en premier ?'} →</button>
         <button class="banner room-banner" id="btn-ecoute">🎧 <b>Bruits d’auscultation.</b> Écoute chaque souffle et chaque bruit respiratoire, avec sa définition →</button>
       </div>
     </header>
@@ -107,6 +108,7 @@ function renderHome(keepScroll) {
     </main>
   </div>`;
   document.getElementById('btn-carriere').onclick = renderCarriere;
+  document.getElementById('btn-garde').onclick = renderGarde;
   document.getElementById('btn-ecoute').onclick = renderEcoute;
   if (document.getElementById('btn-room')) document.getElementById('btn-room').onclick = renderChambres;
   renderHomeMain();
@@ -370,6 +372,7 @@ function startStation(id, opts = {}) {
     // IA de secours (Gemini via Supabase) quand les mots-clés ne comprennent pas : comptes connectés seulement.
     ai: (phrase, actions, ctx) => Cloud.understand(phrase, actions, ctx),
     aiReady: () => settings.ai && Cloud.enabled && Cloud.loggedIn && navigator.onLine });
+  if (opts.vitals) Object.assign(st.v, opts.vitals); // garde : patient aggravé par l'attente
   const speakerLabel = c.speaker ? c.speaker.label : shortName(c);
   const noPatient = c.stationType === 'SANS';
   const use3d = !noPatient && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && ROOMS[c.id])) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
@@ -612,7 +615,7 @@ function startStation(id, opts = {}) {
   refresh();
 
   const timer = setInterval(() => { if (!paused) st.tick(); refresh(); }, 1000);
-  current = { station: st, timer, anim, p3d };
+  current = { station: st, timer, anim, p3d, garde: opts.garde };
   if (room) { Sfx.enable(settings.sfx); Sfx.start(); }
 
   document.getElementById('composer').onsubmit = e => {
@@ -680,8 +683,8 @@ function startStation(id, opts = {}) {
     if (paused) push({ who: 'system', text: '⏸ Pause : le temps, le patient et les résultats d’examens sont suspendus. (Le jour de l’examen, pas de pause !)' });
     refresh();
   };
-  document.getElementById('finish').onclick = () => confirmModal(st.strict ? 'Veux-tu ajouter quelque chose à ton examen ? Sinon, on termine et tu vois la correction.' : 'Terminer la station maintenant et voir la correction ?', 'Terminer', () => { st.over = true; endStation(); });
-  document.getElementById('quit').onclick = () => confirmModal('Quitter la station sans correction ?', 'Quitter', renderHome);
+  document.getElementById('finish').onclick = () => confirmModal(opts.garde ? 'Terminer la prise en charge de ce patient ? La correction t’attendra au bilan de garde.' : st.strict ? 'Veux-tu ajouter quelque chose à ton examen ? Sinon, on termine et tu vois la correction.' : 'Terminer la station maintenant et voir la correction ?', 'Terminer', () => { st.over = true; endStation(); });
+  document.getElementById('quit').onclick = () => opts.garde ? confirmModal('Sortir sans finir ? Ce patient restera en salle d’attente et le temps passé compte.', 'Sortir', () => { const t = st.t; stopStation(); opts.garde.quitter(t); }) : confirmModal('Quitter la station sans correction ?', 'Quitter', renderHome);
   if (c.dx) document.getElementById('btn-dx').onclick = () => openDx(st);
   if (c.write) document.getElementById('btn-write').onclick = () => openWrite(st);
   document.getElementById('btn-vignette').onclick = () => {
@@ -760,7 +763,7 @@ function stopStation() {
 
 function endStation() {
   if (!current) return;
-  const st = current.station;
+  const st = current.station, enGarde = current.garde;
   stopStation();
   const res = st.result();
   const avant = maCarriere();
@@ -770,6 +773,7 @@ function endStation() {
   progress[st.c.id] = p; store.set('progress', progress);
   if (Cloud.loggedIn) Cloud.saveResult(st.c.id, p, isBest ? resultDetail(res) : null)
     .catch(e => toast('Score gardé sur l’appareil mais pas envoyé en ligne (' + e.message + '). Il sera renvoyé à la prochaine ouverture.'));
+  if (enGarde) return setTimeout(() => enGarde.fini(res, st.t), st.dead ? 1500 : 400);
   const gains = carteGains(avant, maCarriere());
   setTimeout(() => renderDebrief(st.c, res, gains), st.dead ? 1500 : 400);
 }
@@ -962,11 +966,12 @@ function openSettings() {
   document.getElementById('m-close').onclick = () => { closeModal(); renderHome(); };
   document.getElementById('reset').onclick = () => confirmModal(Cloud.loggedIn ? 'Effacer tous tes scores, sur cet appareil ET sur ton compte ? Tes amis ne les verront plus.' : 'Effacer tous tes scores sur cet appareil ?', 'Effacer', async () => {
     if (Cloud.loggedIn) { try { await Cloud.deleteMyResults(); } catch (e) { toast('Scores en ligne non effacés : ' + e.message); return; } }
-    progress = {}; store.set('progress', progress); store.set('jours', []); store.set('stationJour', null); delete settings.stetho; saveSettings(); renderHome();
+    progress = {}; store.set('progress', progress); store.set('jours', []); store.set('stationJour', null); garde = null; store.set('garde', null); delete settings.stetho; saveSettings(); renderHome();
   });
 }
 
 // ───────────────────────── Démarrage ─────────────────────────
+chargeGarde();
 renderHome();
 startCloud();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
