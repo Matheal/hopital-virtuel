@@ -95,6 +95,54 @@ CASES.push({
     { id: 'dx', pts: 2 },
     { id: 'com_annonce', pts: 1 },
   ],
+  // Station d'examen propre à ce cas (js/stations.js) : l'examen neurologique y est noté geste par geste.
+  examStation: {
+    devez: ["Réaliser l'examen neurologique orienté, geste par geste, en disant ce que vous cherchez.", 'Énoncer vos constatations au fur et à mesure.', 'Conclure par le score NIHSS.'],
+    context: "Vous êtes externe aux urgences. Il est 10 h 05. M. Roussel, 71 ans, droitier, est amené par sa femme : ce matin à 9 h 15, il s'est mis à parler bizarrement et son bras droit est retombé. L'infirmière a déjà fait la glycémie capillaire : 1,15 g/L. L'interrogatoire de son épouse est fait.",
+    answers: {
+      ex_neuro: 'Par où commencez-vous ? Demandez les gestes un par un : langage, regard, champ visuel, visage, bras et jambes, sensibilité, réflexes.',
+    },
+    extraIntents: [
+      ['av_langage', 'Langage (parler, comprendre, nommer, répéter)', 'langage;parole;aphasie;nommer|denommer|nommez;repeter|repetez;montrer stylo|montre;ordre simple|ordres simples;fermez yeux', "Aphasie mixte sévère : mots déformés, manque du mot, ne comprend pas les ordres parlés, suit les gestes mimés."],
+      ['av_face', 'Motricité du visage', 'paralysie faciale;visage;sourire|souriez|souriant;grimace;montrez|montrer dents;gonflez|gonfler joues;sourcils;motricite face|faciale;asymetrie faciale', "Paralysie faciale centrale droite : bouche tirée vers la gauche, pli effacé à droite, front conservé."],
+      ['av_moteur', 'Motricité des membres (Barré, Mingazzini)', 'barre$;mingazzini;force|motricite;deficit moteur;tendez|tendre|levez|lever bras;levez|lever jambes|jambe;serrez|serrer main|mains;hemiplegie', "Hémiplégie droite à prédominance brachio-faciale : le bras retombe aussitôt, la jambe tombe en moins de 5 secondes. Côté gauche normal."],
+      ['av_regard', 'Regard et oculomotricité', 'regard;oculomotricite;mouvements yeux|oculaires;suivez|suivre doigt;poursuite;deviation yeux', "Déviation du regard vers la gauche, qui dépasse mal la ligne médiane vers la droite."],
+      ['av_champ', 'Champ visuel', 'champ|champs visuel|visuels;hemianopsie;clignement menace;menace', "Hémianopsie latérale homonyme droite."],
+      ['av_sens', 'Sensibilité', 'sensibilite;pique|piquer|piqure;toucher fin|epicritique;hypoesthesie', "Hypoesthésie de l'hémicorps droit."],
+      ['av_reflexes', 'Réflexes et cutané plantaire', 'reflexe|reflexes;babinski;cutane plantaire;plante pied|pieds;marteau', "Signe de Babinski à droite, cutané plantaire en flexion à gauche."],
+      ['av_nihss', 'Score NIHSS', 'nihss;score avc;score neurologique', "NIHSS = 14 : questions 2, regard 1, champ visuel 1, face 2, bras droit 3, jambe droite 2, sensibilité 1, langage 2."],
+    ],
+    grid: [
+      { id: 'com_presentation', pts: 1 }, { id: 'com_identite', pts: 1 }, { id: 'com_hygiene', pts: 1 }, { id: 'com_consentement', pts: 1 },
+      { id: 'av_moteur', pts: 3, crit: true, label: 'Motricité des bras et des jambes (Barré, Mingazzini)' },
+      { id: 'av_face', pts: 2, label: 'Paralysie faciale : côté, centrale ou périphérique' },
+      { id: 'av_langage', pts: 2, label: 'Langage' },
+      { id: 'av_regard', pts: 1 }, { id: 'av_champ', pts: 1 }, { id: 'av_sens', pts: 1 },
+      { id: 'av_reflexes', pts: 1 },
+      { any: ['ex_ac', 'ex_pouls'], pts: 1, label: 'Rythme cardiaque (cœur ou pouls)' },
+      { id: 'ex_constantes', pts: 1 },
+      { id: 'av_nihss', pts: 2, label: 'Score NIHSS' },
+      { id: 'com_empathie', pts: 1 }, { id: 'com_questions', pts: 1 },
+    ],
+    debrief: `
+<h3>Ce qu'il fallait trouver</h3>
+<p>Un <b>syndrome sylvien gauche</b> : hémiplégie droite à prédominance <b>brachio-faciale</b>, paralysie faciale <b>centrale</b> droite, aphasie, déviation du regard vers la <b>gauche</b> (il regarde sa lésion), hémianopsie latérale homonyme droite, Babinski droit.</p>
+<h3>NIHSS : 14</h3>
+<ul>
+<li>Vigilance 0, questions 2, ordres (mimés) 0</li>
+<li>Regard 1, champ visuel 1, visage 2</li>
+<li>Bras droit 3, bras gauche 0, jambe droite 2, jambe gauche 0</li>
+<li>Ataxie 0, sensibilité 1, langage 2, articulation 0 (ininterprétable ici), négligence 0</li>
+</ul>
+<h3>Les bons réflexes</h3>
+<ul>
+<li><b>Centrale ou périphérique ?</b> Regarde le front : s'il bouge des deux côtés, la paralysie est centrale.</li>
+<li>Patient aphasique : <b>mime</b> les gestes, il peut les imiter sans comprendre les mots.</li>
+<li>Prends le <b>pouls</b> : un rythme irrégulier oriente vers une fibrillation atriale, donc une cause cardio-embolique.</li>
+<li>La <b>glycémie capillaire</b> et l'<b>heure de début</b> sont indispensables. Ici, elles étaient données.</li>
+<li>L'examen ne doit pas retarder l'<b>alerte thrombolyse</b> ni l'imagerie.</li>
+</ul>`,
+  },
   debrief: `
 <h3>Ce qu'il fallait voir</h3>
 <p>Déficit neurologique focal <b>brutal</b> (aphasie, hémiplégie droite à prédominance brachio-faciale) = <b>AVC jusqu'à preuve du contraire</b>. L'heure de début est connue : 9 h 15, soit <b>H+50 min</b> à l'arrivée. La fibrillation atriale avec un anticoagulant arrêté oriente vers un mécanisme <b>cardio-embolique</b>.</p>

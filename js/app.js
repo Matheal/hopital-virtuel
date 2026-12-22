@@ -444,10 +444,11 @@ function startStation(id, opts = {}) {
     const spots = () => { $spots.hidden = !guided(); const n = k => (st.spots[k] || { size: 0 }).size; $spots.innerHTML = `<span>❤️ ${n('ex_ac')}/4</span><span>🫁 ${n('ex_ap')}/6</span>`; };
     const did = text => push({ who: 'you', text });
     const act = (aid, snd) => {
+      if (snd === 'choc' && room.marteau) aid = room.marteau;
       if (st.over || paused || (lastAct.id === aid && Date.now() - lastAct.t < 1500)) return;
       lastAct = { id: aid, t: Date.now() };
       ({ spray: Sfx.spray, choc: Sfx.tap }[snd] || Sfx.click)();
-      did(INTENT_BY_ID[aid].label); st.gesture(aid);
+      did(st.intents.find(i => i.id === aid).label); st.gesture(aid);
     };
     const IL = c.patient.sex === 'F' ? 'Elle' : 'Il';
     const side = k => (k === 'D' ? 'droit' : 'gauche');

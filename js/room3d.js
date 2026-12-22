@@ -247,22 +247,23 @@ function mount(container, opts = {}) {
   const man = new THREE.Group(); man.position.set(0, 0.8, 0); scene.add(man);
   // Bas du corps
   add(man, loft([[-0.105, 0.02, 0.02, 0.02], [-0.10, 0.12, 0.1, 0.09], [-0.04, 0.172, 0.135, 0.12], [0.04, 0.172, 0.126, 0.118], [0.075, 0.168, 0.118, 0.112], [0.078, 0.14, 0.09, 0.09]], 40, 24), cloth, [0, 0, 0], { rot: [-0.35, 0, 0], zone: 'hips' });
-  const feet = [], bigToes = [], wristAt = {};
+  const feet = [], bigToes = [], wristAt = {}, legs = {};
   for (const s of [-1, 1]) {
     const k = s < 0 ? 'D' : 'G';
-    add(man, sweep([V(s * 0.085, 0, 0.04), V(s * 0.105, 0.05, 0.24), V(s * 0.115, 0.075, 0.44), V(s * 0.11, 0.01, 0.64), V(s * 0.10, -0.045, 0.8)], cfg.oedemes ? [0.092, 0.086, 0.07, 0.075, 0.068] : [0.092, 0.086, 0.066, 0.064, 0.05], cfg.jambesNues ? 40 : 22, cfg.jambesNues ? 90 : 40), cfg.jambesNues ? spotted : s < 0 ? cloth : cloth2, [0, 0, 0], { zone: 'leg' + k });
+    const L = new THREE.Group(); man.add(L); legs[k] = L; // la jambe pivote à la hanche
+    add(L, sweep([V(s * 0.085, 0, 0.04), V(s * 0.105, 0.05, 0.24), V(s * 0.115, 0.075, 0.44), V(s * 0.11, 0.01, 0.64), V(s * 0.10, -0.045, 0.8)], cfg.oedemes ? [0.092, 0.086, 0.07, 0.075, 0.068] : [0.092, 0.086, 0.066, 0.064, 0.05], cfg.jambesNues ? 40 : 22, cfg.jambesNues ? 90 : 40), cfg.jambesNues ? spotted : s < 0 ? cloth : cloth2, [0, 0, 0], { zone: 'leg' + k });
     if (cfg.jambesNues) { // jambes découvertes : short, et marbrures en mailles autour des genoux
-      const leg = man.children[man.children.length - 1];
+      const leg = L.children[L.children.length - 1];
       paint(leg.geometry, (x, y, z) => { if (!cfg.marbrures) return [1, 1, 1]; const n = Math.abs(Math.sin(x * 95 + Math.sin(z * 60) * 1.6) * Math.sin(z * 78 + Math.sin(y * 90 + x * 40) * 1.8)), m = gauss(z - 0.44, 0.095) * clamp((0.5 - n) * 3.2); return [1 - 0.42 * m, 1 - 0.68 * m, 1 - 0.4 * m]; });
       if (cfg.purpura) { // taches violacées en relief léger, réparties toujours de la même façon ; une plaque noire au tibia gauche
-        const p = leg.geometry.attributes.position, n = leg.geometry.attributes.normal, spot = (i, r, col) => { const m = add(man, ball(r, 12), mat(col, 0.85), [p.getX(i), p.getY(i), p.getZ(i)], { scale: [1, 1, 0.16], cast: false, zone: 'leg' + k }); m.quaternion.setFromUnitVectors(V(0, 0, 1), V(n.getX(i), n.getY(i), n.getZ(i))); };
+        const p = leg.geometry.attributes.position, n = leg.geometry.attributes.normal, spot = (i, r, col) => { const m = add(L, ball(r, 12), mat(col, 0.85), [p.getX(i), p.getY(i), p.getZ(i)], { scale: [1, 1, 0.16], cast: false, zone: 'leg' + k }); m.quaternion.setFromUnitVectors(V(0, 0, 1), V(n.getX(i), n.getY(i), n.getZ(i))); };
         let seed = s < 0 ? 7 : 31, best = -1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
         for (let c = 0, tries = 0; c < 46 && tries < 3000; tries++) { const i = Math.floor(rnd() * p.count); if (n.getY(i) < 0.15 || p.getZ(i) < 0.3 || p.getZ(i) > 0.8) continue; spot(i, 0.0025 + rnd() * 0.005, rnd() < 0.3 ? '#4d1230' : '#7d2342'); c++; }
         if (s > 0) { for (let i = 0; i < p.count; i++) if (n.getY(i) > 0.8 && (best < 0 || Math.abs(p.getZ(i) - 0.57) < Math.abs(p.getZ(best) - 0.57))) best = i; spot(best, 0.021, '#6b1d3d'); spot(best, 0.0135, '#170d12'); }
       }
-      add(man, sweep([V(s * 0.085, 0, 0.03), V(s * 0.096, 0.028, 0.14), V(s * 0.106, 0.052, 0.25)], [0.1, 0.099, 0.094], 26, 16), s < 0 ? cloth : cloth2, [0, 0, 0], { zone: 'leg' + k });
+      add(L, sweep([V(s * 0.085, 0, 0.03), V(s * 0.096, 0.028, 0.14), V(s * 0.106, 0.052, 0.25)], [0.1, 0.099, 0.094], 26, 16), s < 0 ? cloth : cloth2, [0, 0, 0], { zone: 'leg' + k });
     }
-    const foot = new THREE.Group(); foot.position.set(s * 0.1, -0.055, 0.83); if (cfg.oedemes) foot.scale.set(1.22, 1.05, 1.25); foot.rotation.set(0, s * 0.16, 0); man.add(foot); feet.push(foot);
+    const foot = new THREE.Group(); foot.position.set(s * 0.1, -0.055, 0.83); if (cfg.oedemes) foot.scale.set(1.22, 1.05, 1.25); foot.rotation.set(0, s * 0.16, 0); L.add(foot); feet.push(foot);
     add(foot, sweep([V(0, 0, -0.03), V(0, 0.012, 0.02), V(0, 0.08, 0.045), V(0, 0.15, 0.05)], [0.036, 0.042, 0.04, 0.028], 16, 20), skin, [0, 0, 0], { zone: 'foot' + k });
     for (let i = 0; i < 5; i++) { const toe = add(foot, ball(i ? 0.0115 - i * 0.0006 : 0.016, 12), skin, [(-s) * (0.024 - i * 0.0135), 0.178 - i * 0.006, 0.052], { scale: [1, 1.35, 1] }); if (!i) bigToes.push(toe); }
   }
@@ -371,10 +372,11 @@ function mount(container, opts = {}) {
   const cavity = add(mouth, ball(1, 20), mat('#5a1f20', 0.6), [0, 0, 0.0925], { cast: false }), teeth = add(mouth, roundBox(0.026, 0.006, 0.006, 0.0028, 3), white, [0, 0, 0.0965], { cast: false });
   const MS = 20, lipGeo = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((MS + 1) * 8 * 3), 3)); const ix = []; for (let j = 0; j < MS; j++) for (let i = 0; i < 8; i++) { const n = (i + 1) % 8, A = j * 8 + i, B = j * 8 + n; ix.push(A, B, A + 8, B, B + 8, A + 8); } g.setIndex(ix); return g; };
   const upLip = add(mouth, lipGeo(), lipM, [0, 0, 0], { cast: false }), dnLip = add(mouth, lipGeo(), lipM, [0, 0, 0], { cast: false }); upLip.frustumCulled = dnLip.frustumCulled = false;
+  const pal = cfg.paralysie ? (cfg.paralysie === 'D' ? -1 : 1) : 0; let smileT = 0, smileT2 = 0, gazeT = 0, legT = 0; // côté paralysé du visage ; sourire demandé, poursuite du doigt, jambes levées
   function drawLip(m, side, open, curve, wide, thick) {
     const p = m.geometry.attributes.position;
     for (let j = 0; j <= MS; j++) {
-      const u = j / MS * 2 - 1, taper = Math.sqrt(Math.max(0.02, 1 - u * u)), x = u * wide, y = curve * (u * u - 0.35) + side * open * taper * 0.5, z = 0.1015 - u * u * 0.017, r = thick * (0.3 + 0.7 * taper);
+      const u = j / MS * 2 - 1, taper = Math.sqrt(Math.max(0.02, 1 - u * u)), x = u * wide - pal * (0.0028 + 0.003 * smileT2), y = curve * (u * u - 0.35) + (pal ? (u * pal < 0 ? u * u * (0.0015 + 0.0105 * smileT2) : -u * u * (0.0058 - 0.001 * smileT2)) : 0) + side * open * taper * 0.5, z = 0.1015 - u * u * 0.017, r = thick * (0.3 + 0.7 * taper);
       for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; p.setXYZ(j * 8 + i, x, y + Math.cos(a) * r, z + Math.sin(a) * r * 0.8); }
     }
     p.needsUpdate = true; m.geometry.computeVertexNormals();
@@ -411,7 +413,7 @@ function mount(container, opts = {}) {
   let lastSnd = null, held = null; // { key, heart, t, p, n }
   const got = new Set();
   const cam = { t: V(0, 1, 0), th: -0.9, ph: 0.9, r: 3.6 }, goal = { t: V(), th: 0, ph: 1, r: 2 };
-  let nuqueT = 0, nystT = 0, toeT = 0, raise = 0, up2 = 0, holdT = 0, deepT = 0, guided = false; const listened = [false, false];
+  let gx = 0, nuqueT = 0, nystT = 0, toeT = 0, raise = 0, up2 = 0, holdT = 0, deepT = 0, guided = false; const listened = [false, false];
   let kick = null, cuffRun = null, torchT = 0;
 
   function setView(name) {
@@ -422,7 +424,7 @@ function mount(container, opts = {}) {
     on.view && on.view(name);
   }
   // Gros plan : les yeux ou les pieds
-  function zoomOn(name) { if (viewName !== name) setView(name); auto = false; if (name === 'visage') { head.updateWorldMatrix(true, false); goal.t.copy(head.localToWorld(V(0, 0.1, 0.05))); goal.r = 0.5 * fit(); } else { goal.t.set(0, 0.86, 0.84); goal.th = -0.75; goal.ph = 0.62; goal.r = 0.72 * fit(); } }
+  function zoomOn(name) { if (viewName !== name) setView(name); auto = false; if (name === 'visage') { head.updateWorldMatrix(true, false); goal.t.copy(head.localToWorld(V(0, 0.1, 0.05))); goal.r = 0.5 * fit(); } else { goal.t.set(0, 0.86, 0.84); goal.th = 0.02; goal.ph = 0.72; goal.r = 0.72 * fit(); } }
   const fit = () => Math.max(1, 1.12 / (camera.aspect || 1)) ** 0.8;
   function setTool(name) { tool = name; if (name !== 'stetho') lift(); on.tool && on.tool(name); if (name === 'stetho' && !['thorax', 'dos'].includes(viewName)) setView('thorax'); }
   function lift() { held = null; probe.visible = tube.visible = okRing.visible = false; on.probe && on.probe(null); }
@@ -570,26 +572,33 @@ function mount(container, opts = {}) {
     const ey = behind ? 0 : clamp(Math.atan2(look2.x, look2.z) * aw + gaze.x, -0.5, 0.5), ex = behind ? 0 : clamp(-Math.atan2(look2.y, look2.z) * aw + gaze.y, -0.35, 0.35); // Nystagmus du Dix-Hallpike : rien pendant 3 s, puis secousses qui s'épuisent
     nystT = Math.max(0, nystT - dt); const ne = 16 - nystT, na = nystT > 0 && ne > 3 ? Math.sin(clamp((ne - 3) / 13) * Math.PI) ** 0.6 : 0, saw = (ne * 2.6) % 1, jerk = na * (saw < 0.75 ? saw / 0.75 : (1 - saw) * 4);
     for (const e of eyes) e.rotation.set(cfg.coma ? 0 : ex - jerk * 0.2, cfg.coma ? 0 : ey - jerk * 0.1, jerk * 0.5);
+    if (cfg.regard) { // déviation du regard : au repos vers un côté, ne dépasse pas la ligne médiane de l'autre
+      gazeT = Math.max(0, gazeT - dt); const u = 9 - gazeT, want = gazeT > 0 ? (u < 1.5 ? 0.34 : u < 4 ? 0.56 : u < 7.5 ? 0.03 : 0.34) : 0.36; gx = lerp(gx, want * cfg.regard, ease(dt, 5));
+      for (const e of eyes) e.rotation.y = gx + gaze.x * 0.06; if (gazeT <= 0) head.rotation.y = lerp(head.rotation.y, 0.3 * cfg.regard, ease(dt, 2.5));
+    }
     // Paupières, sourcils
     nextBlink -= dt; if (nextBlink <= 0) { blinkT = 0; nextBlink = 1.8 + Math.random() * 3.5; } let bl = 0; if (blinkT >= 0) { blinkT += dt; bl = Math.sin(clamp(blinkT / 0.17) * Math.PI); if (blinkT > 0.17) blinkT = -1; }
     const shut = clamp(Math.max(bl, sm.drowsy * 0.7, sm.dead * 0.75, wave * 0.38, cfg.coma ? 1 : 0) - sm.fear * (cfg.coma ? 0 : 0.08)) * (torchT > 0 ? 0.25 : 1); // la lampe : tu tiens les paupières ouvertes
     lids.forEach(l => { l.rotation.x = lerp(-0.62, 0.62, shut) + ex * 0.4; }); lowLids.forEach(l => { l.rotation.x = Math.PI + lerp(0.72, 0.38, Math.max(shut * 0.6, wave * 0.8)); });
-    brows.forEach((q, i) => { const s = i ? 1 : -1; q.rotation.z = s * (-0.05 - 0.36 * Math.max(sm.fear * 0.6, wave * 0.75)); q.position.y = 0.1335 + (cfg.trismus ? 0.006 : 0) - wave * 0.0035 + sm.fear * 0.004; q.position.x = s * (0.033 - wave * 0.003); });
+    smileT = Math.max(0, smileT - dt); const browUp = smileT > 0 && smileT < 3.4 ? Math.sin(clamp((3.4 - smileT) / 3.4) * Math.PI) ** 0.5 : 0; smileT2 = lerp(smileT2, smileT > 3.4 ? 1 : 0, ease(dt, 5));
+    brows.forEach((q, i) => { const s = i ? 1 : -1; q.rotation.z = s * (-0.05 - 0.36 * Math.max(sm.fear * 0.6, wave * 0.75)); q.position.y = 0.1335 + (cfg.trismus ? 0.006 : 0) + browUp * 0.0125 - wave * 0.0035 + sm.fear * 0.004; q.position.x = s * (0.033 - wave * 0.003); });
     // Bouche
     const speaking = !A && (talking || now2() < talkUntil); if (speaking) speak += dt;
     const syl = speaking ? 0.35 + 0.65 * Math.abs(Math.sin(speak * 10.5)) * (0.6 + 0.4 * Math.sin(speak * 3.1)) : 0;
     sm.open = lerp(sm.open, Math.max(syl * 0.017, sm.dysp * (0.004 + b * 0.007), sm.dead * 0.012, wave > 0.55 && !speaking ? 0.0045 : 0), ease(dt, 22));
     if (cfg.trismus) sm.open = Math.min(sm.open, 0.0035);
     const wide = 0.0265 + (cfg.trismus ? 0.0075 : 0) + wave * 0.004 - (speaking ? Math.max(0, Math.sin(speak * 4.3)) * 0.006 : 0), curve = -0.0075 * wave - 0.003 * sm.fear + (st.relieved ? 0.006 : 0) + 0.0015 + (cfg.trismus ? 0.011 : 0);
-    drawLip(upLip, 1, sm.open, curve, wide, 0.0036); drawLip(dnLip, -1, sm.open, curve, wide, 0.0044); cavity.visible = sm.open > 0.0015; cavity.scale.set(wide * 0.84, Math.max(0.0008, sm.open * 0.55), 0.006); cavity.position.y = -curve * 0.3; teeth.visible = sm.open > 0.006; teeth.position.y = sm.open * 0.32 - curve * 0.3;
+    drawLip(upLip, 1, sm.open, curve, wide, 0.0036); drawLip(dnLip, -1, sm.open, curve, wide, 0.0044); cavity.visible = sm.open > 0.0015; cavity.scale.set(wide * 0.84, Math.max(0.0008, sm.open * 0.55), 0.006); cavity.position.y = -curve * 0.3; teeth.visible = sm.open > 0.006; teeth.position.y = sm.open * 0.32 - curve * 0.3; if (pal) cavity.position.x = teeth.position.x = -pal * (0.003 + 0.004 * smileT2);
     // Peau
     const c = skin.color.copy(baseSkin); c.lerp(tmpC.set('#d9cdbb'), clamp(sm.pale) * 0.5); c.lerp(tmpC.set('#8f93b5'), sm.cyan * 0.45); c.lerp(tmpC.set('#e0705c'), clamp(sm.flush) * 0.3); spotted.color.copy(c); spotted.roughness = skin.roughness; veinM.color.copy(c).lerp(tmpC.set('#6f6f9a'), 0.3); lipM.color.set(lipBase).lerp(tmpC.set('#c9a79a'), clamp(sm.pale) * 0.6).lerp(tmpC.set('#6b6aa0'), sm.cyan * 0.8);
     skin.roughness = 0.62 - sm.sweat * 0.3; dropM.opacity = clamp(sm.sweat * 1.3); drops.forEach((q, i) => { q.position.y = q.userData.y ??= q.position.y; q.position.y -= ((t * 0.03 + i * 0.37) % 1) * 0.012; });
     // Réflexe rotulien
     if (kick) { kick.t += dt; const s = Math.sin(clamp(kick.t / 0.5) * Math.PI); feet[kick.i].rotation.x = -s * (cfg.reflexes || 0.35); if (kick.t > 0.5) kick = null; }
-    toeT = Math.max(0, toeT - dt); bigToes.forEach(q => { const y = Math.sin(clamp((5 - toeT) / 5) * Math.PI) * (toeT > 0 ? 1 : 0); q.position.z = 0.052 + y * 0.013; q.position.y = 0.178 - y * 0.010; q.rotation.x = y * 0.9; });
+    // Jambes levées (Mingazzini) : le côté faible retombe sur le lit en moins de 5 secondes
+    legT = Math.max(0, legT - dt); for (const [k, l] of Object.entries(legs)) { const on2 = legT > 0 && legT < 6 ? 1 : 0, fall = cfg.mingazzini === k ? clamp((4.9 - legT) / 2.6) : 0; l.rotation.x = lerp(l.rotation.x, -0.42 * on2 * (1 - fall), ease(dt, 5)); }
+    toeT = Math.max(0, toeT - dt); bigToes.forEach((q, i) => { if (typeof cfg.babinski === 'string' && cfg.babinski !== 'DG'[i]) return; const y = Math.sin(clamp((5 - toeT) / 5) * Math.PI) * (toeT > 0 ? 1 : 0); q.position.z = 0.052 - y * 0.022; q.position.y = 0.178 + y * 0.004; q.rotation.x = -y * 0.9; q.scale.set(1, 1.35 + y * 0.45, 1); });
     // Bras tendus (Barré) : un côté faible descend peu à peu
-    raise = Math.max(0, raise - dt); up2 = lerp(up2, raise > 0 ? 1 : 0, ease(dt, 4)); for (const [k, a] of Object.entries(arms)) { const drop = (cfg.barre || {})[k] || 0, el = clamp((5 - raise) / 4); a.rotation.x = -up2 * (1.15 - drop * el * 0.75); a.rotation.z = (k === 'D' ? 1 : -1) * up2 * 0.16;
+    raise = Math.max(0, raise - dt); up2 = lerp(up2, raise > 0 ? 1 : 0, ease(dt, 4)); for (const [k, a] of Object.entries(arms)) { const drop = (cfg.barre || {})[k] || 0, el = clamp((5.2 - raise) / (drop > 1 ? 1.1 : 4)); a.rotation.x = -up2 * (1.15 - drop * el * 0.75); a.rotation.z = (k === 'D' ? 1 : -1) * up2 * 0.16;
       if (cfg.tremble) { a.rotation.x += Math.sin(t * 47 + (k === 'D' ? 0 : 1.3)) * 0.007 * cfg.tremble; a.rotation.z += Math.sin(t * 0.9 + (k === 'D' ? 0 : 2)) * 0.05 * cfg.tremble; }
       // Mains relevées ; astérixis : elles lâchent d'un coup puis se redressent, chacune à son rythme
       const w = wrists[k], beat1 = (t * 1.25 + (k === 'D' ? 0 : 0.43) + 0.2 * Math.sin(t * 0.7)) % 1, drop1 = cfg.flapping ? (beat1 < 0.14 ? beat1 / 0.14 : beat1 < 0.5 ? 1 - (beat1 - 0.14) / 0.36 : 0) : 0;
@@ -624,7 +633,12 @@ function mount(container, opts = {}) {
       if (id === 'ex_meninge') { if (!cfg.collier) { nuqueT = 3.2; setView('visage'); } }
       else if (id === 'ex_pupilles') { zoomOn('visage'); torch.target.position.copy(goal.t); torchT = 5; }
       else if (id === 'kv_hallpike') { nystT = 16; zoomOn('visage'); }
-      else if (id === 'ex_neuro') { if (cfg.babinski) { zoomOn('jambes'); toeT = 5; kick = { i: 1, t: 0 }; } else if (!cfg.coma && !cfg.confus) this.armsUp(); }
+      else if (id === 'av_face') { zoomOn('visage'); smileT = 7.5; }
+      else if (id === 'av_regard') { zoomOn('visage'); gazeT = 9; }
+      else if (id === 'av_langage' || id === 'av_champ') setView('visage');
+      else if (id === 'av_moteur') { this.armsUp(); legT = 12; }
+      else if (id === 'av_reflexes') { zoomOn('jambes'); toeT = 5; }
+      else if (id === 'ex_neuro') { if (cfg.regard) return; if (cfg.babinski) { zoomOn('jambes'); toeT = 5; kick = { i: 1, t: 0 }; } else if (!cfg.coma && !cfg.confus) this.armsUp(); }
     }, armsUp() { raise = 6; lift(); if (viewName !== 'ensemble') setView('ensemble'); },
     get tool() { return tool; }, get view() { return viewName; },
     // Pour les tests : position à l'écran d'un point du tronc

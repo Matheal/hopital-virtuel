@@ -109,6 +109,7 @@ const STATIONS_OF = {}; // id du cas → ses stations
       if (c.dx && n('para') >= 2) doms.push('strat_dx');
       if (unstable) doms.push('urgence');
       else if (n('ttt') >= 3) doms.push('pec');
+      if (c.examStation && !doms.includes('examen')) doms.push('examen'); // examen détaillé écrit à part (AVC)
       if (!doms.length) doms.push(unstable ? 'urgence' : 'pec');
       const taken = new Set();
       const dos = dossier(c);
@@ -147,7 +148,13 @@ const STATIONS_OF = {}; // id du cas → ses stations
             dxGiven: R.giveDx && c.dx ? c.dx.label : null,
           },
         };
-        list.push(make(c, dom, grid, extra));
+        const X = dom === 'examen' && c.examStation;
+        if (X) {
+          Object.assign(extra, { context: X.context || c.context, answers: { ...c.answers, ...X.answers }, debrief: X.debrief || c.debrief,
+            extraIntents: (c.extraIntents || []).concat(X.extraIntents.map(([id, label, kw, def]) => ({ id, cat: 'exam', label, kw, re: null, def, docOnly: false, own: true, detail: true }))) });
+          extra.vignette.devez = X.devez;
+        }
+        list.push(make(c, dom, X ? X.grid : grid, extra));
       }
     }
     // Iconographie : un vrai document (ECG, imagerie) à analyser à voix haute, sans patient.

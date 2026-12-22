@@ -73,7 +73,7 @@ const Constat = (() => {
       if (a(mots, r)) { const m = plus.find(([re]) => !a(re, r)); return autre ? demi('Une partie est juste, mais tu as ajouté un signe qui n’y était pas.') : m ? demi(m[1]) : vrai; }
       if (autre) return faux('Ce n’était pas ce signe-là.');
       for (const [re, pq, brut] of partiel) if (a(re, brut ? n : r)) return demi(pq); // brut : cherché aussi dans ce qui est nié
-      return a(sujet, n) && (nie || a(NORMAL, n)) ? faux('Il y avait une anomalie.') : null;
+      return a(sujet, n) && ((a(mots, n) && nie) || a(NORMAL, n)) ? faux('Il y avait une anomalie.') : null; // « pas de souffle » seul ne nie pas un galop
     },
   });
   // Examen normal à affirmer. ok : mots qui suffisent (« symétriques », « réguliers »)
@@ -141,6 +141,22 @@ const Constat = (() => {
     defenseGauche: signe({ nom: 'Abdomen', attendu: 'Défense de l’hypochondre gauche, ecchymose du flanc gauche.', sujet: 'abdom\\w*|ventre|hypoch\\w*|flanc|defense|contracture', mots: 'defense|contracture', plus: [['gauche', 'Il fallait préciser où : hypochondre gauche.']], contre: [['droite?', 'La défense était à gauche.']], partiel: [['doul\\w*|sensible|ecchymose|hematome|bleu', 'C’est vrai, mais il fallait dire que le muscle se contracte sous la main : une défense de l’hypochondre gauche.']] }),
     bassinDouloureux: signe({ nom: 'Bassin et membres', attendu: 'Douleur à la compression du bassin, sans instabilité franche.', exige: true, sujet: 'bassin|pelvi\\w*|pelvien\\w*', mots: 'doul\\w*|sensible|algique', autres: 'instab\\w*', partiel: [['stable', 'Stable, oui, mais la compression était douloureuse.']] }),
     intubation: signe({ nom: 'Critères d’intubation difficile', attendu: 'Mallampati III et cou large : intubation peut-être difficile.', sujet: 'mallampati|intub\\w*|bouche|cou\\b', mots: 'mallampati( (a|de|classe|stade|est|score))* (3|iii|trois)|intubation( (peut etre|potentiellement|probablement|possiblement|previsible|presumee|risque))* difficile|risque d (intubation|ventilation)', contre: [['mallampati( (a|de|classe|stade|est|score))* (1|2|4|i|ii|iv)\\b', 'Palais mou et base de la luette visibles seulement : Mallampati III.']], partiel: [['cou (large|epais|court)|tour de cou', 'Bien vu pour le cou, mais il manquait le Mallampati (III).']] }),
+    // ── AVC : un constat par geste ──
+    faceCentraleDroite: signe({ nom: 'Visage', attendu: 'Paralysie faciale centrale droite : bouche tirée vers la gauche, front conservé.', exige: true, sujet: 'facial\\w*|face\\b|visage|bouche|sourire|levres?|commissure|naso genien\\w*|pf\\b|pfc\\b', mots: 'paralys\\w*|pares\\w*|pf\\b|pfc\\b|asymetri\\w*|devi\\w*|de travers|tomb\\w*|chute|efface\\w*|attraction', contre: [['(paralysie|paresie|pf) (faciale )?(centrale |peripherique )?gauche', 'La bouche est tirée vers le côté sain, le gauche : la paralysie est à droite.'], ['peripherique', 'Le front bougeait des deux côtés : elle est centrale.']], plus: [['droite?|(vers la|a) gauche', 'Il fallait préciser le côté : à droite.'], ['central\\w*|pfc|front|sourcils?|superieur\\w*', 'Il fallait préciser : centrale, car le front bouge encore.']] }),
+    hemiplegieDroite: signe({ nom: 'Motricité', attendu: 'Hémiplégie droite, qui touche plus le bras que la jambe.', sujet: 'hemipleg\\w*|hemipares\\w*|deficits? (moteurs?|sensitivo moteur|hemicorporel)|motricite|force|barre|mingazzini|bras|jambe|membres? (superieur|inferieur)s?|hemicorps', mots: 'hemipleg\\w*|hemipares\\w*|deficits? (moteurs?|sensitivo moteurs?|hemicorporel|de force)|(barre|mingazzini) (positif|asymetrique|pathologique)|(bras|membre superieur|jambe|membre inferieur)( \\w+){0,4} (tombe|chute|retombe|paralyse\\w*|plegique|faible|inerte|ne bouge)|(chute|paralysie|perte de force|faiblesse|deficit) (du|de l|de la|des)( \\w+)? (bras|membre|jambe|hemicorps)', contre: [['(hemiplegie|hemiparesie|deficit( \\w+){1,3}|bras|jambe|hemicorps|barre positif) gauche', 'Le côté faible était le droit.']], plus: [['droite?', 'Il fallait préciser le côté : à droite.']] }),
+    aphasieAvc: signe({ nom: 'Langage', attendu: 'Aphasie : mots déformés, manque du mot, compréhension atteinte.', sujet: 'aphasi\\w*|paraphasi\\w*|manque du mot|langage|parole|comprehension|dysarthrie', mots: 'aphasi\\w*|manque du mot|paraphasi\\w*|jargon\\w*', partiel: [['(troubles?|difficultes?|atteinte)( \\w+){0,3} (langage|parole|comprehension)|ne (parle|comprend)', 'Bien vu, mais il fallait nommer le trouble : une aphasie.'], ['dysarthrie', 'Il articule, mais les mots sont faux et il ne comprend pas : c’est une aphasie.']] }),
+    regardGauche: signe({ nom: 'Regard', attendu: 'Regard dévié vers la gauche : il regarde sa lésion.', exige: true, sujet: 'regard\\w*|yeux|oculo\\w*|oculaire', mots: 'devi\\w*|preference|preferentiel|ne depass\\w*|paralysie|attir\\w*|tournes?|regarde (sa lesion|vers|a)', contre: [['(devi\\w*|regard|yeux|attir\\w*|tournes?)( \\w+){0,4} (vers la|a) droite', 'Les yeux partaient vers la gauche.']], plus: [['gauche|lesion', 'Il fallait préciser le sens : vers la gauche.']] }),
+    hlhDroite: signe({ nom: 'Champ visuel', attendu: 'Hémianopsie latérale homonyme droite.', sujet: 'champs? visue\\w*|hemianops\\w*|hlh|cligne\\w*|vision', mots: 'hemianops\\w*|hlh|amputation|ne (voit|cligne) pas|perte', contre: [['(hemianops\\w*|hlh)( \\w+){0,2} gauche', 'Il ne réagissait pas du côté droit.']], plus: [['droite?', 'Il fallait préciser le côté : à droite.']] }),
+    hypoesthesieDroite: signe({ nom: 'Sensibilité', attendu: 'Hypoesthésie de l’hémicorps droit.', sujet: 'sensibilite|sensiti\\w*|\\w*hypoesthes\\w*|anesthes\\w*|sent (moins|mal)', mots: '\\w*hypoesthes\\w*|anesthes\\w*|(deficits?|troubles?) sensiti\\w*|sensibilite( \\w+)? (diminu\\w*|alteree|abolie|moins)|(diminution|perte|baisse) de( la)? sensibilite|sent (moins|mal)', contre: [['gauche', 'Il sentait moins à droite.']], plus: [['droite?', 'Il fallait préciser le côté : à droite.']] }),
+    babinskiDroit: signe({ nom: 'Réflexes', attendu: 'Signe de Babinski à droite.', sujet: 'babinski|cutanes? plantaires?|rcp|pyramidal|reflexes?|gros orteil', mots: 'babinski|pyramidal|(plantaires?|rcp|orteil)( \\w+){0,3} (extension|releve)', contre: [['bilatera\\w*|gauche', 'Seul le gros orteil droit se relevait.']], plus: [['droite?', 'Il fallait préciser le côté : à droite.']] }),
+    poulsIrregulier: signe({ nom: 'Pouls', attendu: 'Pouls irrégulier.', sujet: 'pouls|rythme', mots: 'irregulier\\w*|arythmie|fibrillation|acfa|fa\\b', contre: [['reguliers?', 'Le pouls était irrégulier.']] }),
+    nihss14: {
+      nom: 'Score NIHSS', attendu: 'NIHSS = 14 (questions 2, regard 1, champ visuel 1, visage 2, bras 3, jambe 2, sensibilité 1, langage 2).',
+      juge(n) {
+        const m = n.match(/\b(?:nihss|score)(?: (?:a|est|de|egal|total|calcule|estime|environ|soit|nihss))* (\d+)\b/); if (!m) return null;
+        const d = Math.abs(m[1] - 14); return d <= 2 ? vrai : d <= 5 ? demi('L’attendu était 14 (2 points d’écart acceptés). Le détail par item est dans la correction.') : faux('L’attendu était 14. Le détail par item est dans la correction.');
+      },
+    },
     // ── Neuro ──
     raideur: signe({ nom: 'Nuque', attendu: 'Raideur de nuque (syndrome méningé).', sujet: 'nuque|mening\\w*|kernig|brudzinski|raideur', mots: 'raideur|raide|kernig|brudzinski|syndrome mening\\w*|meningisme' }),
     pasDeRaideur: rien({ nom: 'Nuque', attendu: 'Pas de raideur de nuque.', sujet: 'nuque|mening\\w*|kernig|brudzinski|raideur', anomalies: 'raideur|raide|kernig|brudzinski|syndrome mening\\w*|signes? mening\\w*|meningisme', ok: 'souple|libre' }),
@@ -229,7 +245,9 @@ const accord = (t, sexe) => sexe !== 'F' || !t ? t : t.replace(/\bIl\b/g, 'Elle'
 // jugulaires, trachee (décalage, + = sa gauche), hemi (côté distendu et immobile), tirage, jambesNues, marbrures, oedemes, osler, taches.
 // poumons.champs : bruit par champ ; poumons.force : volume par champ ; coeur.force : volume des bruits du cœur ; irregulier : rythme.
 // couche (à plat), collier, coma, confus (ne suit pas les consignes), somnolent 0-1, tremble 0-1, flapping, myosis, nuque (raideur 0-1),
-// trismus, babinski, reflexes, bosse, piqures, purpura.
+// paralysie (visage), barre (chute du bras), mingazzini (jambe qui tombe), regard (yeux déviés, + = sa gauche),
+// trismus, babinski (true ou un côté), reflexes, bosse, piqures, purpura.
+// gestes : phrases propres à la station ; marteau : geste déclenché par le marteau.
 // v : constantes de départ quand la station n'en donne pas ; palpation / percussion : ce qu'on ressent sur le thorax.
 const ROOMS = {
   'cardio-dissection~examen': {
@@ -468,5 +486,35 @@ const ROOMS = {
       ex_neuro: 'Il ne suit pas tes consignes. Quand tu le pinces, il bouge les quatre membres avec la même force. Les réflexes sont les mêmes des deux côtés. Regarde aussi son front.',
     },
     constats: { ex_glasgow: Constat.glasgow12, ex_neuro: Constat.sansDeficit, ex_pupilles: Constat.pupillesNormales },
+  },
+  'neuro-avc~examen': {
+    hair: '#d2cdc6', skin: '#e2a88c', degarni: true, yeux: '#5d7f8c', jambesNues: true, irregulier: true,
+    paralysie: 'D', barre: { D: 1.6, G: 0 }, mingazzini: 'D', regard: 1, babinski: 'D',
+    coeur: {}, poumons: { bruit: 'normal' }, marteau: 'av_reflexes',
+    gestes: [
+      [/\b(nihss|score neurologique)\b/, 'av_nihss'],
+      [/\b(langage|parole|nomme[rz]|repete[rz]|denommer|denomination|stylo|ordres? simples?|fermez les yeux|comprehension|aphasie)\b/, 'av_langage'],
+      [/\b(visage|faciale?|souri\w*|dents|joues|sourcils|grimace)\b/, 'av_face'],
+      [/\b(regard|oculomot\w*|oculaires?|suivez|poursuite|suivre)\b/, 'av_regard'],
+      [/\b(champs? visuels?|menace|hemianopsie)\b/, 'av_champ'],
+      [/\b(barre|mingazzini|force|motricite|deficit moteur|serre[rz]|(leve|tende|tend)\w* .*(bras|jambes?|mains?)|bras tendus)\b/, 'av_moteur'],
+      [/\b(sensibilite|sensitif|pique\w*)\b/, 'av_sens'],
+      [/\b(reflexes?|babinski|plantaires?|plante)\b/, 'av_reflexes'],
+    ],
+    percu: {
+      ex_neuro: 'Il ne parle presque plus et ne comprend pas tes phrases : mime les gestes. Demande-les un par un : langage, regard, champ visuel, visage, bras et jambes, sensibilité, réflexes.',
+      ex_inspection: 'Il est éveillé, dans son lit. Regarde son visage, ses yeux et la position de ses bras. À toi de décrire ce que tu vois.',
+      ex_glasgow: 'Il a les yeux ouverts. Il dit des mots qui ne vont pas avec tes questions. Il imite les gestes que tu lui montres.',
+      ex_membre: 'Aucune déformation. Tu soulèves les deux bras et tu lâches : le gauche se pose doucement, le droit tombe comme un poids.',
+      av_langage: 'Tu lui montres un stylo : « Le… tabou, là, la tatole. » Tu dis « fermez les yeux » : il te regarde sans rien faire. Tu mimes le geste : il t’imite. Il n’arrive pas à répéter un mot.',
+      av_face: 'Tu lui mimes un grand sourire, puis les sourcils levés : regarde les deux côtés, en bas puis en haut.',
+      av_moteur: 'Tu mimes le geste : les deux bras tendus, puis les deux jambes levées. Regarde ce que fait chaque côté. Quand tu lui prends les mains, seule la gauche serre.',
+      av_regard: 'Regarde d’abord où se posent ses yeux au repos. Puis tu bouges ton doigt vers sa gauche, et vers sa droite : regarde jusqu’où ils vont.',
+      av_champ: 'Tu approches vite ta main, un œil après l’autre. Quand elle arrive par sa gauche, il cligne. Quand elle arrive par sa droite, rien.',
+      av_sens: 'Tu piques doucement. À gauche, il retire aussitôt le bras et la jambe. À droite, il grimace à peine, et avec retard.',
+      av_reflexes: 'Au marteau, ça répond des deux côtés. Tu grattes la plante de chaque pied : regarde les gros orteils, l’un puis l’autre.',
+      av_nihss: 'Tu reprends la grille item par item : vigilance, questions, ordres mimés, regard, champ visuel, visage, bras, jambes, ataxie, sensibilité, langage, articulation, négligence. À toi de donner le total.',
+    },
+    constats: { av_langage: Constat.aphasieAvc, av_face: Constat.faceCentraleDroite, av_moteur: Constat.hemiplegieDroite, av_regard: Constat.regardGauche, av_champ: Constat.hlhDroite, av_sens: Constat.hypoesthesieDroite, av_reflexes: Constat.babinskiDroit, ex_ac: Constat.irregulier, ex_pouls: Constat.poulsIrregulier, av_nihss: Constat.nihss14 },
   },
 };

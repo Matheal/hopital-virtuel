@@ -15,7 +15,7 @@ function I(id, cat, label, kw, def, opts = {}) { INTENTS.push({ id, cat, label, 
 
 // ───────── Communication ─────────
 I('com_presentation', 'com', 'Se présenter (nom, fonction)', 'bonjour;bonsoir;mappelle$;externe|etudiant|etudiante|interne|stagiaire', 'Bonjour.');
-I('com_identite', 'com', "Vérifier l'identité du patient", 'appelez comment|nom|prenom;nom$;prenom;naissance;quel age$;age$', "Je m'appelle {name}, j'ai {age}.");
+I('com_identite', 'com', "Vérifier l'identité du patient", 'appelez comment|nom|prenom;confirmer|verifier|verifie|decliner|confirmez identite;son|votre identite$;nom$;prenom;naissance;quel age$;age$', "Je m'appelle {name}, j'ai {age}.");
 I('com_hygiene', 'com', 'Hygiène des mains (SHA)', 'lave mains;lavage mains;friction;sha$;hydroalcool;solution hydro', '(Vous réalisez une friction hydro-alcoolique des mains.)', { who: 'narrator' });
 I('com_consentement', 'com', "Demander l'accord avant l'examen", 'accord$;permet|permettez|autorisez;vais examiner;puis examiner', "Oui, allez-y.");
 I('com_annonce', 'com', 'Expliquer / annoncer le diagnostic et la suite', 'explique|expliquer|expliquons;annonce|annoncer;resume|resumer|recapitul;allons traiter|soigner|hospitaliser|operer|surveiller|realiser;allez hospitalise|hospitalisee|opere|operee|traite|traitee|soigne|soignee|rester;va falloir;agit$;diagnostic;resultats montrent|retrouvent|confirment;examens montrent|retrouvent|confirment;souffrez$;atteint$|atteinte$;mauvaise nouvelle;nouvelle annoncer', "D'accord… Merci de m'expliquer.");

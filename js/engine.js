@@ -134,6 +134,9 @@ class Station {
       // Gestes demandés avec le nom du signe (« je cherche un astérixis ») : la chambre sait lequel faire
       const n = NLP.normalize(text), g = /^(maintenant |ensuite |puis |alors )?(je|j) (re)?(cherche|teste|verifie|examine|evalue|regarde|explore|controle|apprecie|inspecte|fais)\b/.test(n) && ROOM_GESTES.find(([re, id]) => re.test(n) && (PERCU[id] || (this.strict.percu || {})[id]));
       if (this.constat(text)) return;
+      // Gestes propres à la station (« montrez-moi vos dents »), sauf si c'est une question à l'entourage
+      const own = (this.strict.gestes || []).filter(([re]) => re.test(n)).map(x => x[1]);
+      if (own.length && !/\?\s*$/.test(text) && !/^(est ce|avait|a t il|avez vous|depuis|quand|il (a|avait))\b/.test(n)) return this.emit([...new Set(own)].flatMap(id => this.act(id)));
       if (g) return this.emit(this.act(g[1]));
     }
     let matches;
@@ -146,6 +149,8 @@ class Station {
       if (k >= 0) this.unrecognized.splice(k, 1);
       NLP.learn(text, it.id);
     } else matches = NLP.match(text, this.chatIntents);
+    // Examen détaillé (AVC) : « je teste la force » vaut le geste précis, pas « examen neurologique » en bloc
+    if (matches.some(m => m.it.detail)) matches = matches.filter(m => m.it.detail || !['ex_neuro', 'ex_inspection', 'ex_glasgow', 'ex_pupilles', 'ex_membre'].includes(m.id));
     const out = [];
     const said = opts.force ? null : this.saidDx(text, matches);
     if (said) {
