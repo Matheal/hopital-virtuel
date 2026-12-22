@@ -130,7 +130,12 @@ class Station {
   // ───────── Saisie libre ─────────
   input(text, opts = {}) {
     if (this.over) return;
-    if (this.strict && !opts.force && this.constat(text)) return;
+    if (this.strict && !opts.force) {
+      // Gestes demandés avec le nom du signe (« je cherche un astérixis ») : la chambre sait lequel faire
+      const n = NLP.normalize(text), g = /^(maintenant |ensuite |puis |alors )?(je|j) (re)?(cherche|teste|verifie|examine|evalue|regarde|explore|controle|apprecie|inspecte|fais)\b/.test(n) && ROOM_GESTES.find(([re, id]) => re.test(n) && (PERCU[id] || (this.strict.percu || {})[id]));
+      if (this.constat(text)) return;
+      if (g) return this.emit(this.act(g[1]));
+    }
     let matches;
     if (opts.force) {
       // L'étudiant a choisi une action proposée pour une phrase non comprise : on la joue et on retient la formulation.
@@ -292,6 +297,8 @@ class Station {
   constat(text) {
     const n = NLP.normalize(text);
     if (/\?\s*$/.test(text) || /^(est ce|avez|as tu|etes|vous avez (deja|eu)|pouvez|sentez|y a t il)\b/.test(n) || /\b(je (re)?cherche|a la recherche|rechercher|eliminer|je vais)\b/.test(n)) return false;
+    // « je teste la raideur de nuque » annonce un geste ; « je palpe et je trouve une raideur » conclut
+    if (/^(maintenant |ensuite |puis |alors )?(je|j) (teste|verifie|examine|evalue|regarde|palpe|calcule|fais|mesure|percute|ausculte|prends|explore|controle|apprecie|inspecte|realise|observe si|demande)\b/.test(n) && !/\b(entends|trouve|retrouve|constate|note|vois|sens|percois|il a|elle a|il y a|qui est|qui sont|est|sont|positi\w*|negati\w*|normale?s?|normaux|pas de|sans)\b/.test(n.replace(/\bs (il|elle) (y )?(a|est)\b/g, ''))) return false;
     let found = false;
     for (const [id, k] of Object.entries(this.strict.constats || {})) {
       const seul = k.juge(n);
@@ -366,6 +373,7 @@ class Station {
         if (this.strict) {
           this.onExam && this.onExam(id);
           const brut = (this.strict.percu || {})[id] ?? accord(PERCU[id], this.c.patient.sex);
+          if (id === 'ex_constantes' && this.strict.v && !brut) return [{ who: 'narrator', text: '📟 Le scope est branché, regarde l’écran.' + (ans[id] ? ' ' + ans[id] : '') }];
           // Un geste que la chambre ne sait pas montrer : on ne peut pas le deviner, le résultat reste donné.
           if (!brut) return [{ who: 'narrator', text: `🩺 ${it.label} (pas encore visible dans la chambre, résultat donné) : ${ans[id] ?? it.def}` }];
           return [{ who: 'narrator', text: '✋ ' + brut }].concat(this.guided ? [{ who: 'narrator', text: '💡 ' + (ans[id] ?? it.def) }] : []);

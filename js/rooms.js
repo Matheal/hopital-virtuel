@@ -11,6 +11,12 @@ const ROOM_GATES = {
   ex_ap: { total: 6, noms: CHAMPS, mot: 'champs pulmonaires', msg: '🩺 Stéthoscope en main : à toi de le poser.' },
 };
 
+const ROOM_GESTES = [
+  [/\b(niveau sensitif|asterixis|flapping|barre|mingazzini|babinski|signes? de (localisation|focalisation))\b/, 'ex_neuro'],
+  [/\b(tympans?|otoscop\w*)\b/, 'ex_otoscopie'], [/\b(tonus anal|sphincter anal)\b/, 'ex_tr'],
+  [/\b(signes? de (lutte|gravite)|tirage|marbrures?|cyanose)\b/, 'ex_inspection'], [/\b(plaie|porte d entree)\b/, 'ex_plaie'],
+];
+
 // Sensations brutes chez quelqu'un dont l'examen est normal (une station peut les remplacer avec `percu`).
 const PERCU = {
   ex_inspection: 'Tu l’observes de la tête aux pieds. À toi de décrire ce que tu vois.',
@@ -66,7 +72,7 @@ const Constat = (() => {
       const autre = autres && a(autres, r);
       if (a(mots, r)) { const m = plus.find(([re]) => !a(re, r)); return autre ? demi('Une partie est juste, mais tu as ajouté un signe qui n’y était pas.') : m ? demi(m[1]) : vrai; }
       if (autre) return faux('Ce n’était pas ce signe-là.');
-      for (const [re, pq] of partiel) if (a(re, r)) return demi(pq);
+      for (const [re, pq, brut] of partiel) if (a(re, brut ? n : r)) return demi(pq); // brut : cherché aussi dans ce qui est nié
       return a(sujet, n) && (nie || a(NORMAL, n)) ? faux('Il y avait une anomalie.') : null;
     },
   });
@@ -83,6 +89,27 @@ const Constat = (() => {
   const INSPECTION = 'inspection|aspect|peau|genoux|marbr\\w*|sueurs?|cyanos\\w*|tirage|polypn\\w*|tachypn\\w*|detresse|lutte|trachee|thorax';
   const JUG = 'jugulaires?|turgescen\\w*|reflux hepato|rhj|veines? du cou', DEUX = 'bilatera\\w*|deux|diffus\\w*|partout|sommets?|toute?s?|chevilles|jambes|membres inferieurs|mi champs?';
   const turgescence = { nom: 'Jugulaires', attendu: 'Turgescence jugulaire.', sujet: JUG, mots: 'turgescen\\w*|jugulaires? (sont |est |paraissent )?(tres |bien )?(gonfl\\w*|dilat\\w*|saillantes?|visibles?|disten\\w*)|reflux hepato|rhj' };
+  const NEURO = 'neuro\\w*|deficits?|deficitaire|moteurs?|motricite|force|sensibilite|sensitifs?|reflexes?|barre|paralys\\w*|hemipleg\\w*|hemipares\\w*|parapares\\w*|pares\\w*|localisation|focalisation|focal\\w*|cerebelleux|nystagmus spontane|oculomot\\w*';
+  const DEFICIT = 'deficits?|deficitaire|paralys\\w*|hemipleg\\w*|hemipares\\w*|parapares\\w*|parapleg\\w*|paresie|localisation|focalisation|babinski|(syndrome )?cerebelleux|nystagmus|aphasi\\w*|asymetri\\w*|diminue\\w*|aboli\\w*';
+  // Tableau à plusieurs signes : il en faut au moins deux
+  const plusieurs = ({ nom, attendu, sujet, signes, incomplet }) => ({
+    nom, attendu,
+    juge(n) {
+      const [r, nie] = sansNies(n, signes.filter(x => !x.includes('.*')).join('|') + '|deficits?( moteurs?| sensitifs?)?|signes? de (gravite|lutte)');
+      const k = signes.filter(x => a(x, r)).length;
+      return k > 1 ? vrai : k ? demi(incomplet) : a(sujet, n) && (nie || a(NORMAL, n)) ? faux('Il y avait des signes. ' + incomplet) : null;
+    },
+  });
+  const glasgow = (score, attendu, detail, mots) => ({
+    nom: 'Glasgow', attendu,
+    juge(n) {
+      const m = n.match(/\b(?:glasgow|gcs|score)(?: (?:a|est|de|cote|egal|estime|calcule|total))*(?: y ?\d ?v ?\d ?m ?\d)?(?: (?:a|soit|egal|donc|total))* (\d+)\b/) || n.match(/\b(\d+)(?: sur 15)? (?:de |au )?(?:glasgow|gcs)\b/), y = n.match(/\by ?(\d) ?v ?(\d) ?m ?(\d)\b/);
+      const x = m ? +m[1] : y ? +y[1] + +y[2] + +y[3] : null;
+      if (x !== null) return x === score ? vrai : Math.abs(x - score) === 1 ? demi('À un point près. ' + detail) : faux(detail);
+      const [r] = sansNies(n, 'confus\\w*|desorient\\w*|troubles?');
+      return a(mots, n) && (score === 15 || a(mots, r)) ? demi('Bien décrit, mais il fallait chiffrer. ' + detail) : null;
+    },
+  });
   return {
     coeurNormal: rien({ nom: 'Auscultation cardiaque', attendu: 'Bruits du cœur réguliers, sans souffle ni frottement.', sujet: COEUR, anomalies: 'souffles?|frottements?|galop|b3|b4|irregulier\\w*|assourdi\\w*|arythmie', ok: 'reguliers?|bien frappes' }),
     galop: signe({ nom: 'Auscultation cardiaque', attendu: 'Tachycardie régulière avec galop (B3).', sujet: COEUR + '|tachycard\\w*', mots: 'galop|b3|troisieme bruit|3e bruit|3eme bruit', autres: 'souffles? (dia|sy)\\w*|frottement|irregulier\\w*', partiel: [['tachycard\\w*|rapides?', 'Il y avait aussi un galop : un troisième bruit grave, juste après B2.'], ['b4', 'Il y avait bien un bruit en plus, mais juste après B2 : c’est un B3.']] }),
@@ -114,6 +141,33 @@ const Constat = (() => {
     defenseGauche: signe({ nom: 'Abdomen', attendu: 'Défense de l’hypochondre gauche, ecchymose du flanc gauche.', sujet: 'abdom\\w*|ventre|hypoch\\w*|flanc|defense|contracture', mots: 'defense|contracture', plus: [['gauche', 'Il fallait préciser où : hypochondre gauche.']], contre: [['droite?', 'La défense était à gauche.']], partiel: [['doul\\w*|sensible|ecchymose|hematome|bleu', 'C’est vrai, mais il fallait dire que le muscle se contracte sous la main : une défense de l’hypochondre gauche.']] }),
     bassinDouloureux: signe({ nom: 'Bassin et membres', attendu: 'Douleur à la compression du bassin, sans instabilité franche.', exige: true, sujet: 'bassin|pelvi\\w*|pelvien\\w*', mots: 'doul\\w*|sensible|algique', autres: 'instab\\w*', partiel: [['stable', 'Stable, oui, mais la compression était douloureuse.']] }),
     intubation: signe({ nom: 'Critères d’intubation difficile', attendu: 'Mallampati III et cou large : intubation peut-être difficile.', sujet: 'mallampati|intub\\w*|bouche|cou\\b', mots: 'mallampati( (a|de|classe|stade|est|score))* (3|iii|trois)|intubation( (peut etre|potentiellement|probablement|possiblement|previsible|presumee|risque))* difficile|risque d (intubation|ventilation)', contre: [['mallampati( (a|de|classe|stade|est|score))* (1|2|4|i|ii|iv)\\b', 'Palais mou et base de la luette visibles seulement : Mallampati III.']], partiel: [['cou (large|epais|court)|tour de cou', 'Bien vu pour le cou, mais il manquait le Mallampati (III).']] }),
+    // ── Neuro ──
+    raideur: signe({ nom: 'Nuque', attendu: 'Raideur de nuque (syndrome méningé).', sujet: 'nuque|mening\\w*|kernig|brudzinski|raideur', mots: 'raideur|raide|kernig|brudzinski|syndrome mening\\w*|meningisme' }),
+    pasDeRaideur: rien({ nom: 'Nuque', attendu: 'Pas de raideur de nuque.', sujet: 'nuque|mening\\w*|kernig|brudzinski|raideur', anomalies: 'raideur|raide|kernig|brudzinski|syndrome mening\\w*|signes? mening\\w*|meningisme', ok: 'souple|libre' }),
+    sansDeficit: rien({ nom: 'Examen neurologique', attendu: 'Pas de déficit ni de signe de localisation.', sujet: NEURO, anomalies: DEFICIT, ok: 'conservee?s?|symetriques?|intacte?s?|presents?' }),
+    aphasie: signe({ nom: 'Examen neurologique', attendu: 'Aphasie (manque du mot, paraphasies), sans déficit moteur.', sujet: NEURO + '|aphasi\\w*|paraphasi\\w*|manque du mot|langage|parole|wernicke', mots: 'aphasi\\w*|paraphasi\\w*|manque du mot|wernicke', autres: 'hemipleg\\w*|hemipares\\w*|deficits? moteurs?|paralys\\w*', partiel: [['langage|parole|jargon\\w*', 'Bien vu, mais il fallait nommer le trouble : une aphasie.'], ['(pas|sans|aucun)( de)? deficit', 'Pas de déficit moteur, c’est vrai, mais il fallait remarquer son langage : une aphasie.', true]] }),
+    medullaire: plusieurs({ nom: 'Examen neurologique', attendu: 'Paraparésie, syndrome pyramidal (réflexes vifs, Babinski bilatéral), niveau sensitif en T8.', sujet: NEURO + '|babinski|pyramidal|niveau|jambes|membres inferieurs', signes: ['parapares\\w*|parapleg\\w*|(deficit|faiblesse|perte de force|diminution de (la )?force).*(jambes|membres inferieurs|inferieurs|deux)|3 ?(sur )?5', 'reflexes? (sont )?(tres )?(vifs|exageres|polycinetiques|diffuses)|babinski|pyramidal|hyperreflexie', 'niveau sensitif|t8|d8|th8|(sensibilite|anesthesie|hypoesthesie).*(sous|dessous|nombril|mamelon|thora\\w*)'], incomplet: 'Il fallait au moins deux des trois : faiblesse des deux jambes, syndrome pyramidal (réflexes vifs, Babinski), niveau sensitif (T8).' }),
+    asterixis: signe({ nom: 'Examen neurologique', attendu: 'Astérixis (flapping tremor).', sujet: NEURO + '|mains?|asterixis|flapping', mots: 'asterixis|flapping', autres: 'hemipleg\\w*|hemipares\\w*', partiel: [['trembl\\w*|battement\\w*|lachent|chute\\w*|tombent', 'Bien vu, mais il fallait le nommer : un astérixis, signe d’hypercapnie.']] }),
+    graviteBpco: plusieurs({ nom: 'Inspection', attendu: 'Signes de gravité : polypnée, tirage, cyanose, lèvres pincées, somnolence.', sujet: INSPECTION + '|gravite', signes: ['tirage|muscles? accessoires?|lutte|balancement', 'polypn\\w*|tachypn\\w*|respire vite', 'cyanos\\w*|levres bleu\\w*', 'levres pincees', 'somnol\\w*|endormi|vigilance|ralenti|s endort'], incomplet: 'Un seul signe cité : il y avait aussi la polypnée, le tirage, la cyanose, les lèvres pincées et la somnolence.' }),
+    sibilantsRonchi: signe({ nom: 'Auscultation pulmonaire', attendu: 'Sibilants et ronchi diffus, murmure diminué.', sujet: POUMON, mots: 'sibilants?|sifflements?|ronchis?|ronflements?|wheezing', autres: 'crepitants?|souffle tubaire' }),
+    hallpike: signe({ nom: 'Dix-Hallpike', attendu: 'Positif à droite : nystagmus après une latence, qui s’épuise. Négatif à gauche.', sujet: 'hallpike|nystagmus|manoeuvre', mots: 'nystagmus|positi\\w*', contre: [['(positi\\w*|nystagmus)( est)?( a)?( la)? gauche', 'Le côté qui déclenche le vertige était le droit.']], plus: [['droite?', 'Il fallait préciser le côté : à droite.']] }),
+    tympansNormaux: rien({ nom: 'Otoscopie', attendu: 'Tympans normaux des deux côtés.', sujet: 'tympans?|otoscopie|oreilles?|conduits?', anomalies: 'otite|bombes?|perfor\\w*|rouges?|epanchement|bouchon|cerumen|vesicules?', ok: 'libres?|propres?' }),
+    purpura: signe({ nom: 'Examen de la peau', attendu: 'Purpura extensif des jambes, avec une plaque nécrotique, qui ne s’efface pas à la pression.', sujet: 'peau|cutane\\w*|purpura|taches?|petechies?|vitropression|necro\\w*', mots: 'purpura|purpurique|petechies?|ecchymotique', partiel: [['taches?|lesions?|necro\\w*|boutons?|vitropression', 'Bien vu, mais il fallait le nommer : un purpura.']] }),
+    pasDePurpura: rien({ nom: 'Examen de la peau', attendu: 'Pas de purpura.', sujet: 'peau|cutane\\w*|purpura|taches?|petechies?|eruption|vitropression', anomalies: 'purpura|petechies?|taches?|lesions?|eruption|boutons?|necro\\w*' }),
+    myosis: signe({ nom: 'Pupilles', attendu: 'Myosis serré des deux côtés.', sujet: 'pupill\\w*|myosis|mydriase|anisocorie|isocore\\w*', mots: 'myosis|myotiques?|(pupilles? )?(en )?tetes? d epingle|punctiformes?|pupilles? (sont )?(tres )?(serrees?|petites?|retrecies?|contractees?)', contre: [['mydriase|dilatees?', 'Les pupilles étaient toutes petites : un myosis.'], ['anisocorie|asymetri\\w*', 'Les deux pupilles étaient pareilles, toutes petites.']], partiel: [['areactives?|non reactives?', 'Il fallait surtout dire qu’elles étaient toutes petites : un myosis.']] }),
+    pupillesNormales: rien({ nom: 'Pupilles', attendu: 'Pupilles symétriques et réactives.', sujet: 'pupill\\w*|myosis|mydriase|anisocorie|isocore\\w*|photomoteur', anomalies: 'mydriase|myosis|anisocorie|areactives?|asymetri\\w*|dilatees?|serrees?|non reactives?|aboli\\w*', ok: 'reactives?|symetriques?|isocores?|egales?|present\\w*' }),
+    tetanos: plusieurs({ nom: 'Examen neurologique', attendu: 'Trismus et contractures du cou, du ventre et du dos, conscience normale, pas de déficit.', sujet: NEURO + '|trismus|contract\\w*|machoire|bouche|spasmes?', signes: ['trismus|ouvrir .*bouche|(bouche|machoires?) .*(bloquee?s?|serree?s?|ouvrir|fermee?)', 'contract\\w*|rigidite|raideur|raide|opisthotonos|ventre (de bois|dur)', 'spasmes?|paroxys\\w*', 'rire sardonique|sardonique'], incomplet: 'Il y avait à la fois un trismus et des contractures du cou, du ventre et du dos.' }),
+    abaisseLangue: signe({ nom: 'Signe de l’abaisse-langue', attendu: 'Signe de l’abaisse-langue captif positif : il le mord et ne peut plus le lâcher.', sujet: 'abaisse langue', mots: 'positi\\w*|mord\\w*|bloque\\w*|retenu|est captif|coince\\w*' }),
+    plaiePaume: signe({ nom: 'Porte d’entrée', attendu: 'Petite plaie suppurée de la paume gauche, avec une écharde.', sujet: 'plaie|echarde|porte d entree|paume', mots: 'plaie|echarde|porte d entree', contre: [['droite?', 'La plaie était à gauche.']], plus: [['paume|main|echarde', 'Il fallait préciser où : la paume gauche.']] }),
+    douleurT7: signe({ nom: 'Rachis', attendu: 'Douleur à la percussion de l’épineuse de T7.', exige: true, sujet: 'rachis|rachidien\\w*|epineuses?|vertebr\\w*|dos\\b|colonne|t7|d7', mots: 'doul\\w*|sensible|algique', contre: [['cervical|lombaire', 'La douleur était au milieu du dos, en T7.']], plus: [['t7|d7|th7|thoraci\\w*|dorsa\\w*|milieu', 'Il fallait préciser le niveau : T7.']] }),
+    douleurCervicale: signe({ nom: 'Rachis', attendu: 'Douleur des épineuses cervicales C5-C6, rachis dorso-lombaire indolore.', exige: true, sujet: 'rachis|rachidien\\w*|epineuses?|vertebr\\w*|cou\\b|cervic\\w*|colonne|c5|c6', mots: 'doul\\w*|sensible|algique', plus: [['c5|c6|cervic\\w*|cou\\b', 'Il fallait préciser le niveau : cervical, C5-C6.']] }),
+    tonusAnal: signe({ nom: 'Toucher rectal', attendu: 'Tonus anal diminué ; prostate dure et irrégulière.', sujet: 'toucher rectal|tr\\b|tonus|sphincter\\w*|prostate', mots: '(tonus|sphincter) .*(diminu\\w*|faible|hypoton\\w*|aboli\\w*|perte|lache)|hypotonie|(diminution|baisse|perte) du tonus', partiel: [['prostate .*(dure|irreguliere|bosselee|suspecte)', 'Bien vu pour la prostate, mais il fallait surtout noter le tonus anal diminué.']] }),
+    glasgow15: glasgow(15, 'Glasgow 15 (Y4 V5 M6).', 'Yeux ouverts spontanément (4), réponse claire et orientée (5), obéit aux ordres (6) : Glasgow 15.', 'conscien\\w*|orientee?|pas de confusion|lucide'),
+    glasgow14Yeux: glasgow(14, 'Glasgow 14 (Y3 V5 M6).', 'Yeux ouverts à la demande (3), réponse orientée (5), obéit aux ordres (6) : Glasgow 14.', 'somnol\\w*|ralenti\\w*|orientee?'),
+    glasgow13: glasgow(13, 'Glasgow 13 (Y4 V3 M6).', 'Yeux ouverts spontanément (4), mots sans rapport avec la question (3), obéit aux ordres (6) : Glasgow 13.', 'confus\\w*|desorient\\w*'),
+    glasgow12: glasgow(12, 'Glasgow 12 (Y3 V4 M5).', 'Yeux ouverts à la voix (3), réponse confuse (4), repousse la douleur (5) : Glasgow 12.', 'confus\\w*|desorient\\w*|somnol\\w*'),
+    glasgow11: glasgow(11, 'Glasgow 11 (Y3 V3 M5).', 'Yeux ouverts à la voix (3), mots sans rapport (3), repousse la douleur (5) : Glasgow 11.', 'confus\\w*|desorient\\w*|agite\\w*'),
+    glasgow6: glasgow(6, 'Glasgow 6 (Y1 V1 M4).', 'Yeux fermés même à la douleur (1), aucun son (1), retire son bras (4) : Glasgow 6.', 'coma\\w*|inconscient\\w*'),
     insuffisanceAortique: {
       nom: 'Auscultation cardiaque', attendu: 'Souffle diastolique au foyer aortique (insuffisance aortique).',
       juge(n) {
@@ -174,8 +228,9 @@ const accord = (t, sexe) => sexe !== 'F' || !t ? t : t.replace(/\bIl\b/g, 'Elle'
 // Apparence et signes visibles (js/room3d.js) : sexe, coiffure (chignon, queue, carre), hair, degarni, barbe, corpulence 0-1, assise,
 // jugulaires, trachee (décalage, + = sa gauche), hemi (côté distendu et immobile), tirage, jambesNues, marbrures, oedemes, osler, taches.
 // poumons.champs : bruit par champ ; poumons.force : volume par champ ; coeur.force : volume des bruits du cœur ; irregulier : rythme.
+// couche (à plat), collier, coma, confus (ne suit pas les consignes), somnolent 0-1, tremble 0-1, flapping, myosis, nuque (raideur 0-1),
+// trismus, babinski, reflexes, bosse, piqures, purpura.
 // v : constantes de départ quand la station n'en donne pas ; palpation / percussion : ce qu'on ressent sur le thorax.
-const PARTOUT = v => ({ aortique: v, pulmonaire: v, tricuspide: v, mitral: v });
 const ROOMS = {
   'cardio-dissection~examen': {
     hair: '#6d6258', skin: '#e2a483',
@@ -273,5 +328,145 @@ const ROOMS = {
       ex_inspection: 'Tu l’observes de la tête aux pieds. Ses mains et ses pieds sont froids. À toi de décrire ce que tu vois.',
     },
     constats: { ex_ap: Constat.diminueGauche, ex_abdo: Constat.defenseGauche, ex_membre: Constat.bassinDouloureux, ex_glasgow: Constat.glasgow14 },
+  },
+
+  // ───────── Neuro ─────────
+  'neuro-hsa~examen': {
+    sexe: 'F', coiffure: 'carre', hair: '#5a2f22', skin: '#e6b197', yeux: '#4f6f5a', nuque: 0.9,
+    coeur: {}, poumons: { bruit: 'normal' },
+    percu: { ex_meninge: 'Tu essaies de fléchir sa nuque : elle résiste d’un bloc, les épaules se soulèvent avec la tête, et elle crie. Jambes tendues levées, elle plie les genoux de douleur.' },
+    constats: { ex_meninge: Constat.raideur, ex_neuro: Constat.sansDeficit, ex_glasgow: Constat.glasgow15, ex_pupilles: Constat.pupillesNormales },
+  },
+  'neuro-meningite~examen': {
+    hair: '#3a2a20', skin: '#e2a78a', yeux: '#5b4a35', barbe: true, nuque: 1, somnolent: 0.35,
+    coeur: {}, poumons: { bruit: 'normal' },
+    percu: {
+      ex_meninge: 'Tu essaies de fléchir sa nuque : elle résiste d’un bloc, et ses genoux se plient tout seuls. Jambes levées, il ne peut pas les garder tendues.',
+      ex_glasgow: 'Il garde les yeux fermés et les ouvre quand tu lui parles. Il répond juste, lentement, et serre ta main quand tu le demandes.',
+      ex_otoscopie: 'Oreille gauche : tympan gris et brillant. Oreille droite : tympan rouge, tendu vers toi, sans triangle lumineux.',
+    },
+    constats: { ex_meninge: Constat.raideur, ex_cutane: Constat.pasDePurpura, ex_neuro: Constat.sansDeficit, ex_glasgow: Constat.glasgow14Yeux },
+  },
+  'neuro-encephalite~examen': {
+    sexe: 'F', coiffure: 'chignon', hair: '#8a5a3a', skin: '#e4ae93', yeux: '#5d7f8c', nuque: 0.55,
+    coeur: {}, poumons: { bruit: 'normal' },
+    percu: {
+      ex_glasgow: 'Elle a les yeux ouverts et serre ta main quand tu lui montres le geste. Quand tu demandes la date, elle dit : « Le jardin… la porte, mercredi. »',
+      ex_neuro: 'Bras tendus devant elle : regarde-les. Elle serre tes mains et pousse des deux pieds avec la même force. Tu lui montres ta montre : « C’est… le… pour l’heure, la mondre. » Un stylo : « Le… la chose, là. »',
+      ex_meninge: 'Tu fléchis sa nuque : ça résiste en fin de course, et elle grimace.',
+    },
+    constats: { ex_neuro: Constat.aphasie, ex_glasgow: Constat.glasgow13, ex_meninge: Constat.raideur, ex_cutane: Constat.pasDePurpura },
+  },
+  'neuro-compression~examen': {
+    hair: '#c9c4bd', skin: '#dda68a', degarni: true, yeux: '#5b6b4a', jambesNues: true, babinski: true, reflexes: 0.75,
+    coeur: {}, poumons: { bruit: 'normal' },
+    percu: {
+      ex_neuro: 'Les bras sont forts. Il décolle à peine les jambes du lit et ne tient pas si tu appuies. Au marteau, les genoux partent d’un coup. Tu grattes la plante des pieds : regarde les gros orteils. Avec la pointe, il ne sent plus rien de net en dessous d’une ligne, un peu sous les mamelons.',
+      ex_rachis: 'Tu percutes chaque vertèbre avec le doigt : au milieu du dos, sur la septième thoracique, il sursaute. Ailleurs, rien.',
+      ex_tr: 'Il serre à peine ton doigt quand tu le lui demandes. En avant, la prostate est dure comme du bois et bosselée.',
+      ex_membre: 'Les articulations bougent librement, mais les deux jambes n’ont presque plus de force.',
+    },
+    constats: { ex_neuro: Constat.medullaire, ex_rachis: Constat.douleurT7, ex_tr: Constat.tonusAnal },
+  },
+  'pneumo-bpco~examen': {
+    hair: '#a8a199', skin: '#d8a48c', degarni: true, yeux: '#6b5a45', assise: true, tirage: true, flapping: true, somnolent: 0.4,
+    coeur: {}, poumons: { bruit: ['sibilants', 'ronchi'], force: { sommetD: 0.65, sommetG: 0.65, moyenD: 0.6, moyenG: 0.6, baseD: 0.5, baseG: 0.5 } },
+    percu: {
+      ex_inspection: 'Tu l’observes, surtout au-dessus des clavicules et la couleur des lèvres. Il souffle comme à travers une paille, et sa tête tombe quand tu arrêtes de lui parler. À toi de conclure.',
+      ex_neuro: 'Bras tendus, mains relevées, doigts écartés : regarde ses mains. Il pousse des deux côtés avec la même force.',
+      ex_glasgow: 'Il garde les yeux fermés et les ouvre quand tu lui parles. Il répond juste, et serre ta main quand tu le demandes.',
+    },
+    constats: { ex_inspection: Constat.graviteBpco, ex_neuro: Constat.asterixis, ex_ap: Constat.sibilantsRonchi, ex_glasgow: Constat.glasgow14Yeux },
+  },
+  'sens-vppb~examen': {
+    sexe: 'F', coiffure: 'carre', hair: '#2f211a', skin: '#d9a283', yeux: '#4a3526',
+    v: { fc: 74, pas: 132, pad: 78, fr: 14, spo2: 98, temp: 36.7, gcs: 15 },
+    coeur: {}, poumons: { bruit: 'normal' },
+    percu: {
+      ex_neuro: 'Bras tendus devant elle : regarde-les. Force et sensibilité sont les mêmes des deux côtés. Doigt sur le nez : elle vise juste. Assise, au repos, ses yeux ne bougent pas tout seuls.',
+      ex_otoscopie: 'Dans les deux oreilles, le tympan est gris et brillant, avec son triangle lumineux.',
+      kv_hallpike: 'Tu l’allonges d’un coup, tête en arrière et tournée à droite. Pendant 3 secondes, rien. Puis elle s’agrippe au brancard : regarde ses yeux. Ça se calme en 20 secondes. Tu refais le geste à gauche : rien ne se passe.',
+    },
+    constats: { kv_hallpike: Constat.hallpike, ex_neuro: Constat.sansDeficit, ex_otoscopie: Constat.tympansNormaux },
+  },
+  'urg-trauma-rachis~examen': {
+    hair: '#1f1814', skin: '#c9946f', yeux: '#4a3526', couche: true, collier: true,
+    v: { fc: 118, pas: 98, pad: 60, fr: 22, spo2: 96, temp: 36.3, gcs: 15 },
+    taches: [[0.13, 0.13, true, 0.035, [0.5, 0.38, 0.6]], [0.1, 0.17, true, 0.02, [0.55, 0.42, 0.62]]],
+    coeur: {}, poumons: { bruit: 'normal' },
+    percu: {
+      ex_abdo: 'Sous les côtes à gauche, le muscle se durcit dès que tu appuies, et il grimace. Ailleurs, le ventre s’enfonce. Regarde aussi la peau des flancs.',
+      ex_rachis: 'Un collègue tient la tête dans l’axe. Tu palpes les épineuses une à une : au bas du cou, sur la cinquième et la sixième, il serre les dents. Plus bas, rien, jusqu’au sacrum.',
+      ex_neuro: 'Il lève les bras et les jambes, serre tes mains et pousse des pieds avec la même force des deux côtés. Il sent ton doigt partout, périnée compris, et serre l’anus à la demande.',
+      ex_meninge: 'Il porte un collier cervical : tu ne mobilises pas sa nuque.',
+      ex_cutane: 'Une grande tache violacée sur le flanc gauche. Aucune plaie ne saigne.',
+    },
+    constats: { ex_neuro: Constat.sansDeficit, ex_rachis: Constat.douleurCervicale, ex_abdo: Constat.defenseGauche },
+  },
+  'urg-tetanos~examen': {
+    hair: '#d6d2cc', skin: '#d59b7c', yeux: '#5d7f8c', trismus: true, nuque: 1,
+    v: { fc: 108, pas: 165, pad: 95, fr: 20, spo2: 96, temp: 37.8, gcs: 15 },
+    coeur: {}, poumons: { bruit: 'normal' },
+    percu: {
+      ex_neuro: 'Il comprend tout et répond entre ses dents : regarde sa bouche, elle s’ouvre d’un centimètre. Le cou, le ventre et le dos sont durs comme du bois. Une porte claque : tout son corps se crispe et il gémit. Il pousse avec la même force des deux côtés.',
+      ex_abdo: 'Le ventre est dur partout, comme une planche, sans qu’il ait plus mal quand tu appuies.',
+      ex_meninge: 'Sa nuque est bloquée dans tous les sens, et sa tête part un peu en arrière.',
+      ex_rachis: 'Tout le long du dos, les muscles sont durs et saillants. Aucune vertèbre ne fait plus mal qu’une autre.',
+      ex_orl: 'Tu ne vois pas la gorge : ses dents ne s’écartent que d’un centimètre.',
+      ex_membre: 'Bras et jambes se plient, mais avec une résistance. Regarde aussi ses mains de près.',
+      ex_plaie: 'Tu cherches de la tête aux pieds. Au creux de la main gauche : une petite croûte, du pus quand tu appuies, et un bout de bois dessous.',
+      tn_abaisse: 'Tu touches le fond de la bouche avec l’abaisse-langue : au lieu d’avoir un haut-le-cœur, il referme les mâchoires dessus et ne les rouvre plus.',
+    },
+    constats: { ex_neuro: Constat.tetanos, tn_abaisse: Constat.abaisseLangue, ex_plaie: Constat.plaiePaume },
+  },
+  'urg-hypoglycemie~examen': {
+    hair: '#8f867c', skin: '#e0a78c', yeux: '#5b6b4a', corpulence: 0.5, tremble: 1, confus: true,
+    coeur: {}, poumons: { bruit: 'normal' },
+    percu: {
+      ex_glasgow: 'Il ouvre les yeux quand tu l’appelles. Il lâche des mots sans rapport avec tes questions. Il ne suit aucun ordre, mais quand tu lui pinces le trapèze, sa main vient chercher la tienne.',
+      ex_neuro: 'Il ne suit pas tes consignes. Quand tu le pinces, il bouge les deux bras et les deux jambes aussi fort d’un côté que de l’autre. Les réflexes sont les mêmes à droite et à gauche.',
+    },
+    constats: { ex_glasgow: Constat.glasgow11, ex_neuro: Constat.sansDeficit, ex_pupilles: Constat.pupillesNormales },
+  },
+  'urg-opiaces~examen': {
+    hair: '#4a3526', skin: '#dba488', yeux: '#5d7f8c', coma: true, myosis: true, piqures: true,
+    coeur: {}, poumons: { bruit: 'normal', force: { sommetD: 0.45, sommetG: 0.45, moyenD: 0.4, moyenG: 0.4, baseD: 0.35, baseG: 0.35 } },
+    percu: {
+      ex_glasgow: 'Tu l’appelles, tu lui pinces le trapèze : ses yeux restent fermés, aucun son ne sort. Son bras se replie pour s’éloigner de ta main.',
+      ex_pupilles: 'Tu lui soulèves les paupières et tu passes la lampe d’un œil à l’autre : regarde bien ses pupilles.',
+      ex_neuro: 'Il ne répond pas. Quand tu le pinces, les quatre membres se retirent avec la même force.',
+      ex_cutane: 'Aux deux plis du coude, des points rouges alignés sur le trajet des veines. Rien ailleurs.',
+      ex_orl: 'Tu ouvres sa bouche : rien ne l’encombre.',
+      ex_membre: 'Bras et jambes sont mous, ils retombent quand tu les lâches, pareil des deux côtés.',
+    },
+    constats: { ex_glasgow: Constat.glasgow6, ex_pupilles: Constat.myosis, ex_neuro: Constat.sansDeficit },
+  },
+  'urg-purpura~examen': {
+    hair: '#6b4526', skin: '#e4ad90', yeux: '#4f6f86', jambesNues: true, purpura: true, marbrures: true,
+    coeur: {}, poumons: { bruit: 'normal' },
+    percu: {
+      ex_cutane: 'Tu le déshabilles entièrement : regarde ses jambes de près. Tu appuies un verre sur une tache : sa couleur ne change pas.',
+      ex_inspection: 'Tu l’observes de la tête aux pieds, jambes comprises. Tu appuies sur un ongle : il met 4 secondes à redevenir rose.',
+      ex_meninge: 'Tu fléchis sa nuque : le menton touche presque le sternum, sans blocage.',
+    },
+    constats: { ex_cutane: Constat.purpura, ex_meninge: Constat.pasDeRaideur, ex_glasgow: Constat.glasgow15 },
+  },
+  'urg-tc-avk~examen': {
+    sexe: 'F', coiffure: 'chignon', hair: '#dedad4', skin: '#e6b89f', yeux: '#6d7f8a', somnolent: 0.5, bosse: [-0.058, 0.168, 0.018, 0.024, true],
+    coeur: {}, poumons: { bruit: 'normal' },
+    percu: {
+      ex_glasgow: 'Elle garde les yeux fermés et les ouvre quand tu lui parles. Elle te dit son nom, le lieu et la date, puis se rendort. Elle serre ta main quand tu le demandes.',
+      ex_neuro: 'Bras tendus devant elle : regarde-les. Elle serre tes deux mains aussi fort l’une que l’autre et sent ton doigt partout. Sous les cheveux, au-dessus de l’oreille droite, une bosse molle.',
+    },
+    constats: { ex_glasgow: Constat.glasgow14Yeux, ex_neuro: Constat.sansDeficit, ex_pupilles: Constat.pupillesNormales },
+  },
+  'urg-ethylisme~examen': {
+    hair: '#7a4a28', skin: '#e6ab8d', yeux: '#4f6f5a', somnolent: 0.35, confus: true, bosse: [0.036, 0.158, 0.078, 0.021, false],
+    coeur: {}, poumons: { bruit: 'normal' },
+    percu: {
+      ex_glasgow: 'Il sent l’alcool. Il ouvre les yeux quand tu l’appelles fort, te répond par phrases mais se croit encore à la soirée. Il ne suit pas les ordres, mais repousse ta main quand tu lui pinces le trapèze.',
+      ex_neuro: 'Il ne suit pas tes consignes. Quand tu le pinces, il bouge les quatre membres avec la même force. Les réflexes sont les mêmes des deux côtés. Regarde aussi son front.',
+    },
+    constats: { ex_glasgow: Constat.glasgow12, ex_neuro: Constat.sansDeficit, ex_pupilles: Constat.pupillesNormales },
   },
 };

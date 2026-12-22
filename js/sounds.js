@@ -79,7 +79,7 @@ const Sfx = (() => {
     if (!p || !p.lung) hush();
   }
   // Appelé à chaque image : phase = 0→1 (inspiration jusqu'à 0,4 puis expiration). Le bruit suit le thorax du patient.
-  const duree = () => 60 / (Math.max(8, s.fr) * (s.deep ? 0.6 : 1));
+  const duree = () => 60 / (Math.max(5, s.fr) * (s.deep ? 0.6 : 1));
   function breathe(phase) {
     insp = phase < 0.4 ? Math.sin(phase / 0.4 * Math.PI) : 0;
     if (!ctx || !s.probe || !s.probe.lung || s.paused || !enabled) return;

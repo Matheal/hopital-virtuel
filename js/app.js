@@ -484,7 +484,7 @@ function startStation(id, opts = {}) {
       current.p3d = p3d;
       st.gates = ROOM_GATES; st.strict = room; st.guided = guided();
       st.onGate = gid => { if (gid === 'ex_pouls') { p3d.setTool('tensio'); p3d.setView('ensemble'); return; } p3d.setTool('stetho'); p3d.setView(gid === 'ex_ap' ? 'dos' : 'thorax'); };
-      st.onExam = gid => { if (gid === 'ex_neuro') setTimeout(() => current && current.station === st && p3d.armsUp(), 700); };
+      st.onExam = gid => setTimeout(() => current && current.station === st && p3d.geste(gid), 500);
       current.breath = text => {
         const n = NLP.normalize(text);
         if (/\b(bloqu\w*|reten\w*|arret\w*|coup\w*) .*(respir\w*|souffle|air)\b|\bne respirez plus\b|\ben apnee\b/.test(n)) { p3d.holdBreath(10); st.say('(' + IL + ' bloque sa respiration une dizaine de secondes.)'); return true; }
@@ -929,7 +929,7 @@ function openSettings() {
     <div class="setting"><span>Thème<small>Clair, sombre, ou comme ton appareil.</small></span>
       <span class="seg" role="group" aria-label="Thème">${['auto', 'light', 'dark'].map(t => `<button data-theme-set="${t}" class="${theme === t ? 'on' : ''}">${{ auto: 'Auto', light: 'Clair', dark: 'Sombre' }[t]}</button>`).join('')}</span></div>
     ${row('p3d', 'Patient en 3D', 'Visage réaliste animé (désactive-le si ton appareil rame).')}
-    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations 🎮 (cœur et poumons pour l’instant).')}
+    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations 🎮 (cœur, poumons et neuro pour l’instant).')}
     ${row('sfx', 'Sons de la chambre', 'Auscultation, bips du scope, matériel. Un casque aide beaucoup.')}
     ${row('tts', 'Voix du patient', 'Le patient répond à voix haute (synthèse vocale de l’appareil).')}
     ${row('autoSend', 'Envoi automatique après dictée', 'Ta phrase dictée est envoyée dès que tu as fini de parler.')}
