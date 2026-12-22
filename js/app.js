@@ -375,11 +375,11 @@ function startStation(id, opts = {}) {
   if (opts.vitals) Object.assign(st.v, opts.vitals); // garde : patient aggravé par l'attente
   const speakerLabel = c.speaker ? c.speaker.label : shortName(c);
   const noPatient = c.stationType === 'SANS';
-  const use3d = !noPatient && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && ROOMS[c.id])) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
+  const use3d = !noPatient && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && (opts.garde ? chambreGarde(c.id) : ROOMS[c.id]))) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
   const hasMon = !!c.vitals;
   // Chambre 3D jouable (js/room3d.js) pour les stations décrites dans js/rooms.js ; sinon affichage classique.
-  const room = !opts.classic && use3d && settings.room && ROOMS[c.id] || null;
-  if (room && room.v) Object.assign(st.v, room.v); // consultation sans constantes de départ : pouls et respiration du patient 3D
+  const room = !opts.classic && use3d && settings.room && (opts.garde ? chambreGarde(c.id) : ROOMS[c.id]) || null;
+  if (room && room.v && !(opts.garde && c.vitals)) Object.assign(st.v, room.v); // consultation sans constantes de départ : pouls et respiration du patient 3D
   $app.innerHTML = `
   <div class="station${use3d ? ' has3d' : ''}${room ? ' room' : ''}">
     <header class="st-top">
@@ -473,12 +473,12 @@ function startStation(id, opts = {}) {
     const pick = name => { Sfx.click(); p3d && p3d.setTool(name); };
     whenReady('Room3D', 'room3d-ready', api => {
       if (!current || current.station !== st) return;
-      p3d = api.mount(document.getElementById('face3d'), { config: room, stetho: Carriere.GRADES[stethoActuel()].steto[1], look: c.look || {}, on: {
+      p3d = api.mount(document.getElementById('face3d'), { config: room, gcs0: (c.vitals || {}).gcs, stetho: Carriere.GRADES[stethoActuel()].steto[1], look: c.look || {}, on: {
         act, say: t => hint(accord(t, c.patient.sex)),
         spot(gid, key) { st.spot(gid, key); if (guided()) { Sfx.good(); spots(); } },
         listen(back) { st.listen(back ? 'ex_ap' : 'ex_ac'); }, mute,
         probe: p => Sfx.probe(p), breath: (ph, dt, still, deep) => { Sfx.set({ deep }); if (still) Sfx.hush(); else Sfx.breathe(ph, dt); }, touch: () => Sfx.click(), cuff: sec => { Sfx.cuff(sec); hint('Le brassard se gonfle…'); },
-        tension(k) { if (st.over) return; const [a, b] = (room.pa || {})[k] || [Math.round(st.v.pas), Math.round(st.v.pad)]; did(`Tension au bras ${side(k)}`); st.say(`💪 PA au bras ${side(k)} : ${a}/${b} mmHg.`); if (!room.poulsBas) both(arms.pa, k); },
+        tension(k) { if (st.over) return; const d = x => (room.garde && c.vitals ? st.v[x] - c.vitals[x] : 0), pk = (room.pa || {})[k], [a, b] = pk ? [Math.round(pk[0] + d('pas')), Math.round(pk[1] + d('pad'))] : [Math.round(st.v.pas), Math.round(st.v.pad)]; did(`Tension au bras ${side(k)}`); st.say(`💪 PA au bras ${side(k)} : ${a}/${b} mmHg.`); if (!room.poulsBas) both(arms.pa, k); },
         pulse(k, site) { if (st.over || paused) return; const key = 'pouls' + (site || '') + k; if (lastAct.id === key && Date.now() - lastAct.t < 5000) return feel(k, site); lastAct = { id: key, t: Date.now() }; Sfx.click(); did(`Pouls ${(site ? SITES[site] : 'Radial').toLowerCase()} ${side(k)}`); feel(k, site); if (site) both(arms[site] = arms[site] || new Set(), k); else if (!room.poulsBas) both(arms.pouls, k); },
         tool(name) {
           $app.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === name));
@@ -487,7 +487,7 @@ function startStation(id, opts = {}) {
         },
         view(name) { if (name === 'dos' && room.enfant < 2 && !st.assis) { st.assis = true; hint('Son parent t’aide à l’asseoir et lui tient le buste.'); } $app.querySelector('.station').dataset.vue = name; $app.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name)); },
       } });
-      if (!p3d) return startStation(id, { classic: true });
+      if (!p3d) { stopStation(); return startStation(id, { ...opts, classic: true }); } // sinon l'ancien minuteur continuerait de tourner
       current.p3d = p3d;
       st.gates = ROOM_GATES; st.strict = room; st.guided = guided();
       st.onGate = gid => { if (gid === 'ex_pouls' && room.poulsBas) { p3d.setTool('main'); p3d.setView('jambes'); return; } if (gid === 'ex_pouls') { p3d.setTool('tensio'); p3d.setView('ensemble'); return; } p3d.setTool('stetho'); p3d.setView(gid === 'ex_ap' ? 'dos' : 'thorax'); };

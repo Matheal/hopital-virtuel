@@ -306,7 +306,7 @@ class Station {
     if (/^(maintenant |ensuite |puis |alors )?(je|j) (teste|verifie|examine|evalue|regarde|palpe|calcule|fais|mesure|percute|ausculte|prends|explore|controle|apprecie|inspecte|realise|observe si|compare|demande)\b/.test(n) && !/\b(entends|trouve|retrouve|constate|note|vois|sens|percois|il a|elle a|il y a|qui est|qui sont|est|sont|positi\w*|negati\w*|normale?s?|normaux|pas de|sans|\d+)\b/.test(n.replace(/\bs (il|elle) (y )?(a|est)\b/g, ''))) return false;
     let found = false;
     for (const [id, k] of Object.entries(this.strict.constats || {})) {
-      const seul = k.juge(n);
+      const seul = this.jugeGlasgow(id, n) || k.juge(n);
       const old = this.said[id];
       // « souffle diastolique »… puis « il est au foyer aortique » : les deux phrases se complètent
       const r = !old || (seul && seul.note === 0) ? seul : [seul, /\b(foyer|gauche|droite?|diastolique|temps)\b/.test(n) || seul ? k.juge(old.textes.concat(n).join(' ')) : null].filter(Boolean).sort((a, b) => b.note - a.note)[0];
@@ -324,6 +324,25 @@ class Station {
     const com = NLP.match(text, this.chatIntents).filter(m => m.it.cat === 'com' && m.id !== 'com_annonce');
     this.emit(com.flatMap(m => this.act(m.id)));
     return true;
+  }
+
+  // Garde : la conscience peut changer (attente trop longue, traitement efficace). On décrit et on juge alors l'état actuel.
+  get eveilChange() { return !!(this.strict && this.strict.garde && this.c.vitals && this.c.vitals.gcs != null && Math.abs(this.v.gcs - this.c.vitals.gcs) >= 2); }
+  eveil(id) {
+    if (id !== 'ex_glasgow' || !this.eveilChange) return null;
+    const g = Math.round(this.v.gcs), x = this.c.patient.sex === 'F' ? 'Elle' : 'Il', l = x.toLowerCase();
+    return g >= 15 ? `${x} a les yeux ouverts, te dit son nom, où ${l} est et la date, et serre ta main quand tu le demandes.`
+      : g === 14 ? `${x} a les yeux ouverts et serre ta main quand tu le demandes. ${x} fait des phrases, mais se trompe de jour.`
+      : g === 13 ? `${x} ouvre les yeux quand tu lui parles et serre ta main. ${x} fait des phrases, mais se trompe de jour.`
+      : g >= 11 ? `${x} ouvre les yeux quand tu lui parles, ${g === 12 ? 'fait des phrases sans savoir où ' + l + ' est' : 'lâche des mots sans rapport'}, et repousse ta main quand tu lui pinces le trapèze.`
+      : g >= 9 ? `${x} ouvre les yeux quand tu lui pinces le trapèze, ${g === 10 ? 'lâche des mots sans rapport' : 'gémit'}, et repousse ta main.`
+      : g >= 6 ? `Même quand tu lui pinces le trapèze, ses yeux restent fermés. ${x} ${g === 6 ? 'ne fait aucun son' : 'gémit'} et ${g === 8 ? 'repousse ta main' : 'retire son bras'}.`
+      : `Même quand tu lui pinces le trapèze, ses yeux restent fermés. ${x} ne répond presque plus.`;
+  }
+  jugeGlasgow(id, n) {
+    if (id !== 'ex_glasgow' || !this.eveilChange) return null;
+    const m = n.match(/\b(?:glasgow|gcs)\D{0,14}(\d+)\b/); if (!m) return null;
+    return Math.abs(m[1] - Math.round(this.v.gcs)) <= 1 ? { note: 1 } : { note: 0, pourquoi: `Son état avait changé : à ce moment-là, le Glasgow était à ${Math.round(this.v.gcs)}.` };
   }
 
   // Pavillon bien placé : renvoie le nombre d'endroits faits ; au dernier, le résultat de l'examen est donné.
@@ -344,7 +363,7 @@ class Station {
       this.onGate && this.onGate(id);
       return [{ who: 'narrator', text: gate.msg }];
     }
-    if (this.strict && id === 'ex_pouls') {
+    if (this.strict && id === 'ex_pouls' && !(this.strict.percu || {}).ex_pouls) {
       this.onGate && this.onGate(id);
       return [{ who: 'narrator', text: this.strict.poulsBas ? '✋ À toi : touche l’endroit où tu veux prendre le pouls, des deux côtés, ou écris lequel (« je palpe le pouls… »).' : '💪 À toi : brassard ou main, sur le patient.' }];
     }
@@ -377,7 +396,7 @@ class Station {
         if (id === 'ex_constantes' && this.c.vitals) { this.scoped = true; return [{ who: 'narrator', text: '📟 Patient scopé : ' + this.vitalsText() }]; }
         if (this.strict) {
           this.onExam && this.onExam(id);
-          const brut = (this.strict.percu || {})[id] ?? accord(PERCU[id], this.c.patient.sex);
+          const brut = this.eveil(id) ?? (this.strict.percu || {})[id] ?? accord(PERCU[id], this.c.patient.sex);
           if (id === 'ex_constantes' && this.strict.v && !brut) return [{ who: 'narrator', text: '📟 Le scope est branché, regarde l’écran.' + (ans[id] ? ' ' + ans[id] : '') }];
           // Un geste que la chambre ne sait pas montrer : on ne peut pas le deviner, le résultat reste donné.
           if (!brut) return [{ who: 'narrator', text: `🩺 ${it.label} (pas encore visible dans la chambre, résultat donné) : ${ans[id] ?? it.def}` }];

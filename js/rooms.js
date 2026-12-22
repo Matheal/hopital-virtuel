@@ -113,6 +113,7 @@ const Constat = (() => {
     },
   });
   return {
+    outils: { signe, rien, plusieurs, glasgow, POUMON, COEUR, INSPECTION, NEURO, DEFICIT, DEUX, DESHY, JUG }, // pour js/rooms-garde.js
     coeurNormal: rien({ nom: 'Auscultation cardiaque', attendu: 'Bruits du cœur réguliers, sans souffle ni frottement.', sujet: COEUR, anomalies: 'souffles?|frottements?|galop|b3|b4|irregulier\\w*|assourdi\\w*|arythmie', ok: 'reguliers?|bien frappes' }),
     galop: signe({ nom: 'Auscultation cardiaque', attendu: 'Tachycardie régulière avec galop (B3).', sujet: COEUR + '|tachycard\\w*', mots: 'galop|b3|troisieme bruit|3e bruit|3eme bruit', autres: 'souffles? (dia|sy)\\w*|frottement|irregulier\\w*', partiel: [['tachycard\\w*|rapides?', 'Il y avait aussi un galop : un troisième bruit grave, juste après B2.'], ['b4', 'Il y avait bien un bruit en plus, mais juste après B2 : c’est un B3.']] }),
     assourdis: signe({ nom: 'Auscultation cardiaque', attendu: 'Bruits du cœur assourdis.', exige: true, sujet: 'coeur|cardiaques?|b1|b2|souffles? (dia|sy)\\w*|frottement', mots: 'assourdi\\w*|etouffe\\w*|lointains?|mal (percus|entendus)|faibles?|peu (audibles?|intenses?)|(coeur|cardiaques?) (tres )?diminues?', autres: 'galop|frottement|souffles? (dia|sy)\\w*', partiel: [['tachycard\\w*|rapides?', 'Ils étaient surtout assourdis : bien plus faibles que d’habitude.']] }),
@@ -332,7 +333,7 @@ const petit = (sexe, o) => {
     ex_foie: 'Le bord du foie dépasse à peine sous les côtes, c’est habituel à cet âge. Ses yeux et sa peau ne sont pas jaunes.',
     ex_testicule: 'Son parent est à côté. Rien n’est gonflé ni rouge.',
   };
-  for (const k in b) b[k] = accord(b[k], sexe).replace(/\\ble (toucher|déshabilles|tires)\\b/g, sexe === 'F' ? 'la $1' : 'le $1');
+  for (const k in b) b[k] = accord(b[k], sexe).replace(/\ble (toucher|déshabilles|tires)(?![a-zé])/g, sexe === 'F' ? 'la $1' : 'le $1');
   return { ...b, ...o };
 };
 const semis = (n, cols, r0, r1, front) => { let s = front ? 11 : 47; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; return Array.from({ length: n }, () => [(R() - 0.5) * 0.28, 0.06 + R() * 0.36, front, r0 + R() * (r1 - r0), cols[Math.floor(R() * cols.length)]]); };
