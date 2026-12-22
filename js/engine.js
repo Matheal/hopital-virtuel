@@ -361,10 +361,11 @@ class Station {
         return [{ who, text }];
       }
       case 'exam': {
+        if (id === 'ex_constantes' && this.strict && this.strict.v) this.scoped = true;
         if (id === 'ex_constantes' && this.c.vitals) { this.scoped = true; return [{ who: 'narrator', text: '📟 Patient scopé : ' + this.vitalsText() }]; }
         if (this.strict) {
           this.onExam && this.onExam(id);
-          const brut = (this.strict.percu || {})[id] ?? PERCU[id];
+          const brut = (this.strict.percu || {})[id] ?? accord(PERCU[id], this.c.patient.sex);
           // Un geste que la chambre ne sait pas montrer : on ne peut pas le deviner, le résultat reste donné.
           if (!brut) return [{ who: 'narrator', text: `🩺 ${it.label} (pas encore visible dans la chambre, résultat donné) : ${ans[id] ?? it.def}` }];
           return [{ who: 'narrator', text: '✋ ' + brut }].concat(this.guided ? [{ who: 'narrator', text: '💡 ' + (ans[id] ?? it.def) }] : []);
@@ -494,12 +495,13 @@ class Station {
           if (set.size || !times.length) note = `${set.size}/${gate.total} ${gate.mot} bien placés` + (missing.length ? ` (manque : ${missing.join(', ')})` : '');
         }
         // Mode strict : moitié des points pour le geste, moitié pour la conclusion dite par l'étudiant
-        const cid = this.strict && ids.find(i => (this.strict.constats || {})[i]);
+        const val = i => { const G = this.gates && this.gates[i], x = this.said[i]; return (!this.done.has(i) ? 0 : G ? (this.spots[i] || { size: 0 }).size / G.total : 1) + (x && !x.tot ? x.note : 0); };
+        const cid = this.strict && ids.filter(i => (this.strict.constats || {})[i]).sort((a, b) => val(b) - val(a))[0]; // « cœur ou poumons » : le mieux réussi des deux
         if (cid) {
           const gate = this.gates && this.gates[cid], part = !this.done.has(cid) ? 0 : gate ? (this.spots[cid] || { size: 0 }).size / gate.total : 1;
           const x = this.said[cid], ok = x && !x.tot ? x.note : 0;
           got = Math.round(g.pts * (part + ok) / 2 * 100) / 100;
-          note = `Geste : ${gate ? note : part ? 'fait' : 'non fait'} · Conclusion : ${!x ? 'non dite' : x.tot ? 'dite sans avoir examiné avant' : ok === 1 ? 'juste' : ok ? 'incomplète' : 'fausse'}`;
+          note = `Geste : ${gate ? `${(this.spots[cid] || { size: 0 }).size}/${gate.total} ${gate.mot} bien placés` + (cid === gid && /\(manque/.test(note) ? ' ' + note.slice(note.indexOf('(manque')) : '') : part ? 'fait' : 'non fait'} · Conclusion : ${!x ? 'non dite' : x.tot ? 'dite sans avoir examiné avant' : ok === 1 ? 'juste' : ok ? 'incomplète' : 'fausse'}`;
         }
       }
       earned += got; max += g.pts;

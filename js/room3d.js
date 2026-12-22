@@ -238,6 +238,11 @@ function mount(container, opts = {}) {
   // ───────── Le patient ─────────
   const baseSkin = new THREE.Color(cfg.skin || look.skin || '#e2a483');
   const skin = new THREE.MeshPhysicalMaterial({ color: baseSkin, roughness: 0.62, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ff9d80') });
+  const F = cfg.sexe === 'F', gros = cfg.corpulence || 0, taches = cfg.taches || [];
+  // Peau tachetée : ecchymoses, marbrures… ; [x, y ou z, devant ?, rayon, couleur multipliée]
+  const spotted = skin.clone(); spotted.vertexColors = true;
+  const paint = (geo, fn) => { const p = geo.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = fn(p.getX(i), p.getY(i), p.getZ(i)); c.set(q, i * 3); } geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo; };
+  const lipBase = F ? '#c0605c' : '#b8685b';
   const hairM = mat(cfg.hair || '#5b4636', 0.9), lipM = mat('#b8685b', 0.6), cloth = mat('#6aa9c9', 0.9), cloth2 = mat('#5b98b8', 0.9);
   const man = new THREE.Group(); man.position.set(0, 0.8, 0); scene.add(man);
   // Bas du corps
@@ -245,15 +250,25 @@ function mount(container, opts = {}) {
   const feet = [];
   for (const s of [-1, 1]) {
     const k = s < 0 ? 'D' : 'G';
-    add(man, sweep([V(s * 0.085, 0, 0.04), V(s * 0.105, 0.05, 0.24), V(s * 0.115, 0.075, 0.44), V(s * 0.11, 0.01, 0.64), V(s * 0.10, -0.045, 0.8)], [0.092, 0.086, 0.066, 0.064, 0.05], 22, 40), s < 0 ? cloth : cloth2, [0, 0, 0], { zone: 'leg' + k });
-    const foot = new THREE.Group(); foot.position.set(s * 0.1, -0.055, 0.83); foot.rotation.set(0, s * 0.16, 0); man.add(foot); feet.push(foot);
+    add(man, sweep([V(s * 0.085, 0, 0.04), V(s * 0.105, 0.05, 0.24), V(s * 0.115, 0.075, 0.44), V(s * 0.11, 0.01, 0.64), V(s * 0.10, -0.045, 0.8)], cfg.oedemes ? [0.092, 0.086, 0.07, 0.075, 0.068] : [0.092, 0.086, 0.066, 0.064, 0.05], cfg.jambesNues ? 40 : 22, cfg.jambesNues ? 90 : 40), cfg.jambesNues ? spotted : s < 0 ? cloth : cloth2, [0, 0, 0], { zone: 'leg' + k });
+    if (cfg.jambesNues) { // jambes découvertes : short, et marbrures en mailles autour des genoux
+      const leg = man.children[man.children.length - 1];
+      paint(leg.geometry, (x, y, z) => { if (!cfg.marbrures) return [1, 1, 1]; const n = Math.abs(Math.sin(x * 95 + Math.sin(z * 60) * 1.6) * Math.sin(z * 78 + Math.sin(y * 90 + x * 40) * 1.8)), m = gauss(z - 0.44, 0.095) * clamp((0.5 - n) * 3.2); return [1 - 0.42 * m, 1 - 0.68 * m, 1 - 0.4 * m]; });
+      add(man, sweep([V(s * 0.085, 0, 0.03), V(s * 0.096, 0.028, 0.14), V(s * 0.106, 0.052, 0.25)], [0.1, 0.099, 0.094], 26, 16), s < 0 ? cloth : cloth2, [0, 0, 0], { zone: 'leg' + k });
+    }
+    const foot = new THREE.Group(); foot.position.set(s * 0.1, -0.055, 0.83); if (cfg.oedemes) foot.scale.set(1.22, 1.05, 1.25); foot.rotation.set(0, s * 0.16, 0); man.add(foot); feet.push(foot);
     add(foot, sweep([V(0, 0, -0.03), V(0, 0.012, 0.02), V(0, 0.08, 0.045), V(0, 0.15, 0.05)], [0.036, 0.042, 0.04, 0.028], 16, 20), skin, [0, 0, 0], { zone: 'foot' + k });
     for (let i = 0; i < 5; i++) add(foot, ball(i ? 0.0115 - i * 0.0006 : 0.016, 12), skin, [(-s) * (0.024 - i * 0.0135), 0.178 - i * 0.006, 0.052], { scale: [1, 1.35, 1] });
   }
   // Tronc : repères anatomiques visibles (clavicules, mamelons, sternum) pour trouver les foyers
-  const torso = new THREE.Group(); man.add(torso);
-  const inhale = (q, a, k) => { const c = Math.cos(a); q.z += k * (c > 0 ? 0.013 * c * gauss(q.y - 0.32, 0.12) + 0.012 * c * gauss(q.y - 0.12, 0.08) : 0.004 * c * gauss(q.y - 0.3, 0.12)); q.x *= 1 + k * 0.022 * gauss(q.y - 0.28, 0.12); };
+  const torso = new THREE.Group(); man.add(torso); if (F) torso.scale.setScalar(0.94);
+  const inhale = (q, a, k) => { const c = Math.cos(a);
+    if (cfg.hemi && q.x * (cfg.hemi === 'D' ? -1 : 1) > 0) k *= 0.12; // côté qui ne se soulève plus
+    if (cfg.tirage && c > 0) q.z -= k * c * 0.016 * (gauss(q.y - 0.474, 0.011) * (gauss(q.x - 0.06, 0.03) + gauss(q.x + 0.06, 0.03)) + 0.6 * gauss(q.x, 0.012) * gauss(q.y - 0.482, 0.012)); q.z += k * (c > 0 ? 0.013 * c * gauss(q.y - 0.32, 0.12) + 0.012 * c * gauss(q.y - 0.12, 0.08) : 0.004 * c * gauss(q.y - 0.3, 0.12)); q.x *= 1 + k * 0.022 * gauss(q.y - 0.28, 0.12); };
   const chest = k => loft([[-0.06, 0.150, 0.110, 0.10], [0.02, 0.163, 0.122, 0.105], [0.10, 0.160, 0.128, 0.098], [0.18, 0.158, 0.118, 0.096], [0.26, 0.168, 0.112, 0.100], [0.33, 0.182, 0.114, 0.104], [0.39, 0.186, 0.104, 0.102], [0.435, 0.172, 0.082, 0.09], [0.468, 0.122, 0.062, 0.074], [0.495, 0.072, 0.054, 0.062], [0.53, 0.057, 0.053, 0.058], [0.60, 0.055, 0.052, 0.056]], 64, 80, (q, a) => {
+    if (gros) { const g = gros * gauss(q.y - 0.09, 0.13); q.x *= 1 + 0.2 * g; q.z *= 1 + (q.z > 0 ? 0.42 : 0.12) * g; if (q.y > 0.47) { q.x *= 1 + 0.16 * gros; q.z *= 1 + 0.14 * gros; } }
+    if (cfg.hemi && q.x * (cfg.hemi === 'D' ? -1 : 1) > 0) { const g = gauss(q.y - 0.31, 0.11); q.x *= 1 + 0.07 * g; q.z *= 1 + 0.09 * g; }
+    if (F && Math.cos(a) > 0) q.z += Math.cos(a) * 0.02 * (gauss(q.x - 0.078, 0.04) + gauss(q.x + 0.078, 0.04)) * gauss(q.y - 0.318, 0.036);
     if (Math.cos(a) > 0) {
       const f = Math.cos(a);
       q.z += f * (0.013 * (gauss(q.x - 0.088, 0.045) + gauss(q.x + 0.088, 0.045)) * gauss(q.y - 0.345, 0.04) - 0.009 * gauss(q.x, 0.011) * gauss(q.y - 0.36, 0.06) - 0.013 * gauss(q.x, 0.011) * gauss(q.y - 0.478, 0.010));
@@ -262,7 +277,8 @@ function mount(container, opts = {}) {
     if (k) inhale(q, a, k);
   });
   const chestGeo = chest(0), full = chest(1); chestGeo.morphAttributes.position = [full.attributes.position]; chestGeo.morphAttributes.normal = [full.attributes.normal];
-  const trunk = add(torso, chestGeo, skin, [0, 0, 0], { zone: 'trunk' }); trunk.morphTargetInfluences = [0];
+  paint(chestGeo, (x, y, z) => { const c = [1, 1, 1]; for (const [tx, ty, front, r, col] of taches) if (front === z > 0) { const k = clamp(1.25 * gauss(Math.hypot(x - tx, y - ty), r) * (0.8 + 0.35 * Math.sin(x * 140) * Math.sin(y * 170))); for (let i = 0; i < 3; i++) c[i] *= lerp(1, col[i], k); } return c; });
+  const trunk = add(torso, chestGeo, taches.length ? spotted : skin, [0, 0, 0], { zone: 'trunk' }); trunk.morphTargetInfluences = [0];
   const ray = new THREE.Raycaster(); ray.layers.enableAll();
   const surf = (x, y, front = true) => { // point de la peau en (x, y)
     trunk.updateMatrixWorld(true);
@@ -273,8 +289,20 @@ function mount(container, opts = {}) {
   const follow = [], delta = (x, y, front, k) => { const f = front ? Math.sqrt(Math.max(0, 1 - (x / 0.18) ** 2)) : -1; const q = V(x, y, 0); inhale(q, front ? Math.acos(clamp(f, 0, 1)) : Math.PI, k); return q; };
   const track = (o, x, y, front = true) => { follow.push({ o, x, y, front, p: o.position.clone() }); return o; };
   const nip = mat('#a95f4d', 0.7);
+  if (F) { // brassière d'hôpital : suit la respiration, le stéthoscope se pose à travers
+    const shell = src => { const p = src.attributes.position, n = src.attributes.normal, o = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) o.set([p.getX(i) + n.getX(i) * 0.0035, p.getY(i), p.getZ(i) + n.getZ(i) * 0.0035], i * 3); return new THREE.BufferAttribute(o, 3); };
+    const g = new THREE.BufferGeometry(), y = chestGeo.attributes.position, ix = chestGeo.index.array, keep = [];
+    for (let i = 0; i < ix.length; i += 3) { const ok = [0, 1, 2].every(j => { const Y = y.getY(ix[i + j]), Z = y.getZ(ix[i + j]); return Y > 0.212 && Y < (Z > 0 ? 0.388 : 0.355); }); if (ok) keep.push(ix[i], ix[i + 1], ix[i + 2]); }
+    g.setAttribute('position', shell(chestGeo)); g.setAttribute('normal', chestGeo.attributes.normal); g.setIndex(keep); g.morphAttributes.position = [shell(full)]; g.morphAttributes.normal = [full.attributes.normal];
+    const bra = cloth2.clone(); bra.side = THREE.DoubleSide; const top = add(torso, g, bra); top.morphTargetInfluences = trunk.morphTargetInfluences;
+    for (const s of [-1, 1]) { const line = [[0.086, 0.376, 1], [0.09, 0.395, 1], [0.094, 0.413, 1], [0.098, 0.43, 1], [0.1, 0.446, 1], [0.1, 0.46, 1], [0.1, 0.46, 0], [0.1, 0.446, 0], [0.097, 0.425, 0], [0.092, 0.4, 0], [0.086, 0.37, 0], [0.082, 0.345, 0]].map(([x, yy, fr]) => { const q = surf(s * x, yy, !!fr); return q.p.addScaledVector(q.n, 0.0035); }); add(torso, sweep(line, [0.008, 0.008, 0.008], 10, 60), bra); }
+  }
+  // Cou : pomme d'Adam et trachée (déviée si la station le demande), jugulaires gonflées
+  if (!F) { const d = (cfg.trachee || 0), a = surf(d * 0.45, 0.492).p, b = surf(d * 0.8, 0.525).p, c = surf(d, 0.56).p; for (const q of [a, b, c]) q.z -= d ? 0 : 0.004; add(torso, sweep([a, b, c], d ? [0.009, 0.0105, 0.011] : [0.0075, 0.0085, 0.0095], 14, 20), skin, [0, 0, 0], { zone: 'trunk' }); }
+  const veinM = skin.clone();
+  if (cfg.jugulaires) for (const s of [-1, 1]) { const line = [[0.05, 0.478], [0.041, 0.505], [0.043, 0.54], [0.047, 0.578]].map(([x, y]) => { const q = surf(s * x, y).p; q.z -= 0.0005; return q; }); add(torso, sweep(line, [0.0062, 0.007, 0.0058, 0.0042], 12, 30), veinM, [0, 0, 0], { zone: 'trunk' }); }
   for (const s of [-1, 1]) {
-    const q = surf(s * 0.1, 0.333).p; track(add(torso, ball(0.0135, 16), nip, [q.x, q.y, q.z], { scale: [1, 1, 0.24], cast: false, rot: [0, s * 0.45, 0] }), q.x, q.y); track(add(torso, ball(0.004, 10), nip, [q.x, q.y, q.z + 0.0025], { cast: false }), q.x, q.y);
+    const q = surf(s * 0.1, 0.333).p; if (!F) track(add(torso, ball(0.0135, 16), nip, [q.x, q.y, q.z], { scale: [1, 1, 0.24], cast: false, rot: [0, s * 0.45, 0] }), q.x, q.y); if (!F) track(add(torso, ball(0.004, 10), nip, [q.x, q.y, q.z + 0.0025], { cast: false }), q.x, q.y);
     const a = surf(s * 0.022, 0.462).p, b = surf(s * 0.08, 0.452).p, c = surf(s * 0.14, 0.44).p; add(torso, sweep([a.setZ(a.z - 0.005), b.setZ(b.z - 0.0015), c.setZ(c.z - 0.007)], [0.007, 0.0075, 0.005], 12, 20), skin, [0, 0, 0], { zone: 'trunk' });
   }
   { const q = surf(0, 0.11).p; track(add(torso, ball(0.008, 12), nip, [0, 0.11, q.z], { scale: [1, 1.2, 0.3], cast: false }), 0, 0.11); }
@@ -286,7 +314,7 @@ function mount(container, opts = {}) {
     add(ag, sweep([V(s * 0.150, 0.402, -0.008), V(s * 0.205, 0.388, -0.002), V(s * 0.246, 0.29, 0), V(s * 0.272, 0.175, 0.012), V(s * 0.283, 0.07, 0.052), V(s * 0.277, -0.045, 0.105)], [0.048, 0.058, 0.046, 0.0365, 0.037, 0.0245], 24, 56), skin, [0, 0, 0], { zone: 'arm' + k });
     const h = new THREE.Group(); h.position.set(s * 0.277, -0.045, 0.105); h.quaternion.setFromUnitVectors(V(0, -1, 0), V(s * -0.02, -0.80, 0.42).normalize()); ag.add(h); wrists[k] = h;
     add(h, roundBox(0.074, 0.085, 0.032, 0.0155, 5), skin, [0, -0.05, 0], { zone: 'hand' + k });
-    for (let i = 0; i < 4; i++) { const x = -0.027 + i * 0.018, L = [0.052, 0.062, 0.058, 0.045][s < 0 ? 3 - i : i]; add(h, sweep([V(x, -0.085, 0), V(x * 1.08, -0.085 - L * 0.55, -0.004), V(x * 1.12, -0.085 - L, -0.016)], [0.0098, 0.0092, 0.0078], 10, 10), skin, [0, 0, 0], { zone: 'hand' + k }); }
+    for (let i = 0; i < 4; i++) { const x = -0.027 + i * 0.018, L = [0.052, 0.062, 0.058, 0.045][s < 0 ? 3 - i : i]; add(h, sweep([V(x, -0.085, 0), V(x * 1.08, -0.085 - L * 0.55, -0.004), V(x * 1.12, -0.085 - L, -0.016)], [0.0098, 0.0092, 0.0078], 10, 10), skin, [0, 0, 0], { zone: 'hand' + k }); if (cfg.osler && (i === 1 || (i === 2 && s > 0))) for (const zz of [-0.024, -0.009]) add(h, ball(0.0042, 12), mat('#9c2f3f', 0.6), [x * 1.12, -0.088 - L, zz], { cast: false, zone: 'hand' + k }); }
     add(h, sweep([V(-s * 0.03, -0.02, 0.004), V(-s * 0.052, -0.05, 0.008), V(-s * 0.056, -0.082, 0.004)], [0.013, 0.012, 0.009], 10, 10), skin, [0, 0, 0], { zone: 'hand' + k });
     const cuff = new THREE.Group(); cuff.visible = false; ag.add(cuff); cuffs[k] = cuff; // brassard
     add(cuff, sweep([V(s * 0.228, 0.345, 0), V(s * 0.246, 0.29, 0.0), V(s * 0.26, 0.23, 0.005)], [0.055, 0.056, 0.05], 22, 12), mat('#3d6fb5', 0.85)); add(cuff, sweep([V(s * 0.256, 0.23, 0.05), V(s * 0.3, 0.1, 0.13), V(s * 0.38, -0.02, 0.12)], [0.005, 0.005, 0.005], 8, 14), dark);
@@ -308,9 +336,13 @@ function mount(container, opts = {}) {
   };
   add(head, headShape(0), skin, [0, 0, 0], { zone: 'head' });
   add(head, headShape(0.011, (x, y, z) => { // implantation des cheveux : tempes dégarnies, pattes, nuque
-    const ax = Math.abs(x), sm3 = q => q * q * (3 - 2 * q), front = 0.60 + 0.07 * gauss(ax - 0.42, 0.13), side = lerp(front, -0.02, sm3(clamp((ax - 0.62) / 0.26))), line = lerp(-0.42, side, sm3(clamp((z + 0.35) / 0.5)));
+    const ax = Math.abs(x), sm3 = q => q * q * (3 - 2 * q), front = F ? 0.56 - 0.1 * clamp(ax) : cfg.degarni ? 0.86 : 0.60 + 0.07 * gauss(ax - 0.42, 0.13), side = lerp(front, F ? -0.3 : -0.02, sm3(clamp((ax - 0.62) / 0.26))), line = lerp(-0.42, side, sm3(clamp((z + 0.35) / 0.5)));
     return y - line;
   }), hairM);
+  if (F && cfg.coiffure === 'chignon') { add(head, ball(0.036, 22), hairM, [0, 0.165, -0.098], { scale: [1, 0.9, 0.85] }); add(head, new THREE.TorusGeometry(0.023, 0.005, 10, 26), mat('#6b4c8a', 0.8), [0, 0.16, -0.082], { rot: [0.5, 0, 0] }); }
+  else if (F && cfg.coiffure === 'queue') { add(head, sweep([V(0, 0.15, -0.1), V(0.012, 0.13, -0.142), V(0.03, 0.06, -0.142), V(0.05, 0.0, -0.118)], [0.018, 0.03, 0.026, 0.009], 16, 26), hairM); add(head, new THREE.TorusGeometry(0.019, 0.005, 10, 26), mat('#e2654f', 0.8), [0.002, 0.148, -0.11], { rot: [0.5, 0, 0] }); }
+  else if (F) for (const s of [-1, 1]) add(head, sweep([V(s * 0.06, 0.16, -0.012), V(s * 0.08, 0.11, -0.026), V(s * 0.076, 0.055, -0.034), V(s * 0.06, 0.018, -0.036)], [0.014, 0.019, 0.02, 0.011], 16, 24), hairM); // carré
+  if (cfg.barbe) add(head, headShape(0.0045, (x, y, z) => Math.min(-0.30 - 0.12 * gauss(x, 0.28) - y + 0.22 * clamp(Math.abs(x) - 0.55), z + 0.05, 0.6 * (Math.hypot(x / 0.36, (y + 0.47) / 0.13) - 1))), hairM);
   for (const s of [-1, 1]) { add(head, ball(0.021, 18), skin, [s * 0.081, 0.093, -0.004], { scale: [0.42, 1.25, 0.85], rot: [0, s * 0.35, 0] }); add(head, ball(0.012, 14), nip, [s * 0.086, 0.093, 0.0], { scale: [0.3, 1.2, 0.8], rot: [0, s * 0.35, 0], cast: false }); }
   add(head, sweep([V(0, 0.118, 0.092), V(0, 0.098, 0.103), V(0, 0.079, 0.113)], [0.006, 0.0082, 0.0118], 16, 14), skin, [0, 0, 0], { zone: 'head' });
   for (const s of [-1, 1]) add(head, ball(0.0072, 14), skin, [s * 0.0105, 0.0775, 0.1035]);
@@ -319,13 +351,13 @@ function mount(container, opts = {}) {
     const e = new THREE.Group(); e.position.set(s * 0.0315, 0.107, 0.0745); head.add(e);
     const eb = new THREE.Group(); e.add(eb); eyes.push(eb);
     add(eb, ball(0.0178, 28), mat('#fdfdfb', 0.18), [0, 0, 0], { cast: false, zone: 'eye' });
-    add(eb, ball(0.0092, 22), mat('#5d7f8c', 0.2), [0, 0, 0.0122], { scale: [1, 1, 0.66], cast: false, zone: 'eye' });
+    add(eb, ball(0.0092, 22), mat(cfg.yeux || '#5d7f8c', 0.2), [0, 0, 0.0122], { scale: [1, 1, 0.66], cast: false, zone: 'eye' });
     pupils.push(add(eb, ball(0.0046, 16), mat('#0a0d0f', 0.1), [0, 0, 0.0162], { scale: [1, 1, 0.6], cast: false, zone: 'eye' }));
     add(eb, ball(0.0016, 8), new THREE.MeshBasicMaterial({ color: '#fff' }), [0.003, 0.0036, 0.0187], { cast: false });
     const half = new THREE.SphereGeometry(0.0189, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
     lids.push(add(e, half, skin, [0, 0, 0], { cast: false })); const lo = add(e, half, skin, [0, 0, 0], { cast: false }); lowLids.push(lo);
     const b = new THREE.Group(); b.position.set(s * 0.033, 0.1335, 0.0905); head.add(b); brows.push(b);
-    add(b, sweep([V(-s * 0.017, -0.001, 0.0035), V(0, 0.003, 0.002), V(s * 0.019, -0.002, -0.009)], [0.0042, 0.0045, 0.0026], 10, 14), hairM, [0, 0, 0], { cast: false });
+    add(b, sweep([V(-s * 0.017, -0.001, 0.0035), V(0, 0.003, 0.002), V(s * 0.019, -0.002, -0.009)], F ? [0.0026, 0.003, 0.0016] : [0.0042, 0.0045, 0.0026], 10, 14), cfg.sourcils ? mat(cfg.sourcils, 0.9) : hairM, [0, 0, 0], { cast: false });
   }
   // Bouche : lèvres redessinées selon l'expression
   const mouth = new THREE.Group(); mouth.position.set(0, 0.0445, 0); head.add(mouth);
@@ -372,7 +404,7 @@ function mount(container, opts = {}) {
 
   function setView(name) {
     const v = VIEWS[name]; if (!v) return; viewName = name; auto = true;
-    goal.t.set(...v.t); goal.th = v.th; goal.ph = v.ph; goal.r = v.r * fit();
+    goal.t.set(...(cfg.assise && { visage: [0, 1.37, -0.12], thorax: [0, 1.12, 0] }[name] || v.t)); goal.th = v.th; goal.ph = v.ph; goal.r = v.r * fit();
     if (!!v.sit !== !!(held && held.back)) lift();
     on.view && on.view(name);
   }
@@ -392,11 +424,11 @@ function mount(container, opts = {}) {
     held.back = back;
     // Bruits : le cœur s'entend surtout devant à gauche, les poumons partout ailleurs
     const heart = cfg.coeur || {}, dh = back ? 0.2 : Math.hypot(point.x - 0.045, point.y - 0.34), snd = {};
-    snd.heart = { gain: back ? 0.06 : clamp(1.2 - dh / 0.26, 0.05, 1), b1: clamp(1.25 - Math.hypot(point.x - 0.098, point.y - 0.285) / 0.2, 0.4, 1), b2: clamp(1.25 - Math.hypot(point.x, point.y - 0.402) / 0.2, 0.4, 1), murmur: heart.souffle, level: 0 };
+    snd.heart = { gain: back ? 0.06 : clamp(1.2 - dh / 0.26, 0.05, 1), b1: (heart.force ?? 1) * clamp(1.25 - Math.hypot(point.x - 0.098, point.y - 0.285) / 0.2, 0.4, 1), b2: (heart.force ?? 1) * clamp(1.25 - Math.hypot(point.x, point.y - 0.402) / 0.2, 0.4, 1), murmur: heart.souffle, level: 0 };
     let lv = 0, wt = 0.0001; for (const [k, f] of Object.entries(HEART)) { const w = 1 / (0.0004 + (point.x - f.x) ** 2 + (point.y - f.y) ** 2); lv += w * ((heart.foyers || {})[k] || 0); wt += w; }
     snd.heart.level = back ? 0 : lv / wt;
-    const lung = cfg.poumons || {}; const lk = l && lung.champs && lung.champs[l.k];
-    snd.lung = { gain: back ? 0.9 : clamp((dh - 0.05) / 0.2, 0.03, 0.45), kind: lk || lung.bruit || 'normal' };
+    const lung = cfg.poumons || {}, lk = near(LUNG, 9).k; // champ le plus proche : une lésion s'entend aussi autour, devant comme derrière
+    snd.lung = { gain: (back ? 0.9 : clamp((dh - 0.05) / 0.2, 0.03, 0.45)) * ((lung.force || {})[lk] ?? 1), kind: (lung.champs || {})[lk] || lung.bruit || 'normal' };
     lastSnd = snd; on.probe && on.probe(snd);
   }
 
@@ -451,7 +483,7 @@ function mount(container, opts = {}) {
     if (tool === 'marteau') { if (leg || arm) { if (leg) kick = { i: sideOf === 'D' ? 0 : 1, t: 0 }; return on.act('ex_neuro', 'choc'); } return on.say('🔨 Le marteau s’utilise sur les tendons des membres.'); }
     if (tool === 'oeil') return on.act(z === 'trunk' && y > 0.46 ? 'ex_jugulaires' : 'ex_inspection', 'clic');
     // Main
-    if (z === 'trunk') return y > 0.46 ? on.act('ex_ganglions', 'clic') : y < 0.23 ? on.act('ex_abdo', 'clic') : on.say('✋ Tu appuies sur la paroi thoracique : il ne réagit pas.');
+    if (z === 'trunk') return y > 0.46 ? on.act('ex_ganglions', 'clic') : y < 0.23 ? on.act('ex_abdo', 'clic') : on.say('✋ ' + (cfg.palpation || 'Tu appuies sur la paroi thoracique : il ne réagit pas.'));
     if (z === 'hips') return on.act('ex_abdo', 'clic');
     if (arm) return on.pulse(sideOf);
     if (leg) return on.act('ex_mollets', 'clic');
@@ -459,13 +491,13 @@ function mount(container, opts = {}) {
   }
 
   // ───────── Écran du scope ─────────
-  let scrT = 0, ecgPhase = 0; const trace = new Float32Array(200).fill(0); let head2 = 0;
+  let scrT = 0, ecgPhase = 0, ecgRate = 1; const trace = new Float32Array(200).fill(0); let head2 = 0;
   const beat = p => { const g = (c, w, a) => a * Math.exp(-((p - c) ** 2) / (2 * w * w)); return g(.18, .025, .12) - g(.30, .008, .12) + g(.32, .01, 1) - g(.345, .01, .28) + g(.56, .045, .25); };
   function drawScreen(dt) {
     sg.fillStyle = '#06100f'; sg.fillRect(0, 0, 512, 352);
     if (!st.scoped) { sg.fillStyle = '#5fd6c4'; sg.textAlign = 'center'; sg.font = '600 34px sans-serif'; sg.fillText('Toucher l’écran', 256, 165); sg.fillText('pour brancher le scope', 256, 210); scrTex.needsUpdate = true; return; }
     const n = Math.max(1, Math.round(dt * 80));
-    for (let i = 0; i < n; i++) { ecgPhase = (ecgPhase + dt / n * st.fc / 60) % 1; trace[head2] = st.arrest ? Math.sin(head2 * 0.9) * 0.3 + Math.random() * 0.2 : beat(ecgPhase); head2 = (head2 + 1) % 200; }
+    for (let i = 0; i < n; i++) { ecgPhase += dt / n * st.fc / 60 * ecgRate; if (ecgPhase >= 1) { ecgPhase %= 1; ecgRate = cfg.irregulier ? 0.68 + Math.random() * 0.75 : 1; } trace[head2] = st.arrest ? Math.sin(head2 * 0.9) * 0.3 + Math.random() * 0.2 : cfg.irregulier ? beat(ecgPhase) - 0.12 * Math.exp(-((ecgPhase - .18) ** 2) / 0.00125) + 0.035 * Math.sin(head2 * 0.75) : beat(ecgPhase); head2 = (head2 + 1) % 200; }
     sg.strokeStyle = st.arrest ? '#ff5d5d' : '#39e07a'; sg.lineWidth = 4; sg.lineJoin = 'round'; sg.beginPath();
     for (let i = 0; i < 200; i++) { const x = i * 1.62 + 12, y = 150 - trace[i] * 105; if (i === 0 || i === head2 || i === head2 + 1) sg.moveTo(x, y); else sg.lineTo(x, y); } sg.stroke();
     const v = (l, t, c, x, y, s) => { sg.textAlign = 'left'; sg.fillStyle = c; sg.font = '600 20px sans-serif'; sg.fillText(l, x, y - s * 0.92); sg.font = `700 ${s}px ui-monospace, Menlo, monospace`; sg.fillText(t, x, y); };
@@ -510,7 +542,7 @@ function mount(container, opts = {}) {
     for (const f of follow) { const q = delta(f.x, f.y, f.front, trunk.morphTargetInfluences[0]); f.o.position.set(f.p.x + q.x - f.x, f.p.y, f.p.z + q.z); }
     if (held) { const [x, y, fr] = probe.userData.at, q = delta(x, y, fr, trunk.morphTargetInfluences[0]); probe.position.copy(probe.userData.rest); probe.position.x += q.x - x; probe.position.z += q.z; }
     // Position : semi-assis ou assis penché en avant
-    const tilt = lerp(-0.72, 0.14, sm.sit); torso.rotation.x = tilt; torso.position.z = lerp(0, 0.02, sm.sit); rest.rotation.x = lerp(-0.76, -1.45, sm.sit); pillow.visible = sm.sit < 0.6;
+    const base = cfg.assise ? 0.55 : 0, up = lerp(base, 1, sm.sit), tilt = lerp(-0.72, 0.14, up); torso.rotation.x = tilt; torso.position.z = lerp(0, 0.02, sm.sit); rest.rotation.x = lerp(-0.76, -1.45, up); pillow.visible = up < 0.6;
     torso.rotation.z = Math.sin(t * 0.9) * 0.012 * sm.pain;
     // Regard : il suit le médecin
     neck.updateWorldMatrix(true, false); tmp.copy(camera.position); neck.worldToLocal(tmp); tmp.y -= 0.11;
@@ -532,7 +564,7 @@ function mount(container, opts = {}) {
     const wide = 0.0265 + wave * 0.004 - (speaking ? Math.max(0, Math.sin(speak * 4.3)) * 0.006 : 0), curve = -0.0075 * wave - 0.003 * sm.fear + (st.relieved ? 0.006 : 0) + 0.0015;
     drawLip(upLip, 1, sm.open, curve, wide, 0.0036); drawLip(dnLip, -1, sm.open, curve, wide, 0.0044); cavity.visible = sm.open > 0.0015; cavity.scale.set(wide * 0.84, Math.max(0.0008, sm.open * 0.55), 0.006); cavity.position.y = -curve * 0.3; teeth.visible = sm.open > 0.006; teeth.position.y = sm.open * 0.32 - curve * 0.3;
     // Peau
-    const c = skin.color.copy(baseSkin); c.lerp(tmpC.set('#d9cdbb'), clamp(sm.pale) * 0.5); c.lerp(tmpC.set('#8f93b5'), sm.cyan * 0.45); c.lerp(tmpC.set('#e0705c'), clamp(sm.flush) * 0.3); lipM.color.set('#b8685b').lerp(tmpC.set('#c9a79a'), clamp(sm.pale) * 0.6).lerp(tmpC.set('#6b6aa0'), sm.cyan * 0.8);
+    const c = skin.color.copy(baseSkin); c.lerp(tmpC.set('#d9cdbb'), clamp(sm.pale) * 0.5); c.lerp(tmpC.set('#8f93b5'), sm.cyan * 0.45); c.lerp(tmpC.set('#e0705c'), clamp(sm.flush) * 0.3); spotted.color.copy(c); spotted.roughness = skin.roughness; veinM.color.copy(c).lerp(tmpC.set('#6f6f9a'), 0.3); lipM.color.set(lipBase).lerp(tmpC.set('#c9a79a'), clamp(sm.pale) * 0.6).lerp(tmpC.set('#6b6aa0'), sm.cyan * 0.8);
     skin.roughness = 0.62 - sm.sweat * 0.3; dropM.opacity = clamp(sm.sweat * 1.3); drops.forEach((q, i) => { q.position.y = q.userData.y ??= q.position.y; q.position.y -= ((t * 0.03 + i * 0.37) % 1) * 0.012; });
     // Réflexe rotulien
     if (kick) { kick.t += dt; const s = Math.sin(clamp(kick.t / 0.5) * Math.PI); feet[kick.i].rotation.x = -s * 0.35; if (kick.t > 0.5) kick = null; }

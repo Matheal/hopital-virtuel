@@ -112,7 +112,7 @@ const Auscult = (() => {
       joue(o, T) { note(o, 0.03 * T, 0.4 * T, 640, 0.17, [1, 0.6, 0.35, 0.2], cloche); souffle(o, 0.02 * T, 0.4 * T, 400, 1500, 0.07, cloche, 0.5); vesic(o, T, 0.4); } },
     aboli: { nom: 'Murmure vésiculaire aboli', def: 'Silence du côté atteint alors que l’autre côté respire. Épanchement pleural ou pneumothorax.', joue() {} },
   };
-  function respiration(type, T) { const out = new Float32Array(T * SR | 0); (POUMON[type] || POUMON.normal).joue(out, T); return sature(out); }
+  function respiration(type, T) { const out = new Float32Array(T * SR | 0); for (const k of [].concat(type)) (POUMON[k] || POUMON.normal).joue(out, T); return sature(out); }
 
   return { SR, COEUR, POUMON, battement, respiration, systole };
 })();

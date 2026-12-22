@@ -57,17 +57,18 @@ const Sfx = (() => {
   }
   const fade = c => { if (!c) return; c.g.gain.cancelScheduledValues(ctx.currentTime); c.g.gain.setTargetAtTime(0, ctx.currentTime, 0.03); try { c.src.stop(ctx.currentTime + 0.2); } catch (e) { /* déjà fini */ } };
   let insp = 0; // 0 à 1 : certains bruits du cœur changent à l'inspiration
-  function heartBeat(t, p) { play(Auscult.battement(p.murmur || 'normal', { rr: 60 / Math.max(30, s.fc), b1: p.b1, b2: p.b2, niveau: p.level || 0, insp }), t, heart); }
+  function heartBeat(t, p, rr = 60 / Math.max(30, s.fc)) { play(Auscult.battement(p.murmur || 'normal', { rr, b1: p.b1, b2: p.b2, niveau: p.level || 0, insp }), t, heart); }
   function schedule() {
     if (!ctx || s.paused || !enabled) { if (ctx) nextBeat = Math.max(nextBeat, ctx.currentTime + 0.1); return; }
     while (nextBeat < ctx.currentTime + 0.15) {
       const t = Math.max(nextBeat, ctx.currentTime + 0.01);
+      const rr = 60 / Math.max(30, s.fc) * (s.irreg ? 0.68 + Math.random() * 0.7 : 1);
       if (!s.arrest && s.fc > 0) {
-        if (s.probe && s.probe.heart) heartBeat(t, s.probe.heart);
+        if (s.probe && s.probe.heart) heartBeat(t, s.probe.heart, rr);
         // Bip du scope : plus grave quand la saturation baisse, discret pendant l'auscultation
         if (s.scoped && !s.mute) tone(t, 620 + Math.max(0, s.spo2 - 70) * 12, s.probe ? 0.008 : 0.045, 0.09);
       } else if (s.arrest && !s.mute) tone(t, 760, 0.07, 0.35, out, 'square');
-      nextBeat = t + (s.arrest ? 0.5 : 60 / Math.max(30, s.fc));
+      nextBeat = t + (s.arrest ? 0.5 : rr);
     }
   }
   // Pavillon posé : { heart: {gain, b1, b2, murmur, level}, lung: {gain, kind} } ; null = retiré
@@ -90,7 +91,7 @@ const Sfx = (() => {
     lungs.gain.setTargetAtTime(L.gain * (s.deep ? 1.5 : 1), ctx.currentTime, 0.04);
   }
   // Pouls sous les doigts : un petit choc sourd à chaque battement, plus ou moins fort
-  function pulse(force, sec) { if (!ready()) return; const rr = 60 / Math.max(30, s.fc); for (let t = 0.05; t < sec; t += rr) { tone(ctx.currentTime + t, 95, 0.5 * force, 0.12); tone(ctx.currentTime + t, 190, 0.2 * force, 0.08); } }
+  function pulse(force, sec) { if (!ready()) return; const rr = 60 / Math.max(30, s.fc); for (let t = 0.05; t < sec; t += rr * (s.irreg ? 0.68 + Math.random() * 0.7 : 1)) { tone(ctx.currentTime + t, 95, 0.5 * force, 0.12); tone(ctx.currentTime + t, 190, 0.2 * force, 0.08); } }
   // Respiration bloquée : silence dans les poumons, le cœur reste seul
   function hush() { insp = 0; if (!ctx || !cycle) return; fade(cycle); cycle = null; }
 

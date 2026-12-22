@@ -75,7 +75,7 @@ function renderHome(keepScroll) {
           </div>
         </div>
         ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
-        ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Essai : la chambre 3D.</b> Examine M. Brunet et dis toi-même ce que tu trouves, comme en stage →</button>` : ''}
+        ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Chambre 3D : ${Object.keys(ROOMS).length} patients.</b> Examine-les et dis toi-même ce que tu trouves, comme en stage →</button>` : ''}
         <button class="banner room-banner" id="btn-ecoute">🎧 <b>Bruits d’auscultation.</b> Écoute chaque souffle et chaque bruit respiratoire, avec sa définition →</button>
       </div>
     </header>
@@ -106,7 +106,7 @@ function renderHome(keepScroll) {
     </main>
   </div>`;
   document.getElementById('btn-ecoute').onclick = renderEcoute;
-  if (document.getElementById('btn-room')) document.getElementById('btn-room').onclick = () => renderBrief(Object.keys(ROOMS)[0]);
+  if (document.getElementById('btn-room')) document.getElementById('btn-room').onclick = renderChambres;
   renderHomeMain();
   const $q = document.getElementById('sdd-q');
   $q.oninput = () => { sddQuery = $q.value; renderHomeMain(); };
@@ -374,6 +374,7 @@ function startStation(id, opts = {}) {
   const hasMon = !!c.vitals;
   // Chambre 3D jouable (js/room3d.js) pour les stations décrites dans js/rooms.js ; sinon affichage classique.
   const room = !opts.classic && use3d && settings.room && ROOMS[c.id] || null;
+  if (room && room.v) Object.assign(st.v, room.v); // consultation sans constantes de départ : pouls et respiration du patient 3D
   $app.innerHTML = `
   <div class="station${use3d ? ' has3d' : ''}${room ? ' room' : ''}">
     <header class="st-top">
@@ -448,6 +449,7 @@ function startStation(id, opts = {}) {
       ({ spray: Sfx.spray, choc: Sfx.tap }[snd] || Sfx.click)();
       did(INTENT_BY_ID[aid].label); st.gesture(aid);
     };
+    const IL = c.patient.sex === 'F' ? 'Elle' : 'Il';
     const side = k => (k === 'D' ? 'droit' : 'gauche');
     const both = (set, k) => { set.add(k); if (set.size === 2) st.mark('ex_pouls'); };
     // Pouls « sous les doigts » : une pastille et un choc sourd dont la force dépend du bras
@@ -465,7 +467,7 @@ function startStation(id, opts = {}) {
     whenReady('Room3D', 'room3d-ready', api => {
       if (!current || current.station !== st) return;
       p3d = api.mount(document.getElementById('face3d'), { config: room, look: c.look || {}, on: {
-        act, say: hint,
+        act, say: t => hint(accord(t, c.patient.sex)),
         spot(gid, key) { st.spot(gid, key); if (guided()) { Sfx.good(); spots(); } },
         listen(back) { st.listen(back ? 'ex_ap' : 'ex_ac'); }, mute,
         probe: p => Sfx.probe(p), breath: (ph, dt, still, deep) => { Sfx.set({ deep }); if (still) Sfx.hush(); else Sfx.breathe(ph, dt); }, touch: () => Sfx.click(), cuff: sec => { Sfx.cuff(sec); hint('Le brassard se gonfle…'); },
@@ -485,8 +487,9 @@ function startStation(id, opts = {}) {
       st.onExam = gid => { if (gid === 'ex_neuro') setTimeout(() => current && current.station === st && p3d.armsUp(), 700); };
       current.breath = text => {
         const n = NLP.normalize(text);
-        if (/\b(bloqu\w*|reten\w*|arret\w*|coup\w*) .*(respir\w*|souffle|air)\b|\bne respirez plus\b|\ben apnee\b/.test(n)) { p3d.holdBreath(10); st.say('(Il bloque sa respiration une dizaine de secondes.)'); return true; }
-        if (/\b(respirez|inspirez|respire) .*(fort|fond|profond\w*|ample\w*|bouche|grand\w*)\b|\bgrande inspiration\b/.test(n)) { p3d.deepBreath(25); st.say('(Il respire amplement, la bouche ouverte.)'); return true; }
+        if (/\b(bloqu\w*|reten\w*|arret\w*|coup\w*) .*(respir\w*|souffle|air)\b|\bne respirez plus\b|\ben apnee\b/.test(n)) { p3d.holdBreath(10); st.say('(' + IL + ' bloque sa respiration une dizaine de secondes.)'); return true; }
+        if (/\b(respirez|inspirez|respire) .*(fort|fond|profond\w*|ample\w*|bouche|grand\w*)\b|\bgrande inspiration\b/.test(n)) { p3d.deepBreath(25); st.say('(' + IL + ' respire amplement, la bouche ouverte.)'); return true; }
+        if (/\bpercut\w*/.test(n) && !/\b(lombaire|fosse|abdom\w*|ventre|reflexe)/.test(n)) { st.say('✋ ' + (room.percussion || 'Tu percutes le thorax de haut en bas : le son est le même des deux côtés.')); return true; }
         return false;
       };
       current.syncHelp = () => { st.guided = guided(); p3d.showHints(guided()); spots(); };
@@ -590,7 +593,7 @@ function startStation(id, opts = {}) {
     if (room) document.getElementById('stage-mute').hidden = !st.scoped;
     if (room && st.timed && !rappel && r <= 60 && !st.over) { rappel = true; push({ who: 'system', text: '⏱️ Il reste 1 minute. Veux-tu ajouter quelque chose à ton examen ?' }); }
     if (room) document.querySelector('.station .monitor')?.classList.toggle('off', !st.scoped);
-    if (room) Sfx.set({ fc: v.fc, fr: v.fr, spo2: v.spo2, scoped: st.scoped, arrest: !!st.arrest, paused });
+    if (room) Sfx.set({ fc: v.fc, fr: v.fr, spo2: v.spo2, scoped: st.scoped, arrest: !!st.arrest, paused, irreg: !!room.irregulier });
     document.getElementById('avatar').className = 'avatar ' + sev;
     document.getElementById('mood').textContent = { ok: '', warn: 'Semble inconfortable', critical: '⚠️ État préoccupant', arrest: '⛔ ARRÊT CARDIAQUE' }[sev];
   }
@@ -909,13 +912,24 @@ function openDx(st) {
   document.getElementById('dx-form').onsubmit = e => { e.preventDefault(); if (inp.value.trim()) st.setDx(inp.value.trim()); closeModal(); };
 }
 
+// Choix du patient à examiner : le motif seulement, jamais le diagnostic
+function renderChambres() {
+  stopStation();
+  const list = Object.keys(ROOMS).map(id => STATIONS.find(s => s.id === id)).filter(Boolean);
+  $app.innerHTML = `<div class="debrief ecoute"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
+    <h2>🎮 Chambre 3D</h2><p class="muted">Pas d’aide, pas de réponse donnée : tu examines, tu dis ce que tu trouves, et tu vois au débrief si c’était juste.</p>
+    <div class="sons">${list.map(s => `<button class="card chambre" data-id="${s.id}"><b>${esc(shortName(s))}, ${s.patient.age} ans</b><span class="muted">${esc(s.sdd[0] ? sddLabel(s.sdd[0]) : 'Examen clinique')}</span><span class="small">${LEVELS[s.level]}${progress[s.id] ? ` · meilleur score ${progress[s.id].best}/20` : ''}</span></button>`).join('')}</div></div>`;
+  document.getElementById('home').onclick = () => renderHome();
+  $app.querySelectorAll('.chambre').forEach(b => b.onclick = () => renderBrief(b.dataset.id));
+  window.scrollTo(0, 0);
+}
 function openSettings() {
   const row = (k, label, sub) => `<label class="setting"><span>${label}<small>${sub}</small></span><input type="checkbox" data-k="${k}" ${settings[k] ? 'checked' : ''}></label>`;
   openModal(`<h3>⚙️ Réglages</h3>
     <div class="setting"><span>Thème<small>Clair, sombre, ou comme ton appareil.</small></span>
       <span class="seg" role="group" aria-label="Thème">${['auto', 'light', 'dark'].map(t => `<button data-theme-set="${t}" class="${theme === t ? 'on' : ''}">${{ auto: 'Auto', light: 'Clair', dark: 'Sombre' }[t]}</button>`).join('')}</span></div>
     ${row('p3d', 'Patient en 3D', 'Visage réaliste animé (désactive-le si ton appareil rame).')}
-    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations 🎮 (la seule pour l’instant : un essai).')}
+    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations 🎮 (cœur et poumons pour l’instant).')}
     ${row('sfx', 'Sons de la chambre', 'Auscultation, bips du scope, matériel. Un casque aide beaucoup.')}
     ${row('tts', 'Voix du patient', 'Le patient répond à voix haute (synthèse vocale de l’appareil).')}
     ${row('autoSend', 'Envoi automatique après dictée', 'Ta phrase dictée est envoyée dès que tu as fini de parler.')}
