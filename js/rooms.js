@@ -1,5 +1,5 @@
 // Stations jouables en chambre 3D. Une station absente d'ici garde l'affichage classique.
-// coeur : intensité du souffle selon le foyer (0 à 1) ; poumons : bruit par défaut ; pa : tension par bras ;
+// coeur : intensité du souffle selon le foyer (0 à 1) ; poumons : bruit par défaut (types de souffles et de bruits : js/auscult.js) ; pa : tension par bras ;
 // pouls : force du pouls par bras (0 à 1) ; barre : chute du bras (0 = tient, 1 = tombe) ;
 // percu : ce qu'on ressent, SANS conclure ; constats : ce que l'étudiant doit en dire lui-même (voir plus bas).
 const FOYERS = { aortique: 'aortique', pulmonaire: 'pulmonaire', tricuspide: 'tricuspide', mitral: 'mitral' };
@@ -105,7 +105,7 @@ const Constat = (() => {
 const ROOMS = {
   'cardio-dissection~examen': {
     hair: '#6d6258', skin: '#e2a483',
-    coeur: { souffle: 'diastolique', foyers: { aortique: 1, tricuspide: 0.4, pulmonaire: 0.3, mitral: 0.05 } },
+    coeur: { souffle: 'ia', foyers: { aortique: 1, tricuspide: 0.4, pulmonaire: 0.3, mitral: 0.05 } },
     poumons: { bruit: 'normal' },
     pa: { D: [188, 102], G: [142, 80] },
     pouls: { D: 1, G: 0.3 },

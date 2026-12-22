@@ -76,6 +76,7 @@ function renderHome(keepScroll) {
         </div>
         ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
         ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Essai : la chambre 3D.</b> Examine M. Brunet et dis toi-même ce que tu trouves, comme en stage →</button>` : ''}
+        <button class="banner room-banner" id="btn-ecoute">🎧 <b>Bruits d’auscultation.</b> Écoute chaque souffle et chaque bruit respiratoire, avec sa définition →</button>
       </div>
     </header>
     <main class="wrap">
@@ -104,6 +105,7 @@ function renderHome(keepScroll) {
       </details>
     </main>
   </div>`;
+  document.getElementById('btn-ecoute').onclick = renderEcoute;
   if (document.getElementById('btn-room')) document.getElementById('btn-room').onclick = () => renderBrief(Object.keys(ROOMS)[0]);
   renderHomeMain();
   const $q = document.getElementById('sdd-q');
@@ -588,7 +590,7 @@ function startStation(id, opts = {}) {
     if (room) document.getElementById('stage-mute').hidden = !st.scoped;
     if (room && st.timed && !rappel && r <= 60 && !st.over) { rappel = true; push({ who: 'system', text: '⏱️ Il reste 1 minute. Veux-tu ajouter quelque chose à ton examen ?' }); }
     if (room) document.querySelector('.station .monitor')?.classList.toggle('off', !st.scoped);
-    if (room) Sfx.set({ fc: v.fc, spo2: v.spo2, scoped: st.scoped, arrest: !!st.arrest, paused });
+    if (room) Sfx.set({ fc: v.fc, fr: v.fr, spo2: v.spo2, scoped: st.scoped, arrest: !!st.arrest, paused });
     document.getElementById('avatar').className = 'avatar ' + sev;
     document.getElementById('mood').textContent = { ok: '', warn: 'Semble inconfortable', critical: '⚠️ État préoccupant', arrest: '⛔ ARRÊT CARDIAQUE' }[sev];
   }

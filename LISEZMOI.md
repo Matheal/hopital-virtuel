@@ -34,7 +34,9 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/engine.js` | Moteur de station : chrono, constantes qui évoluent, arrêt cardiaque, score |
 | `js/room3d.js` | Chambre 3D : décor, patient, caméra, outils (stéthoscope, tensiomètre, lampe, marteau) |
 | `js/rooms.js` | Stations jouables en chambre 3D, ce qu'on y entend ou mesure, et comment juger les conclusions dites par l'étudiant (`Constat`) |
-| `js/sounds.js` | Sons fabriqués par le navigateur : cœur, souffles, poumons, scope (aucun fichier audio) |
+| `js/auscult.js` | Calcul de chaque bruit du cœur et des poumons d'après sa définition (aucun fichier audio) |
+| `js/sounds.js` | Lecture des sons : auscultation, scope, matériel |
+| `js/ecoute.js` | Page « Bruits d'auscultation » : écouter chaque bruit avec son tracé |
 | `js/voice.js` | Dictée vocale et voix du patient (gratuites, intégrées au navigateur) |
 | `js/app.js` | Interface : hôpital, porte de station, station, débrief |
 | `js/config.js` | Adresse et clé publique du projet Supabase (vides = pas de comptes) |

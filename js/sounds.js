@@ -1,9 +1,9 @@
 // Sons fabriqués dans le navigateur (Web Audio) : aucun fichier à télécharger, marche hors ligne.
 // Auscultation (cœur, souffles, poumons), bips du scope, brassard, petits sons d'interface.
 const Sfx = (() => {
-  let ctx = null, out = null, noise = null, soft = null, lungLow = null, heart = null, lungs = null, lungBand = null, wheeze = null;
+  let ctx = null, out = null, noise = null, heart = null, lungs = null, cycle = null;
   let enabled = true, timer = null, nextBeat = 0;
-  const s = { fc: 80, spo2: 98, scoped: false, arrest: false, paused: false, probe: null, mute: false };
+  const s = { fc: 80, fr: 16, deep: false, spo2: 98, scoped: false, arrest: false, paused: false, probe: null, mute: false };
 
   function start() {
     if (!ctx) {
@@ -25,20 +25,8 @@ const Sfx = (() => {
     noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    // Bruit « rose » (moins d'aigus) pour la respiration : le bruit blanc brut donnait un « chhh » de radio
-    soft = c.createBuffer(1, c.sampleRate * 4, c.sampleRate);
-    const p = soft.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0;
-    for (let i = 0; i < p.length; i++) { const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913; p[i] = (b0 + b1 + b2 + w * 0.1848) * 0.25; }
     heart = c.createGain(); heart.gain.value = 0; heart.connect(out);
-    // Murmure respiratoire : bruit filtré, dont le volume suit la respiration visible du patient
     lungs = c.createGain(); lungs.gain.value = 0; lungs.connect(out);
-    const src = c.createBufferSource(); src.buffer = soft; src.loop = true;
-    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 110; hp.Q.value = 0.5;
-    lungBand = c.createBiquadFilter(); lungLow = c.createBiquadFilter();
-    for (const f of [lungBand, lungLow]) { f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 0.5; }
-    src.connect(hp).connect(lungBand).connect(lungLow).connect(lungs); src.start();
-    const w = c.createOscillator(); w.type = 'triangle'; w.frequency.value = 430;
-    wheeze = c.createGain(); wheeze.gain.value = 0; w.connect(wheeze).connect(out); w.start();
   }
   function env(g, t, peak, attack, dur) {
     g.gain.setValueAtTime(0.0001, t);
@@ -60,19 +48,16 @@ const Sfx = (() => {
     if (top) for (let i = 0; i < 2; i++) { const l = ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = top; l.Q.value = 0.5; node = node.connect(l); }
     node.connect(g).connect(dest); b.start(t, Math.random()); b.stop(t + dur + 0.02);
   }
-  // « Toum » : fondamentale grave + harmoniques, pour rester audible sur le haut-parleur d'un téléphone
-  function thump(t, f, vol, dur) {
-    tone(t, f, vol, dur, heart); tone(t, f * 2.1, vol * 0.55, dur * 0.8, heart); tone(t, f * 3.4, vol * 0.22, dur * 0.5, heart);
+  // Les bruits d'auscultation sont calculés dans js/auscult.js ; ici on les joue au bon moment.
+  function play(data, t, dest, offset = 0) {
+    const b = ctx.createBuffer(1, data.length, Auscult.SR); b.getChannelData(0).set(data);
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b;
+    if (offset) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.05); }
+    src.connect(g).connect(dest); src.start(t, offset); return { src, g };
   }
-  function heartBeat(t, p) {
-    const rr = 60 / s.fc, sys = Math.min(0.34, rr * 0.42);
-    thump(t, 58, 0.62 * p.b1, 0.13);
-    thump(t + sys, 78, 0.55 * p.b2, 0.09);
-    const m = p.murmur, v = p.level || 0;
-    if (!v) return;
-    if (m === 'diastolique') hiss(t + sys + 0.04, Math.min(rr - sys - 0.06, 0.5), 400, 0.8, [[0.08, 2.6 * v], [0.45, 1.5 * v], [1, 0]], heart, 800);       // décroissant, doux, aspiratif
-    if (m === 'systolique') hiss(t + 0.07, sys - 0.09, 260, 1.3, [[0.5, 2.4 * v], [1, 0.02]], heart, 500);                                                     // éjectionnel, en losange
-  }
+  const fade = c => { if (!c) return; c.g.gain.cancelScheduledValues(ctx.currentTime); c.g.gain.setTargetAtTime(0, ctx.currentTime, 0.03); try { c.src.stop(ctx.currentTime + 0.2); } catch (e) { /* déjà fini */ } };
+  let insp = 0; // 0 à 1 : certains bruits du cœur changent à l'inspiration
+  function heartBeat(t, p) { play(Auscult.battement(p.murmur || 'normal', { rr: 60 / Math.max(30, s.fc), b1: p.b1, b2: p.b2, niveau: p.level || 0, insp }), t, heart); }
   function schedule() {
     if (!ctx || s.paused || !enabled) { if (ctx) nextBeat = Math.max(nextBeat, ctx.currentTime + 0.1); return; }
     while (nextBeat < ctx.currentTime + 0.15) {
@@ -90,25 +75,40 @@ const Sfx = (() => {
     s.probe = p;
     if (!ctx) return;
     heart.gain.setTargetAtTime(p && p.heart ? p.heart.gain : 0, ctx.currentTime, 0.04);
-    if (!p || !p.lung) { lungs.gain.setTargetAtTime(0, ctx.currentTime, 0.04); wheeze.gain.setTargetAtTime(0, ctx.currentTime, 0.04); }
+    if (!p || !p.lung) hush();
   }
-  // Appelé à chaque image : phase = 0→1 (inspiration jusqu'à 0,4 puis expiration)
-  function breathe(phase, dt) {
+  // Appelé à chaque image : phase = 0→1 (inspiration jusqu'à 0,4 puis expiration). Le bruit suit le thorax du patient.
+  const duree = () => 60 / (Math.max(8, s.fr) * (s.deep ? 0.6 : 1));
+  function breathe(phase) {
+    insp = phase < 0.4 ? Math.sin(phase / 0.4 * Math.PI) : 0;
     if (!ctx || !s.probe || !s.probe.lung || s.paused || !enabled) return;
-    const L = s.probe.lung, insp = phase < 0.4;
-    const e = insp ? Math.sin(phase / 0.4 * Math.PI) : 0.4 * Math.sin(Math.min(1, (phase - 0.4) / 0.35) * Math.PI);
-    for (const f of [lungBand, lungLow]) f.frequency.setTargetAtTime(insp ? 420 : 270, ctx.currentTime, 0.08);
-    lungs.gain.setTargetAtTime(L.gain * (s.deep ? 1.6 : 1) * 0.45 * Math.max(0, e), ctx.currentTime, 0.03);
-    wheeze.gain.setTargetAtTime(L.kind === 'sibilants' && !insp ? L.gain * 0.09 * Math.max(0, e) * 2 : 0, ctx.currentTime, 0.05);
-    if (L.kind === 'crepitants' && phase > 0.18 && phase < 0.4 && Math.random() < dt * 45) hiss(ctx.currentTime, 0.012, 900 + Math.random() * 500, 3, [[0.1, L.gain * 1.1], [1, 0]]);
+    const L = s.probe.lung, T = duree();
+    if (!cycle || cycle.kind !== L.kind || phase < cycle.phase - 0.02) {
+      fade(cycle); const c = play(Auscult.respiration(L.kind, T), ctx.currentTime, lungs, phase * T); cycle = { ...c, kind: L.kind };
+    }
+    cycle.phase = phase;
+    lungs.gain.setTargetAtTime(L.gain * (s.deep ? 1.5 : 1), ctx.currentTime, 0.04);
   }
   // Pouls sous les doigts : un petit choc sourd à chaque battement, plus ou moins fort
   function pulse(force, sec) { if (!ready()) return; const rr = 60 / Math.max(30, s.fc); for (let t = 0.05; t < sec; t += rr) { tone(ctx.currentTime + t, 95, 0.5 * force, 0.12); tone(ctx.currentTime + t, 190, 0.2 * force, 0.08); } }
   // Respiration bloquée : silence dans les poumons, le cœur reste seul
-  function hush() { if (!ctx) return; lungs.gain.setTargetAtTime(0, ctx.currentTime, 0.05); wheeze.gain.setTargetAtTime(0, ctx.currentTime, 0.05); }
+  function hush() { insp = 0; if (!ctx || !cycle) return; fade(cycle); cycle = null; }
+
+  // ───────── Page d'écoute : un bruit en boucle ─────────
+  let dem = null;
+  function demo(genre, type, bpm) { // genre : 'coeur' ou 'poumon'
+    demoStop(); start(); if (!ctx) return false;
+    const T = genre === 'coeur' ? 60 / bpm : 60 / bpm, g = ctx.createGain(); g.gain.value = 1; g.connect(out);
+    dem = { g, T, t0: ctx.currentTime + 0.12, n: 0, list: [] };
+    const pump = () => { while (dem && dem.t0 + dem.n * T < ctx.currentTime + 0.4) { const t = dem.t0 + dem.n * T; dem.list = dem.list.slice(-3).concat(play(genre === 'coeur' ? Auscult.battement(type, { rr: T, insp: Math.max(0, Math.sin(t * PI2 / 4.5)) }) : Auscult.respiration(type, T), t, g)); dem.n++; } };
+    pump(); dem.timer = setInterval(pump, 100); return true;
+  }
+  const PI2 = Math.PI * 2;
+  function demoStop() { if (!dem) return; clearInterval(dem.timer); dem.list.forEach(fade); dem = null; }
+  const demoPos = () => { if (!dem) return null; const x = (ctx.currentTime - dem.t0) / dem.T; return x < 0 ? 0 : x % 1; };
   function ready() { return ctx && enabled; }
   return {
-    start, build, probe, breathe, pulse, hush, _heartBeat: heartBeat, _state: s, _heart: () => heart,
+    start, build, probe, breathe, pulse, hush, demo, demoStop, demoPos, _heartBeat: heartBeat, _state: s, _heart: () => heart,
     set(o) { Object.assign(s, o); if (o.paused && ctx) probe(null); },
     enable(v) { enabled = v; if (!v) probe(null); },
     click() { if (ready()) tone(ctx.currentTime, 520, 0.05, 0.05, out, 'triangle'); },
@@ -116,6 +116,6 @@ const Sfx = (() => {
     spray() { if (ready()) hiss(ctx.currentTime, 0.35, 3200, 0.7, [[0.1, 0.16], [1, 0]]); },
     tap() { if (ready()) { tone(ctx.currentTime, 150, 0.35, 0.07); } },
     cuff(sec) { if (!ready()) return; for (let i = 0; i < 5; i++) hiss(ctx.currentTime + i * 0.2, 0.15, 900, 0.8, [[0.3, 0.14], [1, 0]]); hiss(ctx.currentTime + 1.1, sec - 1.1, 2400, 0.8, [[0.05, 0.05], [1, 0]]); },
-    stop() { clearInterval(timer); timer = null; if (ctx) { probe(null); ctx.suspend && ctx.suspend(); } },
+    stop() { demoStop(); clearInterval(timer); timer = null; if (ctx) { probe(null); ctx.suspend && ctx.suspend(); } },
   };
 })();
