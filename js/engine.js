@@ -23,6 +23,11 @@ class Station {
     this.gates = null;          // chambre 3D : id -> { total, noms, mot, msg } (gestes à réaliser vraiment, avec le bon placement)
     this.spots = {};            // id -> Set des endroits bien placés
     this.onGate = null;
+    this.strict = null;         // chambre 3D : { constats, percu } — l'examen ne donne plus la réponse, l'étudiant conclut lui-même
+    this.guided = false;        // aide activée (niveau débutant) : les résultats sont redonnés en plus
+    this.onExam = null;         // la chambre montre le geste (bras tendus…)
+    this.said = {};             // id d'examen -> { text, note, pourquoi, tot, t, textes }
+    this.notes = [];            // tous les constats dits, dans l'ordre
     this.ai = opts.ai || null;  // IA de secours : (phrase, actions, contexte) => Promise<{id, confiance, autres} | null>
     this.aiReady = opts.aiReady || (() => true); // l'IA est-elle utilisable maintenant (connecté, en ligne, activée) ?
     this.aiSeq = 0;
@@ -125,6 +130,7 @@ class Station {
   // ───────── Saisie libre ─────────
   input(text, opts = {}) {
     if (this.over) return;
+    if (this.strict && !opts.force && this.constat(text)) return;
     let matches;
     if (opts.force) {
       // L'étudiant a choisi une action proposée pour une phrase non comprise : on la joue et on retient la formulation.
@@ -273,12 +279,47 @@ class Station {
   // Geste fait dans la chambre 3D (clic sur le patient ou un objet)
   gesture(id) { if (!this.over) this.emit(this.act(id)); }
   say(text) { if (!this.over) this.emit([{ who: 'narrator', text }]); }
+  mark(id) { if (!this.over && !this.done.has(id)) this.done.set(id, this.t); }
+  // Pavillon posé assez longtemps, bien placé ou non : le geste est fait, sans dire si l'endroit est bon.
+  listen(id) {
+    if (this.over || this.done.has(id)) return;
+    this.done.set(id, this.t);
+    this.say(id === 'ex_ap' ? '🩺 Auscultation du dos réalisée.' : '🩺 Auscultation de la face avant du thorax réalisée.');
+  }
+
+  // L'étudiant dit ce qu'il a trouvé (« souffle diastolique au foyer aortique », « pas de déficit »).
+  // Réponse neutre : la justesse n'est révélée qu'au débrief. Renvoie false si la phrase ne conclut rien.
+  constat(text) {
+    const n = NLP.normalize(text);
+    if (/\?\s*$/.test(text) || /^(est ce|avez|as tu|etes|vous avez (deja|eu)|pouvez|sentez|y a t il)\b/.test(n) || /\b(je (re)?cherche|a la recherche|rechercher|eliminer|je vais)\b/.test(n)) return false;
+    let found = false;
+    for (const [id, k] of Object.entries(this.strict.constats || {})) {
+      const seul = k.juge(n);
+      const old = this.said[id];
+      // « souffle diastolique »… puis « il est au foyer aortique » : les deux phrases se complètent
+      const r = !old || (seul && seul.note === 0) ? seul : [seul, /\b(foyer|gauche|droite?|diastolique|temps)\b/.test(n) || seul ? k.juge(old.textes.concat(n).join(' ')) : null].filter(Boolean).sort((a, b) => b.note - a.note)[0];
+      if (!r || (!seul && old && r.note <= old.note)) continue;
+      found = true;
+      const garde = old && !(seul && seul.note === 0) && old.note !== 0;
+      this.said[id] = { text: garde && !(seul && seul.note === 1) ? old.text + ' … ' + text : text, note: r.note, pourquoi: r.pourquoi || '', tot: !this.done.has(id), t: this.t, textes: garde ? old.textes.concat(n) : [n] };
+    }
+    const libre = /\b(normale?s?|normaux|souples?|indolores?|sans (anomalie|particularite)|ras|reacti\w*|intacte?s?|pas d|pas de|absence d|aucune?|(je|on) (re)?(trouve|constate|note|entends?|percois|observe|vois|sens)|j entends|il (est|y a|a)|presence)\b/.test(n)
+      && /\b(abdomen|ventre|pupilles?|mollets?|oedemes?|ganglions?|adenopathies?|nuque|raideur|jugulaires?|turgescence|conscient|glasgow|gorge|sueurs?|transpire|pale|paleur|cyanose|marbrures?|constantes|hypertendu|hypertension|tachycard\w*|polypn\w*|peau|orient\w*|defense|contracture|douloureux|souffrant|algique)\b/.test(n);
+    if (!found && !libre) return false;
+    this.notes.push({ text, t: this.t });
+    this.emit([{ who: 'system', text: '📝 Constat noté.' }]);
+    // La politesse dite dans la même phrase compte quand même
+    const com = NLP.match(text, this.chatIntents).filter(m => m.it.cat === 'com' && m.id !== 'com_annonce');
+    this.emit(com.flatMap(m => this.act(m.id)));
+    return true;
+  }
+
   // Pavillon bien placé : renvoie le nombre d'endroits faits ; au dernier, le résultat de l'examen est donné.
   spot(id, key) {
     const gate = this.gates && this.gates[id];
     if (this.over || !gate) return 0;
     const set = this.spots[id] = this.spots[id] || new Set();
-    if (!set.has(key)) { set.add(key); if (set.size === gate.total) this.gesture(id); }
+    if (!set.has(key)) { set.add(key); if (set.size === gate.total && !this.strict) this.gesture(id); }
     return set.size;
   }
 
@@ -287,9 +328,13 @@ class Station {
     if (!it) return [];
     if (it.alias) return it.alias.flatMap(a => this.act(a));
     const gate = this.gates && this.gates[id];
-    if (gate && !this.done.has(id) && (this.spots[id] || { size: 0 }).size < gate.total) {
+    if (gate && (this.strict || !this.done.has(id)) && ((this.spots[id] || { size: 0 }).size < gate.total || this.strict)) {
       this.onGate && this.onGate(id);
       return [{ who: 'narrator', text: gate.msg }];
+    }
+    if (this.strict && id === 'ex_pouls') {
+      this.onGate && this.onGate(id);
+      return [{ who: 'narrator', text: '💪 À toi : brassard ou main, sur le patient.' }];
     }
     const fx = (this.c.fx || {})[id] || {};
     if (it.clarify && !fx.say) return [{ who: it.who || 'nurse', text: it.def }];
@@ -317,6 +362,13 @@ class Station {
       }
       case 'exam': {
         if (id === 'ex_constantes' && this.c.vitals) { this.scoped = true; return [{ who: 'narrator', text: '📟 Patient scopé : ' + this.vitalsText() }]; }
+        if (this.strict) {
+          this.onExam && this.onExam(id);
+          const brut = (this.strict.percu || {})[id] ?? PERCU[id];
+          // Un geste que la chambre ne sait pas montrer : on ne peut pas le deviner, le résultat reste donné.
+          if (!brut) return [{ who: 'narrator', text: `🩺 ${it.label} (pas encore visible dans la chambre, résultat donné) : ${ans[id] ?? it.def}` }];
+          return [{ who: 'narrator', text: '✋ ' + brut }].concat(this.guided ? [{ who: 'narrator', text: '💡 ' + (ans[id] ?? it.def) }] : []);
+        }
         return [{ who: 'narrator', text: '🩺 ' + (ans[id] ?? it.def), title: it.label }];
       }
       case 'para': {
@@ -441,19 +493,32 @@ class Station {
           const missing = Object.keys(gate.noms).filter(k => !set.has(k)).map(k => gate.noms[k]);
           if (set.size || !times.length) note = `${set.size}/${gate.total} ${gate.mot} bien placés` + (missing.length ? ` (manque : ${missing.join(', ')})` : '');
         }
+        // Mode strict : moitié des points pour le geste, moitié pour la conclusion dite par l'étudiant
+        const cid = this.strict && ids.find(i => (this.strict.constats || {})[i]);
+        if (cid) {
+          const gate = this.gates && this.gates[cid], part = !this.done.has(cid) ? 0 : gate ? (this.spots[cid] || { size: 0 }).size / gate.total : 1;
+          const x = this.said[cid], ok = x && !x.tot ? x.note : 0;
+          got = Math.round(g.pts * (part + ok) / 2 * 100) / 100;
+          note = `Geste : ${gate ? note : part ? 'fait' : 'non fait'} · Conclusion : ${!x ? 'non dite' : x.tot ? 'dite sans avoir examiné avant' : ok === 1 ? 'juste' : ok ? 'incomplète' : 'fausse'}`;
+        }
       }
       earned += got; max += g.pts;
       cats[cat] = cats[cat] || { earned: 0, max: 0 };
       cats[cat].earned += got; cats[cat].max += g.pts;
       items.push({ label, cat, pts: g.pts, got, note, crit: !!g.crit });
     }
+    // Récapitulatif de l'examen (mode strict) : ce que tu as fait, dit, et ce qu'il fallait trouver
+    const examen = this.strict ? Object.entries(this.strict.constats || {}).map(([id, k]) => {
+      const gate = this.gates && this.gates[id], set = this.spots[id] || new Set(), x = this.said[id];
+      return { nom: k.nom, fait: this.done.has(id), places: gate ? Object.keys(gate.noms).map(e => ({ nom: gate.noms[e], ok: set.has(e) })) : null, dit: x ? x.text : '', note: x && !x.tot ? x.note : x ? 0 : null, pourquoi: x ? (!x.tot ? '' : this.done.has(id) ? 'Dit avant d’avoir examiné : il fallait le redire après le geste. ' : 'Dit sans avoir examiné : ça ne compte pas. ') + x.pourquoi : '', attendu: k.attendu };
+    }).concat([...this.done.keys()].filter(id => PERCU[id] && !(this.strict.constats || {})[id]).map(id => ({ nom: INTENT_BY_ID[id].label, fait: true, places: null, dit: '', note: null, pourquoi: '', attendu: (this.c.answers || {})[id] ?? INTENT_BY_ID[id].def }))) : null;
     const pens = [...this.penalties.values()];
     const penTotal = pens.reduce((s, p) => s + p.pen, 0);
     const net = Math.max(0, earned - penTotal);
     let score20 = Math.round((net / max) * 200) / 10;
     const missedCrit = items.filter(i => i.crit && i.got === 0);
     if (this.dead) score20 = Math.min(score20, 5);
-    return { score20, earned, max, penTotal, pens, cats, items, missedCrit, dead: this.dead, dx: this.dx, doc: this.docText, unrecognized: this.unrecognized, time: this.t };
+    return { score20, earned, max, penTotal, pens, cats, items, missedCrit, dead: this.dead, dx: this.dx, doc: this.docText, examen, notes: this.notes, unrecognized: this.unrecognized, time: this.t };
   }
 }
 

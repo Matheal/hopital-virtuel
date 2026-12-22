@@ -33,7 +33,7 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/intents.js` | Toutes les actions reconnues (questions, examens, traitements) avec leurs mots-clés |
 | `js/engine.js` | Moteur de station : chrono, constantes qui évoluent, arrêt cardiaque, score |
 | `js/room3d.js` | Chambre 3D : décor, patient, caméra, outils (stéthoscope, tensiomètre, lampe, marteau) |
-| `js/rooms.js` | Stations jouables en chambre 3D, et ce qu'on y entend ou mesure (souffles, poumons, tension par bras) |
+| `js/rooms.js` | Stations jouables en chambre 3D, ce qu'on y entend ou mesure, et comment juger les conclusions dites par l'étudiant (`Constat`) |
 | `js/sounds.js` | Sons fabriqués par le navigateur : cœur, souffles, poumons, scope (aucun fichier audio) |
 | `js/voice.js` | Dictée vocale et voix du patient (gratuites, intégrées au navigateur) |
 | `js/app.js` | Interface : hôpital, porte de station, station, débrief |

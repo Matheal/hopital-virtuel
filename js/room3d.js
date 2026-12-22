@@ -218,6 +218,11 @@ function mount(container, opts = {}) {
   const scr = document.createElement('canvas'); scr.width = 512; scr.height = 352;
   const sg = scr.getContext('2d'), scrTex = new THREE.CanvasTexture(scr); scrTex.colorSpace = THREE.SRGBColorSpace;
   add(scope, new THREE.PlaneGeometry(0.55, 0.378), new THREE.MeshBasicMaterial({ map: scrTex, toneMapped: false }), [0, 1.5, 0.047], { cast: false, zone: 'scope' });
+  const bell = document.createElement('canvas'); bell.width = bell.height = 128; const bellTex = new THREE.CanvasTexture(bell); bellTex.colorSpace = THREE.SRGBColorSpace;
+  const drawBell = off => { const g = bell.getContext('2d'); g.fillStyle = off ? '#7a2f2f' : '#1c3b40'; g.fillRect(0, 0, 128, 128); g.fillStyle = g.strokeStyle = '#fff'; g.lineWidth = 9; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(26, 50); g.lineTo(46, 50); g.lineTo(70, 30); g.lineTo(70, 98); g.lineTo(46, 78); g.lineTo(26, 78); g.closePath(); g.fill(); g.beginPath(); if (off) { g.moveTo(84, 50); g.lineTo(108, 78); g.moveTo(108, 50); g.lineTo(84, 78); } else { g.arc(72, 64, 18, -0.9, 0.9); g.moveTo(94, 34); g.arc(72, 64, 36, -0.9, 0.9); } g.stroke(); bellTex.needsUpdate = true; };
+  drawBell(false);
+  add(scope, roundBox(0.12, 0.12, 0.06, 0.02), dark, [0.22, 1.215, 0.0], { zone: 'mute' }); add(scope, new THREE.PlaneGeometry(0.095, 0.095), new THREE.MeshBasicMaterial({ map: bellTex, toneMapped: false }), [0.22, 1.215, 0.0315], { cast: false, zone: 'mute' });
   const led = add(scope, ball(0.018, 12), mat('#2fbf71', 0.4, { emissive: '#2fbf71', emissiveIntensity: 1 }), [0, 1.745, 0]);
 
   // Chariot avec le matériel : cliquer sur un outil le prend en main
@@ -274,15 +279,16 @@ function mount(container, opts = {}) {
   }
   { const q = surf(0, 0.11).p; track(add(torso, ball(0.008, 12), nip, [0, 0.11, q.z], { scale: [1, 1.2, 0.3], cast: false }), 0, 0.11); }
   // Bras
-  const cuffs = {}, wrists = {};
+  const cuffs = {}, wrists = {}, arms = {};
   for (const s of [-1, 1]) {
     const k = s < 0 ? 'D' : 'G';
-    add(torso, sweep([V(s * 0.150, 0.402, -0.008), V(s * 0.205, 0.388, -0.002), V(s * 0.246, 0.29, 0), V(s * 0.272, 0.175, 0.012), V(s * 0.283, 0.07, 0.052), V(s * 0.277, -0.045, 0.105)], [0.048, 0.058, 0.046, 0.0365, 0.037, 0.0245], 24, 56), skin, [0, 0, 0], { zone: 'arm' + k });
-    const h = new THREE.Group(); h.position.set(s * 0.277, -0.045, 0.105); h.quaternion.setFromUnitVectors(V(0, -1, 0), V(s * -0.02, -0.80, 0.42).normalize()); torso.add(h); wrists[k] = h;
+    const sh = V(s * 0.19, 0.385, -0.004), pivot = new THREE.Group(); pivot.position.copy(sh); torso.add(pivot); const ag = new THREE.Group(); ag.position.copy(sh).negate(); pivot.add(ag); arms[k] = pivot; // bras articulé à l'épaule
+    add(ag, sweep([V(s * 0.150, 0.402, -0.008), V(s * 0.205, 0.388, -0.002), V(s * 0.246, 0.29, 0), V(s * 0.272, 0.175, 0.012), V(s * 0.283, 0.07, 0.052), V(s * 0.277, -0.045, 0.105)], [0.048, 0.058, 0.046, 0.0365, 0.037, 0.0245], 24, 56), skin, [0, 0, 0], { zone: 'arm' + k });
+    const h = new THREE.Group(); h.position.set(s * 0.277, -0.045, 0.105); h.quaternion.setFromUnitVectors(V(0, -1, 0), V(s * -0.02, -0.80, 0.42).normalize()); ag.add(h); wrists[k] = h;
     add(h, roundBox(0.074, 0.085, 0.032, 0.0155, 5), skin, [0, -0.05, 0], { zone: 'hand' + k });
     for (let i = 0; i < 4; i++) { const x = -0.027 + i * 0.018, L = [0.052, 0.062, 0.058, 0.045][s < 0 ? 3 - i : i]; add(h, sweep([V(x, -0.085, 0), V(x * 1.08, -0.085 - L * 0.55, -0.004), V(x * 1.12, -0.085 - L, -0.016)], [0.0098, 0.0092, 0.0078], 10, 10), skin, [0, 0, 0], { zone: 'hand' + k }); }
     add(h, sweep([V(-s * 0.03, -0.02, 0.004), V(-s * 0.052, -0.05, 0.008), V(-s * 0.056, -0.082, 0.004)], [0.013, 0.012, 0.009], 10, 10), skin, [0, 0, 0], { zone: 'hand' + k });
-    const cuff = new THREE.Group(); cuff.visible = false; torso.add(cuff); cuffs[k] = cuff; // brassard
+    const cuff = new THREE.Group(); cuff.visible = false; ag.add(cuff); cuffs[k] = cuff; // brassard
     add(cuff, sweep([V(s * 0.228, 0.345, 0), V(s * 0.246, 0.29, 0.0), V(s * 0.26, 0.23, 0.005)], [0.055, 0.056, 0.05], 22, 12), mat('#3d6fb5', 0.85)); add(cuff, sweep([V(s * 0.256, 0.23, 0.05), V(s * 0.3, 0.1, 0.13), V(s * 0.38, -0.02, 0.12)], [0.005, 0.005, 0.005], 8, 14), dark);
   }
   // Tête
@@ -361,6 +367,7 @@ function mount(container, opts = {}) {
   let lastSnd = null, held = null; // { key, heart, t, p, n }
   const got = new Set();
   const cam = { t: V(0, 1, 0), th: -0.9, ph: 0.9, r: 3.6 }, goal = { t: V(), th: 0, ph: 1, r: 2 };
+  let raise = 0, up2 = 0, holdT = 0, deepT = 0, guided = false; const listened = [false, false];
   let kick = null, cuffRun = null, torchT = 0;
 
   function setView(name) {
@@ -389,7 +396,7 @@ function mount(container, opts = {}) {
     let lv = 0, wt = 0.0001; for (const [k, f] of Object.entries(HEART)) { const w = 1 / (0.0004 + (point.x - f.x) ** 2 + (point.y - f.y) ** 2); lv += w * ((heart.foyers || {})[k] || 0); wt += w; }
     snd.heart.level = back ? 0 : lv / wt;
     const lung = cfg.poumons || {}; const lk = l && lung.champs && lung.champs[l.k];
-    snd.lung = { gain: back ? 0.9 : clamp(dh / 0.13, 0.12, 0.7), kind: lk || lung.bruit || 'normal' };
+    snd.lung = { gain: back ? 0.9 : clamp((dh - 0.05) / 0.2, 0.03, 0.45), kind: lk || lung.bruit || 'normal' };
     lastSnd = snd; on.probe && on.probe(snd);
   }
 
@@ -428,6 +435,7 @@ function mount(container, opts = {}) {
     ripple.position.copy(h.point); ripple.visible = true; ripple.userData.t = 0;
     if (z.startsWith('tool:')) return setTool(z.slice(5));
     if (z === 'sha') return on.act('com_hygiene', 'spray');
+    if (z === 'mute') return on.mute && on.mute();
     if (z === 'scope') return on.act('ex_constantes', 'clic');
     const arm = /^(arm|fore|hand)[DG]$/.test(z), leg = /^(leg|foot)[DG]$/.test(z), y = z === 'trunk' ? trunk.worldToLocal(h.point.clone()).y : 0;
     if (tool === 'stetho') return on.say('🩺 Pose le pavillon sur le thorax.');
@@ -437,13 +445,13 @@ function mount(container, opts = {}) {
       for (const c of Object.values(cuffs)) c.visible = false; cuffs[sideOf].visible = true; cuffRun = { k: sideOf, t: 0 }; on.cuff && on.cuff(3); return;
     }
     if (tool === 'lampe') {
-      if (z === 'eye' || z === 'head') { const l = head.worldToLocal(h.point.clone()).y; torch.target.position.copy(h.point); torchT = 1.6; return on.act(z === 'eye' || l > 0.075 ? 'ex_pupilles' : 'ex_orl', 'clic'); }
+      if (z === 'eye' || z === 'head') { const l = head.worldToLocal(h.point.clone()).y; torch.target.position.copy(h.point); torchT = 2.6; if (viewName !== 'visage') { setView('visage'); torch.target.position.copy(head.getWorldPosition(V())); } return on.act(z === 'eye' || l > 0.075 ? 'ex_pupilles' : 'ex_orl', 'clic'); }
       return on.say('🔦 Éclaire les yeux ou la bouche.');
     }
     if (tool === 'marteau') { if (leg || arm) { if (leg) kick = { i: sideOf === 'D' ? 0 : 1, t: 0 }; return on.act('ex_neuro', 'choc'); } return on.say('🔨 Le marteau s’utilise sur les tendons des membres.'); }
     if (tool === 'oeil') return on.act(z === 'trunk' && y > 0.46 ? 'ex_jugulaires' : 'ex_inspection', 'clic');
     // Main
-    if (z === 'trunk') return y > 0.46 ? on.act('ex_ganglions', 'clic') : y < 0.23 ? on.act('ex_abdo', 'clic') : on.say('✋ Pas de douleur provoquée à la palpation de la paroi thoracique.');
+    if (z === 'trunk') return y > 0.46 ? on.act('ex_ganglions', 'clic') : y < 0.23 ? on.act('ex_abdo', 'clic') : on.say('✋ Tu appuies sur la paroi thoracique : il ne réagit pas.');
     if (z === 'hips') return on.act('ex_abdo', 'clic');
     if (arm) return on.pulse(sideOf);
     if (leg) return on.act('ex_mollets', 'clic');
@@ -496,8 +504,9 @@ function mount(container, opts = {}) {
     sm.dysp = lerp(sm.dysp, A ? 0 : clamp((st.fr - 20) / 14), k); sm.dead = lerp(sm.dead, A ? 1 : 0, ease(dt, 2)); sm.sit = lerp(sm.sit, VIEWS[viewName].sit ? 1 : 0, ease(dt, 3));
     const wave = sm.pain * (0.75 + 0.25 * Math.sin(t * 0.9));
     // Respiration
-    const ph = st.paused ? breath % 1 : ((breath += dt * (A ? 0 : Math.max(8, st.fr)) / 60) % 1); const b = ph < 0.4 ? 0.5 - 0.5 * Math.cos(ph / 0.4 * Math.PI) : 0.5 + 0.5 * Math.cos(Math.min(1, (ph - 0.4) / 0.45) * Math.PI);
-    trunk.morphTargetInfluences[0] = b * (0.75 + sm.dysp * 0.8); on.breath && on.breath(ph, dt);
+    if (!st.paused) { holdT = Math.max(0, holdT - dt); deepT = Math.max(0, deepT - dt); } const still = holdT > 0;
+    const ph = st.paused || still ? breath % 1 : ((breath += dt * (A ? 0 : Math.max(8, st.fr) * (deepT > 0 ? 0.6 : 1)) / 60) % 1); const b = ph < 0.4 ? 0.5 - 0.5 * Math.cos(ph / 0.4 * Math.PI) : 0.5 + 0.5 * Math.cos(Math.min(1, (ph - 0.4) / 0.45) * Math.PI);
+    trunk.morphTargetInfluences[0] = b * (0.75 + sm.dysp * 0.8 + (deepT > 0 ? 0.7 : 0)); on.breath && on.breath(ph, dt, still, deepT > 0);
     for (const f of follow) { const q = delta(f.x, f.y, f.front, trunk.morphTargetInfluences[0]); f.o.position.set(f.p.x + q.x - f.x, f.p.y, f.p.z + q.z); }
     if (held) { const [x, y, fr] = probe.userData.at, q = delta(x, y, fr, trunk.morphTargetInfluences[0]); probe.position.copy(probe.userData.rest); probe.position.x += q.x - x; probe.position.z += q.z; }
     // Position : semi-assis ou assis penché en avant
@@ -527,6 +536,8 @@ function mount(container, opts = {}) {
     skin.roughness = 0.62 - sm.sweat * 0.3; dropM.opacity = clamp(sm.sweat * 1.3); drops.forEach((q, i) => { q.position.y = q.userData.y ??= q.position.y; q.position.y -= ((t * 0.03 + i * 0.37) % 1) * 0.012; });
     // Réflexe rotulien
     if (kick) { kick.t += dt; const s = Math.sin(clamp(kick.t / 0.5) * Math.PI); feet[kick.i].rotation.x = -s * 0.35; if (kick.t > 0.5) kick = null; }
+    // Bras tendus (Barré) : un côté faible descend peu à peu
+    raise = Math.max(0, raise - dt); up2 = lerp(up2, raise > 0 ? 1 : 0, ease(dt, 4)); for (const [k, a] of Object.entries(arms)) { const drop = (cfg.barre || {})[k] || 0, el = clamp((5 - raise) / 4); a.rotation.x = -up2 * (1.15 - drop * el * 0.75); a.rotation.z = (k === 'D' ? 1 : -1) * up2 * 0.16; }
     // Brassard
     if (cuffRun) { cuffRun.t += dt; const g = 1 + 0.06 * Math.min(1, cuffRun.t); cuffs[cuffRun.k].scale.set(1, 1, g); if (cuffRun.t > 3) { const kk = cuffRun.k; cuffs[kk].scale.set(1, 1, 1); cuffRun = null; on.tension(kk); } }
     // Lampe
@@ -537,10 +548,11 @@ function mount(container, opts = {}) {
       probe.getWorldPosition(tmp); const n = V(0, 0, 1).applyQuaternion(probe.getWorldQuaternion(new THREE.Quaternion())), start = tmp.clone().addScaledVector(n, 0.016), end = camera.position.clone().add(V(0, -0.42, 0).applyQuaternion(camera.quaternion)), mid = start.clone().lerp(end, 0.45).add(V(0.07, -0.04, 0).applyQuaternion(camera.quaternion));
       tube.geometry.dispose(); tube.geometry = sweep([start, start.clone().addScaledVector(n, 0.012).add(V(0.028, -0.012, 0).applyQuaternion(camera.quaternion)), mid, end], [0.0052, 0.0055, 0.0055, 0.0055], 8, 26);
       const done = held.key && got.has(held.key), pr = held.key ? clamp(held.t / HOLD) : 0;
-      okRing.visible = !!held.key && !done; if (okRing.visible) { okRing.geometry.dispose(); okRing.geometry = new THREE.RingGeometry(0.024, 0.0285, 40, 1, Math.PI / 2, -Math.PI * 2 * Math.max(0.01, pr)); ringM.side = THREE.DoubleSide; okRing.position.copy(probe.position).addScaledVector(V(0, 0, 1).applyQuaternion(probe.quaternion), 0.012); okRing.quaternion.copy(probe.quaternion); }
+      if (held.t >= HOLD && !listened[+held.back]) { listened[+held.back] = true; on.listen && on.listen(held.back); }
+      okRing.visible = guided && !!held.key && !done; if (okRing.visible) { okRing.geometry.dispose(); okRing.geometry = new THREE.RingGeometry(0.024, 0.0285, 40, 1, Math.PI / 2, -Math.PI * 2 * Math.max(0.01, pr)); ringM.side = THREE.DoubleSide; okRing.position.copy(probe.position).addScaledVector(V(0, 0, 1).applyQuaternion(probe.quaternion), 0.012); okRing.quaternion.copy(probe.quaternion); }
       if (held.key && !done && pr >= 1) { got.add(held.key); on.spot(held.key[0] === 'h' ? 'ex_ac' : 'ex_ap', held.key.slice(1)); }
     }
-    for (const [key, m] of Object.entries(marks)) { m.ok.visible = got.has(key); m.hint.visible = hints && tool === 'stetho' && !got.has(key); m.hint.material.opacity = 0.5 + 0.35 * Math.sin(t * 4); }
+    for (const [key, m] of Object.entries(marks)) { m.ok.visible = guided && got.has(key); m.hint.visible = hints && tool === 'stetho' && !got.has(key); m.hint.material.opacity = 0.5 + 0.35 * Math.sin(t * 4); }
     if (ripple.visible) { ripple.userData.t += dt; const q = ripple.userData.t / 0.45; ripple.quaternion.copy(camera.quaternion); ripple.scale.setScalar(0.01 + q * 0.05); ripple.material.opacity = 0.9 * (1 - q); if (q >= 1) ripple.visible = false; }
     // Alarme lumineuse
     const crit = st.scoped && (st.sev === 'critical' || A), warn = st.scoped && st.sev === 'warn'; alarm.intensity = crit ? 1.2 + Math.sin(t * 7) * 1.2 : 0; led.material.color.set(crit ? '#ff3b3b' : warn ? '#f2b441' : '#2fbf71'); led.material.emissive.copy(led.material.color);
@@ -550,7 +562,8 @@ function mount(container, opts = {}) {
   cam.t.copy(goal.t); frame(); container.classList.add('ready');
 
   return {
-    update(s) { const back = st.paused && !s.paused && held; Object.assign(st, s); if (back) setTimeout(() => held && on.probe && on.probe(lastSnd), 0); }, talk(x) { talking = !!x; }, talkFor(ms) { talkUntil = now2() + ms; }, setTool, setView, showHints(x) { hints = !!x; },
+    update(s) { const back = st.paused && !s.paused && held; Object.assign(st, s); if (back) setTimeout(() => held && on.probe && on.probe(lastSnd), 0); }, talk(x) { talking = !!x; }, talkFor(ms) { talkUntil = now2() + ms; }, setTool, setView, showHints(x) { hints = guided = !!x; }, setMute: drawBell,
+    holdBreath(s) { holdT = s; deepT = 0; }, deepBreath(s) { deepT = s; holdT = 0; }, armsUp() { raise = 6; lift(); if (viewName !== 'ensemble') setView('ensemble'); },
     get tool() { return tool; }, get view() { return viewName; },
     // Pour les tests : position à l'écran d'un point du tronc
     screenOf(x, y, front = true) { const q = trunk.localToWorld(surf(x, y, front).p).project(camera), b = dom.getBoundingClientRect(); return { x: b.left + (q.x + 1) / 2 * b.width, y: b.top + (1 - q.y) / 2 * b.height }; },

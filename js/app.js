@@ -21,7 +21,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('hv.' + k)) ?? d; } catch { return d; } },
   set(k, v) { localStorage.setItem('hv.' + k, JSON.stringify(v)); },
 };
-const settings = Object.assign({ p3d: true, tts: true, autoSend: true, help: false, timed: true, ai: true, room: true, sfx: true }, store.get('settings', {}));
+const settings = Object.assign({ p3d: true, tts: true, autoSend: true, help: false, timed: true, ai: true, room: true, sfx: true, bips: true }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 let progress = store.get('progress', {});
 let filter = store.get('filter', 'all');
@@ -75,7 +75,7 @@ function renderHome(keepScroll) {
           </div>
         </div>
         ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
-        ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Essai : la chambre 3D.</b> Examine M. Brunet au stéthoscope, avec les vrais emplacements et le son →</button>` : ''}
+        ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Essai : la chambre 3D.</b> Examine M. Brunet et dis toi-même ce que tu trouves, comme en stage →</button>` : ''}
       </div>
     </header>
     <main class="wrap">
@@ -386,7 +386,8 @@ function startStation(id, opts = {}) {
         ${use3d ? `<div class="face3d" id="face3d"><span class="face3d-msg">${room ? 'La chambre se prépare…' : 'Le patient arrive…'}</span></div>` : ''}
         ${room ? `<div class="stage-views" role="group" aria-label="Vue">${ROOM_VIEWS.map(([k, l]) => `<button data-view="${k}">${l}</button>`).join('')}</div>
         <div class="stage-hint" id="stage-hint" role="status" hidden></div>
-        <div class="stage-bottom"><div class="stage-spots" id="stage-spots"></div>
+        <div class="stage-bottom"><div class="stage-pulse" id="stage-pulse" hidden><i></i><span></span></div>
+        <div class="stage-spots" id="stage-spots" hidden></div><button class="stage-mute" id="stage-mute" hidden></button>
         <div class="stage-tools" role="group" aria-label="Matériel">${TOOLS.map(([k, i, l]) => `<button data-tool="${k}"><span>${i}</span>${l}</button>`).join('')}</div></div>` : ''}
         ${hasMon ? '<div class="monitor"><div id="mon-wave"></div><div class="vitals" id="vitals"></div></div>' : ''}
         ${c.icono ? `<div class="docs-card"><b>📄 Document à analyser</b><button class="btn doc-btn" id="btn-icono">${c.icono.media.ecg ? '📈' : '🩻'} ${esc(c.icono.what)}</button></div>` : ''}
@@ -436,7 +437,8 @@ function startStation(id, opts = {}) {
     const $hint = document.getElementById('stage-hint'), $spots = document.getElementById('stage-spots'), arms = { pa: new Set(), pouls: new Set() };
     let hintT = 0, lastAct = {};
     const hint = text => { $hint.textContent = text; $hint.hidden = false; clearTimeout(hintT); hintT = setTimeout(() => { $hint.hidden = true; }, 3200); };
-    const spots = () => { const n = k => (st.spots[k] || { size: 0 }).size; $spots.innerHTML = `<span>❤️ ${n('ex_ac')}/4</span><span>🫁 ${n('ex_ap')}/6</span>`; };
+    const guided = () => c.level !== 'ecos' && settings.help; // niveau ECOS : jamais d'aide pendant l'examen
+    const spots = () => { $spots.hidden = !guided(); const n = k => (st.spots[k] || { size: 0 }).size; $spots.innerHTML = `<span>❤️ ${n('ex_ac')}/4</span><span>🫁 ${n('ex_ap')}/6</span>`; };
     const did = text => push({ who: 'you', text });
     const act = (aid, snd) => {
       if (st.over || paused || (lastAct.id === aid && Date.now() - lastAct.t < 1500)) return;
@@ -445,29 +447,51 @@ function startStation(id, opts = {}) {
       did(INTENT_BY_ID[aid].label); st.gesture(aid);
     };
     const side = k => (k === 'D' ? 'droit' : 'gauche');
-    const both = (set, k) => { set.add(k); if (set.size === 2 && !st.done.has('ex_pouls')) st.gesture('ex_pouls'); };
+    const both = (set, k) => { set.add(k); if (set.size === 2) st.mark('ex_pouls'); };
+    // Pouls « sous les doigts » : une pastille et un choc sourd dont la force dépend du bras
+    let pulseT = 0; const $pulse = document.getElementById('stage-pulse');
+    const feel = k => {
+      const f = ((room.pouls || {})[k]) ?? 1; $pulse.hidden = false; $pulse.querySelector('span').textContent = 'Radial ' + side(k);
+      $pulse.style.setProperty('--f', 0.15 + f * 0.85); $pulse.style.setProperty('--rr', (60 / Math.max(30, st.v.fc)) + 's');
+      Sfx.pulse(f, 5); clearTimeout(pulseT); pulseT = setTimeout(() => { $pulse.hidden = true; }, 5000);
+    };
+    const $mute = document.getElementById('stage-mute');
+    const muteUi = () => { $mute.textContent = settings.bips ? '🔔 Bips' : '🔕 Muet'; $mute.title = settings.bips ? 'Couper les bips du scope' : 'Remettre les bips du scope'; Sfx.set({ mute: !settings.bips }); p3d && p3d.setMute(!settings.bips); };
+    const mute = () => { settings.bips = !settings.bips; saveSettings(); muteUi(); };
+    $mute.onclick = mute;
     const pick = name => { Sfx.click(); p3d && p3d.setTool(name); };
     whenReady('Room3D', 'room3d-ready', api => {
       if (!current || current.station !== st) return;
       p3d = api.mount(document.getElementById('face3d'), { config: room, look: c.look || {}, on: {
         act, say: hint,
-        spot(gid, key) { st.spot(gid, key); Sfx.good(); spots(); },
-        probe: p => Sfx.probe(p), breath: (ph, dt) => Sfx.breathe(ph, dt), touch: () => Sfx.click(), cuff: sec => { Sfx.cuff(sec); hint('Le brassard se gonfle…'); },
+        spot(gid, key) { st.spot(gid, key); if (guided()) { Sfx.good(); spots(); } },
+        listen(back) { st.listen(back ? 'ex_ap' : 'ex_ac'); }, mute,
+        probe: p => Sfx.probe(p), breath: (ph, dt, still, deep) => { Sfx.set({ deep }); if (still) Sfx.hush(); else Sfx.breathe(ph, dt); }, touch: () => Sfx.click(), cuff: sec => { Sfx.cuff(sec); hint('Le brassard se gonfle…'); },
         tension(k) { if (st.over) return; const [a, b] = (room.pa || {})[k] || [Math.round(st.v.pas), Math.round(st.v.pad)]; did(`Tension au bras ${side(k)}`); st.say(`💪 PA au bras ${side(k)} : ${a}/${b} mmHg.`); both(arms.pa, k); },
-        pulse(k) { if (st.over || paused) return; Sfx.click(); did(`Pouls radial ${side(k)}`); st.say('✋ ' + ((room.pouls || {})[k] || `Pouls radial ${side(k)} bien perçu.`)); both(arms.pouls, k); },
+        pulse(k) { if (st.over || paused) return; if (lastAct.id === 'pouls' + k && Date.now() - lastAct.t < 5000) return feel(k); lastAct = { id: 'pouls' + k, t: Date.now() }; Sfx.click(); did(`Pouls radial ${side(k)}`); feel(k); both(arms.pouls, k); },
         tool(name) {
           $app.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === name));
-          if (name === 'stetho') hint('Pose le pavillon sur la peau et laisse-le 2 secondes. Glisse pour le déplacer.');
+          if (name === 'stetho') hint('Pose le pavillon sur la peau, glisse pour le déplacer.');
           if (name === 'tensio') hint('Touche un bras pour poser le brassard.');
         },
         view(name) { $app.querySelector('.station').dataset.vue = name; $app.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name)); },
       } });
       if (!p3d) return startStation(id, { classic: true });
       current.p3d = p3d;
-      st.gates = ROOM_GATES;
-      st.onGate = gid => { p3d.setTool('stetho'); p3d.setView(gid === 'ex_ap' ? 'dos' : 'thorax'); };
-      p3d.setTool('main'); p3d.setView('ensemble'); p3d.showHints(settings.help); spots();
+      st.gates = ROOM_GATES; st.strict = room; st.guided = guided();
+      st.onGate = gid => { if (gid === 'ex_pouls') { p3d.setTool('tensio'); p3d.setView('ensemble'); return; } p3d.setTool('stetho'); p3d.setView(gid === 'ex_ap' ? 'dos' : 'thorax'); };
+      st.onExam = gid => { if (gid === 'ex_neuro') setTimeout(() => current && current.station === st && p3d.armsUp(), 700); };
+      current.breath = text => {
+        const n = NLP.normalize(text);
+        if (/\b(bloqu\w*|reten\w*|arret\w*|coup\w*) .*(respir\w*|souffle|air)\b|\bne respirez plus\b|\ben apnee\b/.test(n)) { p3d.holdBreath(10); st.say('(Il bloque sa respiration une dizaine de secondes.)'); return true; }
+        if (/\b(respirez|inspirez|respire) .*(fort|fond|profond\w*|ample\w*|bouche|grand\w*)\b|\bgrande inspiration\b/.test(n)) { p3d.deepBreath(25); st.say('(Il respire amplement, la bouche ouverte.)'); return true; }
+        return false;
+      };
+      current.syncHelp = () => { st.guided = guided(); p3d.showHints(guided()); spots(); };
+      muteUi();
+      p3d.setTool('main'); p3d.setView('ensemble'); current.syncHelp();
       hint('Touche le patient, le scope ou le matériel. Tu peux toujours parler ou écrire.');
+      push({ who: 'system', text: '🩺 Comme en stage : on ne te donne pas les réponses. Examine, puis dis ce que tu trouves (« j’entends… », « il n’y a pas de… »).' });
       refresh();
     });
     $app.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => pick(b.dataset.tool));
@@ -535,6 +559,7 @@ function startStation(id, opts = {}) {
   if (c.icono) { const ob = document.getElementById('btn-icono'); ob.onclick = () => openMedia(c.icono.media, c.icono.what, true); setTimeout(() => openMedia(c.icono.media, c.icono.what, true), 300); }
   if (c.docs.length && c.format === 'interpretation') setTimeout(() => openDoc(c.docs[0]), 300);
 
+  let rappel = false;
   function refresh() {
     const r = st.remaining, $t = document.getElementById('timer');
     if (!$t) return;
@@ -560,6 +585,8 @@ function startStation(id, opts = {}) {
       p3d.update({ sev, scoped: st.scoped, paused, pad: v.pad, arrest: !!st.arrest, spo2: v.spo2, pas: v.pas, fr: v.fr, fc: v.fc, temp: v.temp ?? 37, gcs: v.gcs ?? 15,
         relieved: relief.some(id => st.done.has(id)), stabilized: st.factor <= 0 });
     }
+    if (room) document.getElementById('stage-mute').hidden = !st.scoped;
+    if (room && st.timed && !rappel && r <= 60 && !st.over) { rappel = true; push({ who: 'system', text: '⏱️ Il reste 1 minute. Veux-tu ajouter quelque chose à ton examen ?' }); }
     if (room) document.querySelector('.station .monitor')?.classList.toggle('off', !st.scoped);
     if (room) Sfx.set({ fc: v.fc, spo2: v.spo2, scoped: st.scoped, arrest: !!st.arrest, paused });
     document.getElementById('avatar').className = 'avatar ' + sev;
@@ -578,6 +605,7 @@ function startStation(id, opts = {}) {
     if (!text || st.over) return;
     $input.value = '';
     push({ who: 'you', text });
+    if (current.breath && current.breath(text)) return;
     st.input(text);
   };
   const MIC_BROWSERS = 'Ouvre l’app dans Chrome ou Safari (sur iPhone/iPad : Safari). En attendant, tu peux écrire.';
@@ -636,7 +664,7 @@ function startStation(id, opts = {}) {
     if (paused) push({ who: 'system', text: '⏸ Pause : le temps, le patient et les résultats d’examens sont suspendus. (Le jour de l’examen, pas de pause !)' });
     refresh();
   };
-  document.getElementById('finish').onclick = () => confirmModal('Terminer la station maintenant et voir la correction ?', 'Terminer', () => { st.over = true; endStation(); });
+  document.getElementById('finish').onclick = () => confirmModal(st.strict ? 'Veux-tu ajouter quelque chose à ton examen ? Sinon, on termine et tu vois la correction.' : 'Terminer la station maintenant et voir la correction ?', 'Terminer', () => { st.over = true; endStation(); });
   document.getElementById('quit').onclick = () => confirmModal('Quitter la station sans correction ?', 'Quitter', renderHome);
   if (c.dx) document.getElementById('btn-dx').onclick = () => openDx(st);
   if (c.write) document.getElementById('btn-write').onclick = () => openWrite(st);
@@ -649,7 +677,7 @@ function startStation(id, opts = {}) {
     const h = document.getElementById('help'); h.hidden = !settings.help;
     e.currentTarget.textContent = settings.help ? '💡 Masquer l’aide' : '💡 Aide';
     if (settings.help) renderHelp(h, st);
-    if (room && p3d) p3d.showHints(settings.help); // foyers dessinés sur le thorax
+    if (current.syncHelp) current.syncHelp(); // foyers dessinés sur le thorax (sauf niveau ECOS)
   };
   document.getElementById('btn-tts').onclick = e => {
     settings.tts = !settings.tts; saveSettings(); if (!settings.tts) Voice.hush();
@@ -782,6 +810,14 @@ function renderDebrief(c, r) {
       <h3>Grille de correction</h3>
       <table class="grid-table">${rows}</table>
     </div>
+
+    ${r.examen ? `<div class="card"><h3>🩺 Ton examen, geste par geste</h3><div class="exam-recap">${r.examen.map(e => `<div>
+      <b>${e.note === 1 ? '✅' : e.note === 0.5 ? '🟠' : e.note === 0 ? '❌' : e.fait ? '👁️' : '➖'} ${esc(e.nom)}</b>
+      ${e.places ? `<p class="places">${e.fait ? e.places.map(x => `<span class="${x.ok ? 'ok' : 'ko'}">${x.ok ? '✓' : '✗'} ${esc(x.nom)}</span>`).join('') : '<span class="ko">Non ausculté</span>'}</p>` : e.fait ? '' : '<p class="muted">Non fait</p>'}
+      ${e.dit ? `<p><small>Tu as dit</small> « ${esc(e.dit)} »</p>` : ''}
+      ${e.pourquoi ? `<p>${esc(e.pourquoi)}</p>` : ''}
+      <p><small>À trouver</small> ${esc(e.attendu)}</p></div>`).join('')}</div>
+      ${r.notes.length ? `<details><summary class="small muted">Tout ce que tu as constaté à voix haute (${r.notes.length})</summary><ul class="small">${r.notes.map(x => `<li>${fmt(x.t)} : « ${esc(x.text)} »</li>`).join('')}</ul></details>` : ''}</div>` : ''}
 
     ${r.pens.length ? `<div class="card"><h3>⚠️ Actions inappropriées ou dangereuses</h3><ul class="pen-list">${r.pens.map(p =>
       `<li><b>${esc(p.label)}</b> (−${fmtPts(p.pen)}) : ${esc(p.why)}</li>`).join('')}</ul></div>` : ''}

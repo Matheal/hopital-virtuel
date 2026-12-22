@@ -573,3 +573,11 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 .station.room .monitor.off { display: none; } /* tant que le scope n'est pas branché, c'est l'écran 3D qui invite à le faire */
 .station.room[data-vue="ensemble"] .monitor { display: none; } /* le scope 3D est visible dans cette vue */
 .station.room .monitor { pointer-events: none; }
+
+.stage-spots[hidden], .stage-pulse[hidden], .stage-mute[hidden] { display: none; }
+.stage-mute { border: 0; background: rgba(12, 28, 31, .82); color: #f2fbf9; font-weight: 600; border-radius: 12px; min-height: 36px; padding: 0 14px; font-size: .84rem; }
+.stage-pulse { display: flex; align-items: center; gap: 12px; background: rgba(12, 28, 31, .82); color: #f2fbf9; border-radius: 16px; padding: 10px 16px; font-weight: 600; font-size: .86rem; }
+.stage-pulse i { width: 34px; height: 34px; border-radius: 50%; background: #ff8f7d; animation: pouls var(--rr, .8s) infinite ease-out; }
+@keyframes pouls { 0%, 60%, 100% { transform: scale(.45); } 14% { transform: scale(calc(.45 + .75 * var(--f, 1))); } }
+.exam-recap { display: grid; gap: 14px; } .exam-recap > div { border-top: 1px solid var(--line); padding-top: 12px; } .exam-recap p { margin: 5px 0 0; } .exam-recap small { color: var(--muted); font-weight: 600; margin-right: 4px; }
+.places { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .9rem; } .places .ok { color: var(--green); } .places .ko { color: var(--red); }
