@@ -92,6 +92,7 @@ const Constat = (() => {
   const turgescence = { nom: 'Jugulaires', attendu: 'Turgescence jugulaire.', sujet: JUG, mots: 'turgescen\\w*|jugulaires? (sont |est |paraissent )?(tres |bien )?(gonfl\\w*|dilat\\w*|saillantes?|visibles?|disten\\w*)|reflux hepato|rhj' };
   const NEURO = 'neuro\\w*|deficits?|deficitaire|moteurs?|motricite|force|sensibilite|sensitifs?|reflexes?|barre|paralys\\w*|hemipleg\\w*|hemipares\\w*|parapares\\w*|pares\\w*|localisation|focalisation|focal\\w*|cerebelleux|nystagmus spontane|oculomot\\w*';
   const DEFICIT = 'deficits?|deficitaire|paralys\\w*|hemipleg\\w*|hemipares\\w*|parapares\\w*|parapleg\\w*|paresie|localisation|focalisation|babinski|(syndrome )?cerebelleux|nystagmus|aphasi\\w*|asymetri\\w*|diminue\\w*|aboli\\w*';
+  const DESHY = ['deshydrat\\w*', 'fontanelle( \\w+){0,2} (deprimee|creuse|creusee|enfoncee)', 'pli( cutane)?', '(yeux|orbites)( \\w+){0,2} (creux|creuses|cernes|enfonces)|cernes', '(muqueuses?|bouche|langue|levres?)( \\w+){0,2} seches?', '(perte|perdu)( \\w+){0,3} (poids|6)', '(trc|recoloration)( \\w+){0,3} (3|allongee?)'];
   // Tableau à plusieurs signes : il en faut au moins deux
   const plusieurs = ({ nom, attendu, sujet, signes, incomplet, min = 2 }) => ({
     nom, attendu,
@@ -174,6 +175,35 @@ const Constat = (() => {
     lachman: signe({ nom: 'Lachman et tiroir', attendu: 'Lachman positif à droite, arrêt mou. Tiroir antérieur positif.', sujet: 'lachman|tiroir|lca\\b|croise|ressaut|laxite anterieure|arret (mou|dur)', mots: '(lachman|tiroir)( \\w+){0,4} (positif|mou|asymetrique)|positif|arret mou|laxite anterieure|rupture( \\w+){0,3} (lca|croise)|ressaut', contre: [['(positif|mou|lachman|rupture|laxite)( (a|du|genou|cote|anterieure|lca))* gauche', 'Le genou lâche était le droit.'], ['negati\\w*\\b(?!( \\w+){0,2} gauche)|arret dur\\b(?!( \\w+){0,2} gauche)', 'À droite, le tibia partait loin, sans arrêt net : Lachman positif.'], ['(tiroir|croise) posterieur|lcp\\b', 'Le tibia partait vers l’avant : c’est le croisé antérieur.']] }),
     interligneInterne: signe({ nom: 'Laxités latérales et ménisques', attendu: 'Pas de laxité latérale. Douleur de l’interligne interne.', sujet: 'laxites?( laterales?)(?! anterieure)|interligne|menis\\w*|varus|valgus|baillement|laxites?(?! anterieure)', exige: true, mots: 'doul\\w*|(lesion|atteinte|signe|souffrance)s?( \\w+){0,2} menis\\w*|sensible', autres: '(laxites?(?! anterieure)|baillement)( (laterales?|en|varus|valgus|ou|et|ni|interne|externe))*', contre: [['(interligne|menis\\w*|doul\\w*)( (articulaire|du|menisque))* (externe|lateral)', 'La douleur était du côté interne.']], plus: [['intern\\w*|medial\\w*', 'Il fallait préciser : interligne interne.']], partiel: [['(pas|sans|aucune|ni)( de)? (laxite|baillement)|stable', 'Pas de laxité, c’est vrai, mais l’interligne interne était douloureux.', true]] }),
     escarre: signe({ nom: 'Points d’appui', attendu: 'Sacrum : rougeur qui ne s’efface pas, avec une phlyctène (escarre de stade 2). Talons : rougeur qui s’efface.', sujet: 'escarre|sacr\\w*|rougeur|erytheme|stade|phlyctene|cloque|bulle|ampoule(?! rectale)|talons?', mots: 'stade (2|ii|deux)\\b|phlyctene|cloque|bulle|ampoule(?! rectale)', contre: [['(pas|sans|aucune?|absence)( d)? (escarre|rougeur)', 'Il y avait une rougeur du sacrum, avec une phlyctène.'], ['stade (3|4|iii|iv|trois|quatre)\\b|necro\\w*', 'La peau n’était pas creusée : une phlyctène, c’est un stade 2.']], partiel: [['escarre|rougeur|erytheme|stade (1|i|un)\\b', 'Bien vu, mais il y avait aussi une phlyctène : stade 2.']] }),
+    // ── Enfants ──
+    deshydratation: plusieurs({ nom: 'Hydratation', attendu: 'Déshydratation : muqueuses sèches, yeux creusés, fontanelle déprimée, pli cutané fugace, perte de 6 % du poids.', sujet: 'hydrat\\w*|deshydrat\\w*|muqueuses?|pli|trc\\b|fontanelle', signes: DESHY, incomplet: 'Il fallait le mot « déshydratation » et au moins un signe : muqueuses sèches, yeux creusés, fontanelle déprimée, pli cutané, perte de poids.' }),
+    deshydratationTrc: plusieurs({ nom: 'Hydratation', attendu: 'Déshydratation : muqueuses sèches, yeux cernés, temps de recoloration à 3 secondes.', sujet: 'hydrat\\w*|deshydrat\\w*|muqueuses?|pli|trc\\b', signes: DESHY, incomplet: 'Il fallait le mot « déshydratation » et au moins un signe : muqueuses sèches, yeux cernés, recoloration à 3 secondes.' }),
+    deshydratationLegere: signe({ nom: 'Hydratation', attendu: 'Discrète déshydratation, temps de recoloration à 2 secondes.', sujet: 'hydrat\\w*|deshydrat\\w*|muqueuses?|pli|trc\\b', mots: 'deshydrat\\w*', contre: [['deshydratation (tres )?(severe|majeure|grave|importante)', 'Elle était discrète : bouche un peu sèche, recoloration en 2 secondes.']], partiel: [['seches?|creux|cernes?', 'Bien vu, mais il fallait conclure : une discrète déshydratation.']] }),
+    bienHydrate: rien({ nom: 'Hydratation', attendu: 'Pas de déshydratation, temps de recoloration normal.', sujet: 'hydrat\\w*|deshydrat\\w*|muqueuses?|pli|trc\\b|recoloration', anomalies: 'signes? de deshydratation|deshydrat\\w*|pli( cutane)?|muqueuses? seches?|marbrures?|trc (allonge|augmente)|fontanelle (deprimee|creuse)', ok: 'bien hydratee?|hydratee?|humides?|trc( \\w+){0,3} (2|normal|inferieur|court)|recoloration( \\w+){0,3} (2|normale?|rapide)' }),
+    ventreSouple: rien({ nom: 'Abdomen', attendu: 'Abdomen souple, sans défense ni masse.', sujet: 'abdom\\w*|ventre|defense|boudin|masse', anomalies: 'defense|contracture|masses?|boudin|distendu|ballonne\\w*|doul\\w*', ok: 'souple|depressible|indolore' }),
+    bonTonus: rien({ nom: 'Examen neurologique', attendu: 'Réactif, bon tonus, pas de déficit.', sujet: NEURO + '|tonus|tonique|\\w*reacti\\w*|eveill\\w*|hypoton\\w*|conscien\\w*', anomalies: DEFICIT + '|hypoton\\w*|lethargi\\w*|areactif|troubles?|raideur', ok: 'bon tonus|toni(que|cite)|tonus( est)? (normal|conserve|correct|bon)|reacti\\w*|eveillee?|conscient' }),
+    hypotonie: plusieurs({ nom: 'Examen neurologique', attendu: 'Hypotonie, réactivité diminuée, gémissements.', sujet: NEURO + '|tonus|tonique|\\w*reacti\\w*|eveill\\w*', signes: ['hypoton\\w*|(tonus|tonicite)( \\w+)? (diminu\\w*|faible)|tout mou|molle?\\b|mou\\b', 'somnol\\w*|lethargi\\w*|apathi\\w*|(reactivite|vigilance|conscience)( \\w+)? (diminuee?|alteree?|faible)|(peu|moins|mal|pas) reacti\\w*|hyporeacti\\w*', 'geign\\w*|geint|gemi\\w*|cri plaintif|plaint\\w*'], incomplet: 'Un seul signe cité : il y avait à la fois une hypotonie et une réactivité diminuée.' }),
+    fontanelleBombante: signe({ nom: 'Fontanelle', attendu: 'Fontanelle bombante, en dehors des cris.', sujet: 'fontanelle', exige: true, mots: 'bomb\\w*|tendue|saillante', contre: [['deprimee|creuse|normotendue|plane|souple', 'Elle dépassait du crâne et résistait au doigt : elle est bombante.']] }),
+    fontanelleNormale: rien({ nom: 'Fontanelle', attendu: 'Fontanelle normotendue.', sujet: 'fontanelle', anomalies: 'bomb\\w*|tendue|saillante|deprimee|creuse', ok: 'normotendue|souple|plane|plate' }),
+    rhino: signe({ nom: 'ORL', attendu: 'Rhinopharyngite, tympans normaux, pas d’angine.', sujet: 'orl\\b|nez|gorge|rhin\\w*|angine|pharyn\\w*', mots: 'rhinopharyngite|rhinite|rhinorrhee|nez( qui)? (coule|bouche)|(gorge|pharynx)( \\w+)? (rouge|inflammatoire)|pharyngite', partiel: [['angine', 'Les amygdales n’avaient pas de dépôt : c’est une rhinopharyngite.'], ['(pas|sans) (d )?angine', 'C’est vrai, mais il fallait voir la rhinopharyngite : nez qui coule, gorge un peu rouge.', true]] }),
+    choc: plusieurs({ nom: 'Perfusion de la peau', attendu: 'Signes de choc : recoloration à 4 secondes, extrémités froides, marbrures.', sujet: 'trc\\b|recoloration|marbr\\w*|extremites|perfusion|choc|hydrat\\w*', signes: ['(trc|recoloration)( \\w+){0,4} (allongee?|4|augmentee?|superieure?)|trc 4', 'marbr\\w*', '(extremites?|mains?|pieds?)( \\w+){0,2} (froide?s?|fraiche?s?)', 'choc|hypoperfusion', 'tachycard\\w*|hypotens\\w*'], incomplet: 'Un seul signe cité : il y avait la recoloration à 4 secondes, les extrémités froides et les marbrures.' }),
+    boudin: signe({ nom: 'Abdomen', attendu: 'Boudin d’invagination sous les côtes à droite, fosse iliaque droite vide.', sujet: 'abdom\\w*|ventre|boudin|masse|invagination|fosse iliaque|defense', mots: 'boudin|invagination', contre: [['(pas|sans|aucune|absence)( de)? masse', 'Il y avait une masse allongée sous les côtes à droite : le boudin.'], ['boudin( \\w+){0,4} gauche', 'La masse était à droite, sous les côtes.']], partiel: [['masse|tumefaction|fosse iliaque( \\w+)? vide', 'Bien vu, mais il fallait nommer : un boudin d’invagination.']] }),
+    sangTr: signe({ nom: 'Toucher rectal', attendu: 'Sang au doigtier.', sujet: 'sang\\w*|rectorragies?|doigtier|toucher rectal|tr\\b|selles', mots: 'sang\\b|sanglante?s?|rectorragies?|gelee de groseilles?', contre: [['melena|noire?s?', 'Le sang était rouge.']] }),
+    tirage: signe({ nom: 'Signes de lutte', attendu: 'Tirage intercostal, pas de cyanose.', sujet: 'tirage|lutte|cyanose|geignement|battements? des ailes|balancement|respiratoires?', mots: 'tirage|signes? de lutte|creusement', autres: 'cyanos\\w*|geign\\w*|balancement|battements?( des ailes)?', partiel: [['polypn\\w*|tachypn\\w*|respire vite', 'C’est vrai, mais il fallait voir le tirage entre les côtes.']] }),
+    paroleConscience: signe({ nom: 'Inspection', attendu: 'Parle par phrases courtes, conscience normale.', sujet: 'parle\\w*|parole|phrases?|conscien\\w*|vigilan\\w*|mots?\\b|confus\\w*|somnol\\w*', mots: 'phrases? courtes|parle( \\w+){0,3} phrases?|conscience( est)? (normale?|conservee?)|conscient|(parole|elocution)( \\w+)? (hachee|genee|difficile)|dyspnee a la parole|parle (encore|bien|normalement)', autres: 'confus\\w*|somnol\\w*|troubles? de (la )?(conscience|vigilance)', contre: [['mot (a|par) mot|(que )?par mots|ne (peut|parvient) (pas|plus)( a)? parler', 'Il disait des phrases courtes, pas des mots isolés.']] }),
+    kussmaul: signe({ nom: 'Inspection', attendu: 'Respiration ample et rapide (Kussmaul), haleine à odeur de pomme.', sujet: 'respir\\w*|kussmaul|haleine|odeur|polypn\\w*|dyspnee|inspection', mots: 'kussmaul|(respiration|polypnee|dyspnee|respire)( \\w+){0,3} (ample|profond\\w*)|(odeur|haleine)( \\w+){0,3} (pomme|aceton\\w*|cetonique|fruit\\w*)|acetonique', partiel: [['polypn\\w*|rapide|tachypn\\w*|vite', 'C’est vrai, mais la respiration était aussi très ample : une dyspnée de Kussmaul.']] }),
+    otiteDroite: signe({ nom: 'Otoscopie', attendu: 'Tympan droit rouge, bombé, opaque : otite moyenne aiguë purulente. Tympan gauche normal.', sujet: 'tympans?|otites?|oma\\b|oreilles?|otoscopie', mots: 'otite|oma\\b|bombe\\w*|purulente?|tympan( droite?)?( est)? (rouge|opaque|inflammatoire|congestif)', contre: [['(otite|oma|purulente?|aigue|bombee?|rouge|tympan|oreille) (a |de l oreille |du cote )?gauche (est )?(rouge|bombe|opaque|inflammatoire|purulente?)|(otite|oma|purulente?|aigue|bombee?|rouge) (a |de l oreille |du cote )?gauche(?! (est )?(normal|sain|libre))', 'L’oreille malade était la droite.'], ['bilatera\\w*|deux (oreilles|tympans|cotes)', 'Le tympan gauche était normal.']], plus: [['droite?', 'Il fallait préciser le côté : à droite.']] }),
+    ecchymoses: signe({ nom: 'Examen de la peau', attendu: 'Deux ecchymoses du thorax et une du bras, chez un bébé qui ne se déplace pas encore.', sujet: 'peau|cutane\\w*|ecchymoses?|hematomes?|bleus?\\b|taches?|lesions?|purpura', contre: [['(pas|sans|aucune|absence)( (de|d autre))? (lesions?|taches?|marques?)', 'Il y avait trois ecchymoses : deux sur le thorax, une sur le bras.']], mots: 'ecchymoses?|hematomes?|bleus?\\b|contusions?|traces? de coups', partiel: [['taches?|lesions?|violac\\w*', 'Bien vu, mais il fallait les nommer : des ecchymoses.']], autres: 'purpura|petechies?' }),
+    kawaBouche: plusieurs({ nom: 'Yeux et bouche', attendu: 'Conjonctivite des deux yeux sans pus, lèvres rouges et fissurées, langue framboisée.', sujet: 'yeux|conjonctiv\\w*|levres?|langue|bouche|visage|inspection', signes: ['conjonctiv\\w*|yeux( \\w+)? rouges?|hyperhemie', 'cheilite|levres?( \\w+){0,3} (rouges?|fissur\\w*|craquel\\w*|seches?|gercees?)', 'langue( \\w+){0,2} (framboise\\w*|rouge)|stomatite'], incomplet: 'Un seul signe cité : il y avait les yeux rouges, les lèvres fissurées et la langue framboisée.' }),
+    kawaPeau: plusieurs({ nom: 'Examen de la peau', attendu: 'Éruption du tronc, mains et pieds rouges et gonflés.', sujet: 'peau|cutane\\w*|eruption|mains?|pieds?|extremites|tronc', signes: ['eruption|exanthem\\w*|rash|(taches?|plaques?|boutons?)( \\w+){0,3} (tronc|ventre|dos|rouges?)', '(mains?|pieds?|extremites|paumes?|plantes?)( \\w+){0,4} (rouges?|gonfl\\w*|oedem\\w*|erythem\\w*)|(oedemes?|erytheme|rougeur|gonflement)( \\w+){0,5} (mains?|pieds?|extremites|paumes?)'], incomplet: 'Il y avait deux choses : l’éruption du tronc, et les mains et pieds rouges et gonflés.' }),
+    adenopathie: signe({ nom: 'Ganglions', attendu: 'Adénopathie cervicale d’un seul côté, de 2 cm.', sujet: 'ganglion\\w*|adenopath\\w*|adp\\b', mots: 'adenopath\\w*|adp\\b|ganglions?\\b', contre: [['bilatera\\w*|deux cotes', 'Il n’y en avait que d’un seul côté.']] }),
+    bronchiolite: signe({ nom: 'Auscultation pulmonaire', attendu: 'Sibilants et crépitants fins, diffus, des deux côtés.', sujet: POUMON, mots: 'crepitants?|sibilants?|sifflements?|wheezing|rales?', autres: 'aboli\\w*|souffle tubaire|foyer', contre: [['(crepitants?|sibilants?)( \\w+){0,3} (droite?|gauche)', 'On les entendait des deux côtés.']], plus: [['sibilants?|sifflements?|wheezing', 'Il y avait aussi des sibilants.'], ['crepitants?|rales?', 'Il y avait aussi des crépitants fins.']] }),
+    boiterie: signe({ nom: 'Marche', attendu: 'Boiterie d’esquive, pied gauche tourné vers l’extérieur.', sujet: 'marche|boite\\w*|demarche|esquive|pied', mots: 'boite\\w*|esquive|(pied|rotation)( \\w+){0,3} (externe|exterieur|dehors)', contre: [['(boite\\w*|esquive|pied)( \\w+){0,3} droite?(?! (est )?normal)', 'Il écourtait l’appui sur la jambe gauche.']] }),
+    genouNormal: rien({ nom: 'Genou', attendu: 'Genou gauche normal : pas d’épanchement, mobilité complète et indolore.', sujet: 'genoux?|epanchement|rotul\\w*', anomalies: 'epanchement|laxites?|limitation|doul\\w*|gonfle\\w*|choc rotulien', ok: 'libre|complete|indolore|stable' }),
+    hancheGauche: signe({ nom: 'Hanche', attendu: 'Hanche gauche : rotation interne limitée et douloureuse ; en pliant, la cuisse part en rotation externe (Drehmann).', sujet: 'hanches?|rotation|drehmann|epiphysiolyse|cuisse', mots: '(limit\\w*|diminu\\w*|doul\\w*|perte)( \\w+){0,6} rotation interne|rotation interne( \\w+){0,4} (limit\\w*|doul\\w*|diminu\\w*|aboli\\w*|impossible)|drehmann|(part|partait|tourne|flexion)( \\w+){0,4} (rotation externe|dehors|exterieur)|epiphysiolyse', contre: [['(hanche|rotation interne|drehmann|epiphysiolyse)( (est|positif|limitee|douloureuse|a|de|la|hanche))* droite?', 'La hanche malade était la gauche.']], partiel: [['limit\\w*|doul\\w*|rotation externe|raide\\w*', 'Bien vu, mais il fallait dire quel mouvement : la rotation interne.']] }),
+    gibbosite: signe({ nom: 'Penchée en avant', attendu: 'Gibbosité thoracique droite de 1,5 cm.', sujet: 'gibbosite|bosse|adams|penche\\w*|dos|scoliose', mots: 'gibbosite|bosse|adams positif', contre: [['gauche', 'La bosse était à droite.']], plus: [['droite?', 'Il fallait préciser le côté : à droite.']], partiel: [['scoliose|asymetri\\w*', 'Bien vu, mais il fallait nommer le signe : une gibbosité, à droite.']] }),
+    debout: plusieurs({ nom: 'Examen debout', attendu: 'Épaule droite plus haute, pli de taille asymétrique, membres inférieurs de même longueur.', sujet: 'epaules?|taille|bassin|jambes|membres|debout', signes: ['epaules?( \\w+){0,4} (haute|surelevee|elevee|asymetriques?)|asymetrie( \\w+){0,3} epaules?|(ascension|surelevation)( \\w+){0,3} epaule', 'plis?( \\w+){0,4} asymetri\\w*|asymetrie( \\w+){0,4} (taille|plis?)|taille( \\w+)? asymetrique', '(jambes|membres)( \\w+){0,4} (meme longueur|egale?s?|egaux|identiques?)|(pas|sans)( d)? inegalite|bassin( \\w+)? equilibre'], incomplet: 'Un seul signe cité : il fallait l’épaule droite plus haute, le pli de taille asymétrique et des membres de même longueur.' }),
+    neuroPeauNormal: rien({ nom: 'Neurologie et peau', attendu: 'Examen neurologique normal, pas de tache café-au-lait.', sujet: NEURO + '|taches?|cafe|peau|cutane\\w*', anomalies: DEFICIT + '|taches?( cafe( au lait)?)?', ok: 'symetriques?|presents?|conservee?s?' }),
     // ── AVC : un constat par geste ──
     faceCentraleDroite: signe({ nom: 'Visage', attendu: 'Paralysie faciale centrale droite : bouche tirée vers la gauche, front conservé.', exige: true, sujet: 'facial\\w*|face\\b|visage|bouche|sourire|levres?|commissure|naso genien\\w*|pf\\b|pfc\\b', mots: 'paralys\\w*|pares\\w*|pf\\b|pfc\\b|asymetri\\w*|devi\\w*|de travers|tomb\\w*|chute|efface\\w*|attraction', contre: [['(paralysie|paresie|pf) (faciale )?(centrale |peripherique )?gauche', 'La bouche est tirée vers le côté sain, le gauche : la paralysie est à droite.'], ['peripherique', 'Le front bougeait des deux côtés : elle est centrale.']], plus: [['droite?|(vers la|a) gauche', 'Il fallait préciser le côté : à droite.'], ['central\\w*|pfc|front|sourcils?|superieur\\w*', 'Il fallait préciser : centrale, car le front bouge encore.']] }),
     hemiplegieDroite: signe({ nom: 'Motricité', attendu: 'Hémiplégie droite, qui touche plus le bras que la jambe.', sujet: 'hemipleg\\w*|hemipares\\w*|deficits? (moteurs?|sensitivo moteur|hemicorporel)|motricite|force|barre|mingazzini|bras|jambe|membres? (superieur|inferieur)s?|hemicorps', mots: 'hemipleg\\w*|hemipares\\w*|deficits? (moteurs?|sensitivo moteurs?|hemicorporel|de force)|(barre|mingazzini) (positif|asymetrique|pathologique)|(bras|membre superieur|jambe|membre inferieur)( \\w+){0,4} (tombe|chute|retombe|paralyse\\w*|plegique|faible|inerte|ne bouge)|(chute|paralysie|perte de force|faiblesse|deficit) (du|de l|de la|des)( \\w+)? (bras|membre|jambe|hemicorps)', contre: [['(hemiplegie|hemiparesie|deficit( \\w+){1,3}|bras|jambe|hemicorps|barre positif) gauche', 'Le côté faible était le droit.']], plus: [['droite?', 'Il fallait préciser le côté : à droite.']] }),
@@ -283,6 +313,29 @@ const accord = (t, sexe) => sexe !== 'F' || !t ? t : t.replace(/\bIl\b/g, 'Elle'
 // masse (bosse du ventre, bat = battante), poulsBas (pouls des jambes), piedPale, genou (gonflé, Lachman), naevus, escarre, aine (bruit au pli de l'aine), oeilJambe (geste si on regarde la jambe),
 // gestes : phrases propres à la station ; marteau : geste déclenché par le marteau.
 // v : constantes de départ quand la station n'en donne pas ; palpation / percussion : ce qu'on ressent sur le thorax.
+// Gestes et sensations communs aux tout-petits et aux enfants
+const G_ENFANT = [[/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|teste|verifie|recherche|cherche|evalue|mobilise|fais|compare)\b.*\b(lutte|tirage|battements? des ailes|balancement|geignement)\b/, 'ex_resp_ped'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|teste|verifie|recherche|cherche|evalue|mobilise|fais|compare)\b.*\b(tympans?|oreilles?)\b/, 'ex_otoscopie'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|teste|verifie|recherche|cherche|evalue|mobilise|fais|compare)\b.*\bfontanelle/, 'ex_fontanelle'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|teste|verifie|recherche|cherche|evalue|mobilise|fais|compare)\b.*\b(muqueuses|pli cutane|recoloration|trc)\b/, 'ex_hydratation'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|teste|verifie|recherche|cherche|evalue|mobilise|fais|compare)\b.*\b(tonus|reactivite|eveil)\b/, 'ex_neuro'], [/\b(tirez|tire|ouvrez|ouvre) (la |ta )?(langue|bouche)\b/, 'ex_orl']];
+const petit = (sexe, o) => {
+  const b = {
+    ex_inspection: 'Tu l’observes sans le toucher, dans son lit. À toi de décrire ce que tu vois.',
+    ex_abdo: 'Le ventre s’enfonce sous ta main dans les quatre quadrants. Il ne pleure pas davantage quand tu appuies.',
+    ex_neuro: 'Il attrape ton doigt, suit la lampe des yeux et te sourit. Tu le tires par les mains : la tête suit. Il bouge ses bras et ses jambes autant d’un côté que de l’autre.',
+    ex_glasgow: 'Il a les yeux ouverts, te suit du regard et réagit à ta voix. Il attrape ce que tu lui tends.',
+    ex_orl: 'Le nez est propre. Tu glisses l’abaisse-langue : la gorge est rose, sans dépôt.',
+    ex_otoscopie: 'Tu passes l’otoscope d’une oreille à l’autre : regarde l’image des deux tympans.',
+    ex_meninge: 'Tu fléchis sa nuque doucement : le menton touche le sternum, sans résistance.',
+    ex_cutane: 'Tu le déshabilles entièrement avec son parent et tu regardes toute la peau, dos et plis compris : aucune tache ni bouton.',
+    ex_hydratation: 'La bouche est humide. Tu pinces la peau du ventre : elle se remet en place tout de suite. Tu appuies sur le sternum : la couleur revient en moins de 2 secondes.',
+    ex_fontanelle: 'Tu passes le doigt sur le haut du crâne, bébé calme et assis : la peau est à plat, au même niveau que l’os, et se laisse enfoncer un peu.',
+    ex_resp_ped: 'Tu soulèves son maillot et tu regardes ses côtes, son cou et ses narines quand il inspire : rien ne se creuse, rien ne bouge.',
+    ex_membre: 'Tu mobilises les membres un par un : tout bouge librement, il ne pleure pas davantage.', ex_ganglions: PERCU.ex_ganglions, ex_lombaires: PERCU.ex_lombaires, ex_rachis: PERCU.ex_rachis, ex_mollets: PERCU.ex_mollets,
+    ex_foie: 'Le bord du foie dépasse à peine sous les côtes, c’est habituel à cet âge. Ses yeux et sa peau ne sont pas jaunes.',
+    ex_testicule: 'Son parent est à côté. Rien n’est gonflé ni rouge.',
+  };
+  for (const k in b) b[k] = accord(b[k], sexe).replace(/\\ble (toucher|déshabilles|tires)\\b/g, sexe === 'F' ? 'la $1' : 'le $1');
+  return { ...b, ...o };
+};
+const semis = (n, cols, r0, r1, front) => { let s = front ? 11 : 47; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; return Array.from({ length: n }, () => [(R() - 0.5) * 0.28, 0.06 + R() * 0.36, front, r0 + R() * (r1 - r0), cols[Math.floor(R() * cols.length)]]); };
 const GLOBE = [[/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|mesure|fais|calcule|decris|compare)\b.*\b(hypogastre|pubis|vessie|bas ventre)\b/, 'ex_abdo'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|mesure|fais|calcule|decris|compare)\b.*\bprostate\b/, 'ex_tr']];
 const ROOMS = {
   'cardio-dissection~examen': {
@@ -645,5 +698,158 @@ const ROOMS = {
       ex_lombaires: 'Il montre le côté gauche du bas du dos. Quand tu tapotes, la douleur ne change pas.',
     },
     constats: { ex_abdo: Constat.masseBattante, ex_pouls: Constat.femorauxFaibles, ex_inspection: Constat.marbrures },
+  },
+  // ───────── Enfants (enfant : âge en années, tonus 0-1 : gigote ou reste immobile) ─────────
+  'pedia-gea~examen': {
+    enfant: 0.92, hair: '#8a6544', skin: '#eab99c', yeux: '#5d7f8c', tenue: ['#f2b441', '#f2b441'], fontanelle: -1, cernes: true, tonus: 0.6, gestes: G_ENFANT,
+    parent: { sexe: 'F', hair: '#6b4526', pull: '#c8745a' }, coeur: {}, poumons: { bruit: 'normal' },
+    percu: petit('M', {
+      ex_inspection: 'Il est fatigué mais te suit des yeux et proteste quand tu approches. À toi de décrire son visage.',
+      ex_hydratation: 'La balance affiche 8,9 kg ; il en pesait 9,5 la semaine dernière. Ta main glisse mal sur ses gencives. Tu pinces la peau du ventre : le pli reste une seconde. La couleur revient en 2 secondes sur le sternum. Regarde ses yeux et le haut de son crâne.',
+      ex_fontanelle: 'Tu passes le doigt sur le haut du crâne, bébé calme et assis : la peau est en dessous du niveau de l’os.',
+      ex_abdo: 'Le ventre s’enfonce partout sous ta main, il ne pleure pas davantage. Ça gargouille beaucoup.',
+      ex_neuro: 'Il attrape ton doigt et le garde. Tu le tires par les mains : la tête suit. Il bouge autant d’un côté que de l’autre.',
+    }),
+    constats: { ex_hydratation: Constat.deshydratation, ex_abdo: Constat.ventreSouple, ex_neuro: Constat.bonTonus },
+  },
+  'pedia-convulsion~examen': {
+    enfant: 1.5, sexe: 'F', coiffure: 'couettes', hair: '#5b3b26', skin: '#e2ad8e', yeux: '#4a3526', tenue: ['#e8708a', '#e8708a'], tonus: 1, sourit: true, gestes: G_ENFANT,
+    parent: { sexe: 'M', hair: '#3b2a1e', pull: '#4f7f73', barbe: true }, coeur: {}, poumons: { bruit: 'normal' },
+    percu: petit('F', { ex_orl: 'Le nez coule, clair. Tu glisses l’abaisse-langue : la gorge est un peu rouge, les amygdales sont petites, sans dépôt.', ex_fontanelle: 'Tu passes le doigt sur le haut du crâne : tu ne sens plus que de l’os.' }),
+    constats: { ex_neuro: Constat.bonTonus, ex_meninge: Constat.pasDeRaideur, ex_cutane: Constat.pasDePurpura, ex_orl: Constat.rhino },
+  },
+  'pedia-meningite~examen': {
+    enfant: 0.58, hair: '#a8845c', duvet: true, skin: '#edbfa6', yeux: '#5d7f8c', tenue: ['#8ec5e8', '#8ec5e8'], fontanelle: 1.15, tonus: 0, somnolent: 0.45, gestes: G_ENFANT,
+    parent: { sexe: 'F', hair: '#a8733c', pull: '#7a6aa8' }, coeur: {}, poumons: { bruit: 'normal' },
+    percu: petit('M', {
+      ex_inspection: 'Il ne joue pas, ne te regarde pas vraiment. À chaque souffle, un petit bruit plaintif. À toi de décrire.',
+      ex_neuro: 'Tu le tires par les mains : la tête part en arrière et les bras ne se plient pas. Il te regarde à peine. Son cri est faible, comme une plainte. Il bouge peu, autant d’un côté que de l’autre.',
+      ex_glasgow: 'Il entrouvre les yeux quand tu le stimules et émet une plainte. Il ne cherche pas le jouet que tu lui tends.',
+      ex_fontanelle: 'Tu passes le doigt sur le haut du crâne, assis et sans cris : la peau dépasse du niveau de l’os et repousse ton doigt.',
+      ex_meninge: 'Tu fléchis sa nuque : aucune résistance, la tête ballotte.',
+      ex_hydratation: 'La bouche est humide. Ses mains et ses pieds sont frais. Tu appuies sur le sternum : la couleur revient en 3 secondes.',
+    }),
+    constats: { ex_fontanelle: Constat.fontanelleBombante, ex_neuro: Constat.hypotonie, ex_cutane: Constat.pasDePurpura },
+  },
+  'pedia-purpura~examen': {
+    enfant: 4, sexe: 'F', coiffure: 'queue', hair: '#8a5a34', skin: '#ecbfa4', yeux: '#5f8fb0', tenue: ['#6d5a9c', '#c3aee3'], purpura: true, marbrures: true, somnolent: 0.4, gestes: G_ENFANT,
+    taches: semis(16, [[0.45, 0.2, 0.32], [0.55, 0.28, 0.4]], 0.004, 0.008, true), parent: { sexe: 'F', hair: '#7a4a28', pull: '#d9a13c' }, coeur: {}, poumons: { bruit: 'normal' },
+    percu: petit('F', {
+      ex_inspection: 'Elle garde les yeux mi-clos et ne joue pas. À toi de décrire ce que tu vois, de la tête aux pieds.',
+      ex_cutane: 'Tu la déshabilles entièrement avec sa mère : regarde ses jambes et son ventre de près. Tu appuies un verre sur une tache : la couleur ne change pas. Sa mère dit qu’il y en avait deux fois moins il y a une heure.',
+      ex_hydratation: 'Ses mains et ses pieds sont froids. Tu appuies sur le sternum : la couleur met 4 secondes à revenir. Regarde ses genoux.',
+      ex_neuro: 'Elle ouvre les yeux quand tu l’appelles, te répond un mot, puis les referme. Elle bouge autant d’un côté que de l’autre.',
+      ex_glasgow: 'Elle ouvre les yeux quand tu l’appelles, dit son prénom et serre ta main, puis se rendort.',
+    }),
+    constats: { ex_cutane: Constat.purpura, ex_hydratation: Constat.choc },
+  },
+  'pedia-iia~examen': {
+    enfant: 0.75, hair: '#4a3526', skin: '#dfa78a', yeux: '#4a3526', tenue: ['#9ad0a4', '#9ad0a4'], pale: 0.75, tonus: 0.15, somnolent: 0.2, masse: { x: -0.075, y: 0.165, w: 0.03, h: 0.02, amp: 0.012 }, gestes: G_ENFANT,
+    parent: { sexe: 'M', hair: '#2b1d17', pull: '#3d6fb5' }, coeur: {}, poumons: { bruit: 'normal' },
+    percu: petit('M', {
+      ex_inspection: 'Entre deux crises de pleurs, il est tout mou contre son père. À toi de décrire son teint.',
+      ex_abdo: 'Il est calme, tu en profites. Sous les côtes à droite, ta main roule sur quelque chose d’allongé et de ferme, comme une petite saucisse. Plus bas à droite, sous tes doigts, il n’y a rien. Le reste du ventre s’enfonce.',
+      ex_tr: 'Tu retires ton petit doigt : le gant est taché de rouge, avec un peu de glaire.',
+      ex_hydratation: 'La bouche est un peu sèche. Le pli de peau s’efface tout de suite. Tu appuies sur le sternum : la couleur revient en 2 secondes. Il a bu deux fois moins que d’habitude.',
+      ex_neuro: 'Il se laisse faire, un peu mou, puis se remet à hurler en repliant les jambes. Il bouge autant d’un côté que de l’autre.',
+    }),
+    constats: { ex_abdo: Constat.boudin, ex_tr: Constat.sangTr, ex_hydratation: Constat.deshydratationLegere },
+  },
+  'pedia-fievre-nn~examen': {
+    enfant: 0.06, sexe: 'F', duvet: true, hair: '#7a5a40', skin: '#eeb8a2', yeux: '#5b6b78', tenue: ['#a9d8c6', '#a9d8c6'], tonus: 0.7, gestes: G_ENFANT,
+    parent: { sexe: 'F', hair: '#2b1d17', pull: '#5f9ea0' }, coeur: {}, poumons: { bruit: 'normal' },
+    percu: petit('F', {
+      ex_neuro: 'Elle dort un peu plus que d’habitude, mais s’éveille quand tu la touches. Elle serre tes doigts, tète le tien, et sursaute des deux bras quand tu relâches sa tête. Les quatre membres sont bien fléchis.',
+      ex_glasgow: 'Elle ouvre les yeux quand tu la touches et crie fort.', ex_hydratation: 'La bouche est humide, la peau rose. Le pli s’efface tout de suite. Tu appuies sur le sternum : la couleur revient en 2 secondes.',
+      ex_otoscopie: 'Les conduits sont minuscules. Regarde l’image des deux tympans.',
+    }),
+    constats: { ex_neuro: Constat.bonTonus, ex_fontanelle: Constat.fontanelleNormale, ex_cutane: Constat.pasDePurpura, ex_hydratation: Constat.bienHydrate },
+  },
+  'pedia-asthme~examen': {
+    enfant: 7, hair: '#1f1814', skin: '#c48d66', yeux: '#3b2a1e', tenue: ['#35507a', '#f0a04b'], assise: true, tirage: 1, gestes: G_ENFANT,
+    parent: { sexe: 'F', hair: '#1f1814', skin: '#c9966f', pull: '#8a5a7a' }, coeur: {}, poumons: { bruit: 'sibilants' },
+    percu: petit('M', {
+      ex_resp_ped: 'Tu soulèves son maillot. Regarde entre ses côtes et au-dessus du sternum quand il inspire. Ses narines ne bougent pas. Ses lèvres sont roses.',
+      ex_inspection: 'Tu lui demandes ce qui se passe : « J’ai du mal à respirer… depuis ce matin… Mon spray n’a rien fait. » Il te regarde bien et répond à tout.',
+      ex_neuro: 'Il serre tes deux mains aussi fort l’une que l’autre et te répond sans se tromper.', ex_glasgow: 'Il a les yeux ouverts, te dit son nom et son école, et serre ta main quand tu le lui demandes.',
+    }),
+    constats: { ex_resp_ped: Constat.tirage, ex_ap: Constat.sibilants, ex_inspection: Constat.paroleConscience },
+  },
+  'pedia-acidocetose~examen': {
+    enfant: 9, sexe: 'F', coiffure: 'queue', hair: '#b9793f', skin: '#ecc0a6', yeux: '#5b6b4a', tenue: ['#3f6f86', '#8fd0c2'], cernes: true, somnolent: 0.45, ample: 1.1, gestes: G_ENFANT,
+    parent: { sexe: 'M', hair: '#8a5a34', pull: '#5a6b8a' }, coeur: {}, poumons: { bruit: 'normal' },
+    percu: petit('F', {
+      ex_inspection: 'Regarde sa poitrine se soulever, compte un peu. En te penchant, tu sens une drôle d’odeur, comme un panier de pommes trop mûres.',
+      ex_hydratation: 'Sa langue colle au palais. Regarde le tour de ses yeux. Le pli s’efface lentement. Tu appuies sur le sternum : la couleur met 3 secondes à revenir.',
+      ex_abdo: 'Elle dit que ça fait un peu mal partout où tu appuies, mais le ventre reste mou.',
+      ex_glasgow: 'Elle garde les yeux fermés et les ouvre quand tu lui parles. Elle te dit son nom, le lieu et le jour. Elle serre ta main quand tu le demandes, puis ses yeux se referment.',
+      ex_neuro: 'Elle serre tes deux mains aussi fort l’une que l’autre et pousse des deux pieds. Son visage bouge pareil des deux côtés.',
+      ex_resp_ped: 'Tu regardes entre ses côtes : rien ne se creuse, mais tout le thorax se soulève beaucoup.',
+    }),
+    constats: { ex_inspection: Constat.kussmaul, ex_hydratation: Constat.deshydratationTrc, ex_glasgow: Constat.glasgow14Yeux },
+  },
+  'pedia-oma~examen': {
+    enfant: 1.7, sexe: 'F', coiffure: 'couettes', hair: '#c79a5c', skin: '#efc6ae', yeux: '#5f8fb0', tenue: ['#8ec5e8', '#8ec5e8'], tonus: 0.8, tympans: { D: 'otite', G: 'normal' }, gestes: G_ENFANT,
+    parent: { sexe: 'F', hair: '#c08a4c', pull: '#d06a7a' }, coeur: {}, poumons: { bruit: 'normal' },
+    percu: petit('F', { ex_orl: 'Le nez coule, un peu épais. Tu glisses l’abaisse-langue : la gorge est à peine rouge, les amygdales sont sans dépôt.', ex_otoscopie: 'Sa mère la tient contre elle. Tu passes l’otoscope d’une oreille à l’autre : regarde l’image des deux tympans. Elle hurle d’un seul côté.' }),
+    constats: { ex_otoscopie: Constat.otiteDroite, ex_orl: Constat.rhino, ex_meninge: Constat.pasDeRaideur },
+  },
+  'pedia-secoue~examen': {
+    enfant: 0.35, duvet: true, hair: '#6b4a30', skin: '#eab79f', yeux: '#5d7f8c', tenue: ['#d8dfe3', '#d8dfe3'], fontanelle: 1.1, tonus: 0, somnolent: 0.6, bleuBras: 'G', gestes: G_ENFANT,
+    taches: [[-0.085, 0.185, true, 0.013, [0.5, 0.36, 0.6]], [0.075, 0.168, true, 0.012, [0.52, 0.42, 0.58]]], parent: { sexe: 'M', hair: '#6b4526', pull: '#7d8a92' }, coeur: {}, poumons: { bruit: 'normal' },
+    percu: petit('M', {
+      ex_inspection: 'Il dort, ou presque. Sur le carnet, le périmètre crânien suivait la courbe du milieu, et il a franchi deux couloirs depuis le mois dernier.',
+      ex_neuro: 'Tu le tires par les mains : la tête part en arrière. Il ouvre à peine les yeux quand tu le stimules et ne suit pas la lampe. Quand tu le pinces, les quatre membres bougent, faiblement, autant d’un côté que de l’autre.',
+      ex_glasgow: 'Il entrouvre les yeux quand tu le stimules et émet une plainte. Il retire la main quand tu la pinces.',
+      ex_fontanelle: 'Tu passes le doigt sur le haut du crâne, assis et sans cris : la peau dépasse du niveau de l’os et repousse ton doigt.',
+      ex_cutane: 'Tu le déshabilles entièrement. Regarde ses côtes et ses bras. Chaque marque fait un centimètre et ne s’efface pas quand tu appuies. Il ne se retourne pas encore tout seul.',
+    }),
+    constats: { ex_neuro: Constat.hypotonie, ex_fontanelle: Constat.fontanelleBombante, ex_cutane: Constat.ecchymoses, ex_pupilles: Constat.pupillesNormales },
+  },
+  'pedia-kawasaki~examen': {
+    enfant: 2.1, hair: '#2b1d17', skin: '#e6b08c', yeux: '#3b2a1e', tenue: ['#7fb8d8', '#7fb8d8'], yeuxRouges: true, levres: '#b01f2c', extremitesRouges: true, ganglion: 'G', gestes: G_ENFANT,
+    taches: semis(20, [[1, 0.62, 0.58], [0.98, 0.7, 0.64]], 0.008, 0.017, true).concat(semis(18, [[1, 0.62, 0.58]], 0.008, 0.017, false)), parent: { sexe: 'M', hair: '#4a3526', pull: '#b5553f', barbe: true }, coeur: {}, poumons: { bruit: 'normal' },
+    percu: petit('M', {
+      ex_inspection: 'Il est grognon. Regarde son visage de près : les yeux, sans aucune sécrétion, et les lèvres, qui craquellent. Il tire la langue : elle est rouge vif, avec des petits grains.',
+      ex_orl: 'Tu glisses l’abaisse-langue : la gorge est rouge, sans dépôt. La langue est rouge vif, avec des petits grains.',
+      ex_cutane: 'Tu le déshabilles entièrement : regarde son ventre et son dos, puis ses mains et ses pieds. Il ne veut pas qu’on touche ses doigts, tendus comme des petits boudins.',
+      ex_ganglions: 'Sous l’angle de la mâchoire à gauche, une bille ferme de 2 cm roule sous ton doigt. De l’autre côté, aux aisselles et aux aines : rien.',
+    }),
+    constats: { ex_inspection: Constat.kawaBouche, ex_cutane: Constat.kawaPeau, ex_ganglions: Constat.adenopathie },
+  },
+  'pedia-bronchiolite~examen': {
+    enfant: 0.42, duvet: true, hair: '#b58f62', skin: '#eebda4', yeux: '#5f8fb0', tenue: ['#ffe08a', '#ffe08a'], tonus: 1, sourit: true, tirage: 0.65, gestes: G_ENFANT,
+    parent: { sexe: 'F', hair: '#8a5a34', pull: '#6a9a5b' }, coeur: {}, poumons: { bruit: ['sibilants', 'crepitants'] },
+    percu: petit('M', {
+      ex_inspection: 'Il te sourit et gigote. Un filet clair coule de son nez. À toi de décrire.',
+      ex_resp_ped: 'Tu soulèves son maillot. Regarde entre ses côtes quand il inspire. Ses narines ne bougent pas, le ventre et le thorax montent ensemble, et il ne fait pas de bruit en soufflant.',
+      ex_orl: 'Le nez coule, clair. Tu glisses l’abaisse-langue : la gorge est rose, sans dépôt.',
+    }),
+    constats: { ex_resp_ped: Constat.tirage, ex_ap: Constat.bronchiolite, ex_hydratation: Constat.bienHydrate },
+  },
+  'loco-epiphysiolyse~examen': {
+    enfant: 13, hair: '#2b1d17', skin: '#d39c78', yeux: '#4a3526', corpulence: 0.8, tenue: ['#34466b', '#8fbf7a'], hanche: 'G', rotExt: 'G', boite: 'G',
+    v: { fc: 78, pas: 122, pad: 74, fr: 16, spo2: 99, temp: 36.8, gcs: 15 }, parent: { sexe: 'M', hair: '#3b2a1e', skin: '#cf9873', pull: '#7a6a4f' }, coeur: {}, poumons: { bruit: 'normal' },
+    gestes: [[/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|teste|verifie|recherche|cherche|evalue|mobilise|fais|compare)\b.*\bhanches?\b/, 'kp_hanche'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|teste|verifie|recherche|cherche|evalue|mobilise|fais|compare)\b.*\bgenoux?\b/, 'ex_membre'], [/\b(marche[rz]?|leve toi|levez vous)\b/, 'kp_marche']],
+    percu: {
+      kp_marche: 'Il descend du lit et fait un aller-retour : regarde combien de temps il reste sur chaque jambe, et où pointe chaque pied.',
+      ex_membre: 'Tu plies et tu tends le genou gauche jusqu’au bout : il ne grimace pas. Tu appuies sur la rotule : elle ne rebondit pas. La forme est la même des deux côtés.',
+      kp_hanche: 'Tu plies la hanche droite, puis la gauche : regarde où part chaque cuisse. Puis tu tournes le pied gauche vers l’extérieur du lit pour faire rouler la hanche en dedans : ça bloque vite, et il a mal à l’aine.',
+      ex_inspection: 'Il est allongé, tranquille. Regarde comment sont posés ses deux pieds.',
+    },
+    constats: { kp_marche: Constat.boiterie, ex_membre: Constat.genouNormal, kp_hanche: Constat.hancheGauche },
+  },
+  'loco-scoliose~examen': {
+    enfant: 12, sexe: 'F', coiffure: 'chignon', hair: '#4a2f20', skin: '#e6b696', yeux: '#5b6b4a', tenue: ['#3c5a80', '#7cc4d6'], scoliose: 1,
+    v: { fc: 74, pas: 108, pad: 66, fr: 16, spo2: 99, temp: 36.7, gcs: 15 }, parent: { sexe: 'F', hair: '#4a2f20', pull: '#c2703d' }, coeur: {}, poumons: { bruit: 'normal' },
+    gestes: [[/\b(penche\w*|adams|gibbosite)\b/, 'sc_adams'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|teste|verifie|recherche|cherche|evalue|mobilise|fais|compare)\b.*\b(epaules?|bassin|taille|debout|longueur|dos)\b|\b(leve toi|levez vous|mets toi debout|mettez vous debout)\b/, 'sc_exam'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|teste|verifie|recherche|cherche|evalue|mobilise|fais|compare)\b.*\b(reflexes?|force|neurologique|sensibilite|taches?|peau)\b/, 'sc_neuro']],
+    percu: {
+      sc_exam: 'Elle se met debout, dos à toi, pieds joints : regarde ses épaules, puis le creux de sa taille de chaque côté. Tes mains posées sur les deux crêtes du bassin sont à la même hauteur.',
+      sc_adams: 'Elle se penche en avant, mains jointes, genoux tendus : mets-toi derrière et compare les deux côtés du dos. La règle posée dessus penche : 1,5 cm d’écart.',
+      sc_neuro: 'Elle marche sur les talons puis sur les pointes sans difficulté. Les réflexes répondent des deux côtés, elle sent ton doigt partout. Sa peau est d’une seule couleur.',
+      ex_rachis: 'Tu appuies sur chaque vertèbre : elle ne réagit pas. Tes doigts ne descendent pas en ligne droite.',
+      ex_neuro: 'Elle serre tes deux mains aussi fort l’une que l’autre, pousse des deux pieds, et sent ton doigt partout.',
+    },
+    constats: { sc_exam: Constat.debout, sc_adams: Constat.gibbosite, sc_neuro: Constat.neuroPeauNormal },
   },
 };

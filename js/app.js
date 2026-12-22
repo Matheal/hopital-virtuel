@@ -370,7 +370,7 @@ function startStation(id, opts = {}) {
     aiReady: () => settings.ai && Cloud.enabled && Cloud.loggedIn && navigator.onLine });
   const speakerLabel = c.speaker ? c.speaker.label : shortName(c);
   const noPatient = c.stationType === 'SANS';
-  const use3d = !noPatient && settings.p3d && c.patient.age >= 15 && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
+  const use3d = !noPatient && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && ROOMS[c.id])) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
   const hasMon = !!c.vitals;
   // Chambre 3D jouable (js/room3d.js) pour les stations décrites dans js/rooms.js ; sinon affichage classique.
   const room = !opts.classic && use3d && settings.room && ROOMS[c.id] || null;
@@ -480,7 +480,7 @@ function startStation(id, opts = {}) {
           if (name === 'stetho') hint('Pose le pavillon sur la peau, glisse pour le déplacer.');
           if (name === 'tensio') hint('Touche un bras pour poser le brassard.');
         },
-        view(name) { $app.querySelector('.station').dataset.vue = name; $app.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name)); },
+        view(name) { if (name === 'dos' && room.enfant < 2 && !st.assis) { st.assis = true; hint('Son parent t’aide à l’asseoir et lui tient le buste.'); } $app.querySelector('.station').dataset.vue = name; $app.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name)); },
       } });
       if (!p3d) return startStation(id, { classic: true });
       current.p3d = p3d;
@@ -544,8 +544,10 @@ function startStation(id, opts = {}) {
       current && current.micPause && current.micPause();
       const self = m.who === 'patient' && p3d;
       Voice.speak(m.text, c.voice, { weak: st.severity() === 'critical',
-        onstart: self ? () => p3d.talk(true) : null, onend: self ? () => p3d.talk(false) : null });
+        onstart: self ? () => p3d.talk(true) : p3d && p3d.parent ? () => p3d.parent(true) : null, onend: self ? () => p3d.talk(false) : p3d && p3d.parent ? () => p3d.parent(false) : null });
       if (self) p3d.talkFor(Math.min(15000, 900 + m.text.length * 70) * 1.6); // filet si la synthèse ne signale pas sa fin
+    } else if (m.who === 'companion' && p3d && p3d.parent) {
+      p3d.parent(Math.min(12000, 700 + m.text.length * 55));
     } else if (m.who === 'patient' && p3d) {
       p3d.talkFor(Math.min(12000, 700 + m.text.length * 55));
     }
@@ -925,7 +927,7 @@ function renderChambres() {
   const list = Object.keys(ROOMS).map(id => STATIONS.find(s => s.id === id)).filter(Boolean);
   $app.innerHTML = `<div class="debrief ecoute"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
     <h2>🎮 Chambre 3D</h2><p class="muted">Pas d’aide, pas de réponse donnée : tu examines, tu dis ce que tu trouves, et tu vois au débrief si c’était juste.</p>
-    <div class="sons">${list.map(s => `<button class="card chambre" data-id="${s.id}"><b>${esc(shortName(s))}, ${s.patient.age} ans</b><span class="muted">${esc(s.sdd[0] ? sddLabel(s.sdd[0]) : 'Examen clinique')}</span><span class="small">${LEVELS[s.level]}${progress[s.id] ? ` · meilleur score ${progress[s.id].best}/20` : ''}</span></button>`).join('')}</div></div>`;
+    <div class="sons">${list.map(s => `<button class="card chambre" data-id="${s.id}"><b>${esc(shortName(s))}, ${esc(s.patient.ageLabel || s.patient.age + ' ans')}</b><span class="muted">${esc(s.sdd[0] ? sddLabel(s.sdd[0]) : 'Examen clinique')}</span><span class="small">${LEVELS[s.level]}${progress[s.id] ? ` · meilleur score ${progress[s.id].best}/20` : ''}</span></button>`).join('')}</div></div>`;
   document.getElementById('home').onclick = () => renderHome();
   $app.querySelectorAll('.chambre').forEach(b => b.onclick = () => renderBrief(b.dataset.id));
   window.scrollTo(0, 0);
@@ -936,7 +938,7 @@ function openSettings() {
     <div class="setting"><span>Thème<small>Clair, sombre, ou comme ton appareil.</small></span>
       <span class="seg" role="group" aria-label="Thème">${['auto', 'light', 'dark'].map(t => `<button data-theme-set="${t}" class="${theme === t ? 'on' : ''}">${{ auto: 'Auto', light: 'Clair', dark: 'Sombre' }[t]}</button>`).join('')}</span></div>
     ${row('p3d', 'Patient en 3D', 'Visage réaliste animé (désactive-le si ton appareil rame).')}
-    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations 🎮 (tous les examens cliniques d’adultes).')}
+    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations 🎮 (tous les examens cliniques, adultes et enfants).')}
     ${row('sfx', 'Sons de la chambre', 'Auscultation, bips du scope, matériel. Un casque aide beaucoup.')}
     ${row('tts', 'Voix du patient', 'Le patient répond à voix haute (synthèse vocale de l’appareil).')}
     ${row('autoSend', 'Envoi automatique après dictée', 'Ta phrase dictée est envoyée dès que tu as fini de parler.')}
