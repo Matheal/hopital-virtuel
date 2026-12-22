@@ -303,7 +303,7 @@ class Station {
     const n = NLP.normalize(text);
     if (/\?\s*$/.test(text) || /^(est ce|avez|as tu|etes|vous avez (deja|eu)|pouvez|sentez|y a t il)\b/.test(n) || /\b(je (re)?cherche|a la recherche|rechercher|eliminer|je vais)\b/.test(n)) return false;
     // « je teste la raideur de nuque » annonce un geste ; « je palpe et je trouve une raideur » conclut
-    if (/^(maintenant |ensuite |puis |alors )?(je|j) (teste|verifie|examine|evalue|regarde|palpe|calcule|fais|mesure|percute|ausculte|prends|explore|controle|apprecie|inspecte|realise|observe si|demande)\b/.test(n) && !/\b(entends|trouve|retrouve|constate|note|vois|sens|percois|il a|elle a|il y a|qui est|qui sont|est|sont|positi\w*|negati\w*|normale?s?|normaux|pas de|sans)\b/.test(n.replace(/\bs (il|elle) (y )?(a|est)\b/g, ''))) return false;
+    if (/^(maintenant |ensuite |puis |alors )?(je|j) (teste|verifie|examine|evalue|regarde|palpe|calcule|fais|mesure|percute|ausculte|prends|explore|controle|apprecie|inspecte|realise|observe si|compare|demande)\b/.test(n) && !/\b(entends|trouve|retrouve|constate|note|vois|sens|percois|il a|elle a|il y a|qui est|qui sont|est|sont|positi\w*|negati\w*|normale?s?|normaux|pas de|sans|\d+)\b/.test(n.replace(/\bs (il|elle) (y )?(a|est)\b/g, ''))) return false;
     let found = false;
     for (const [id, k] of Object.entries(this.strict.constats || {})) {
       const seul = k.juge(n);
@@ -346,7 +346,7 @@ class Station {
     }
     if (this.strict && id === 'ex_pouls') {
       this.onGate && this.onGate(id);
-      return [{ who: 'narrator', text: '💪 À toi : brassard ou main, sur le patient.' }];
+      return [{ who: 'narrator', text: this.strict.poulsBas ? '✋ À toi : touche l’endroit où tu veux prendre le pouls, des deux côtés, ou écris lequel (« je palpe le pouls… »).' : '💪 À toi : brassard ou main, sur le patient.' }];
     }
     const fx = (this.c.fx || {})[id] || {};
     if (it.clarify && !fx.say) return [{ who: it.who || 'nurse', text: it.def }];

@@ -81,7 +81,7 @@ I('ex_inspection', 'exam', 'Inspection / aspect général', 'inspect;regarde pat
 I('ex_auscult', 'exam', 'Auscultation', 'ausculte|ausculter|auscultation;stethoscope', '', { alias: ['ex_ac', 'ex_ap'] });
 I('ex_ac', 'exam', 'Auscultation cardiaque', 'auscult coeur|cardiaque;ecoute coeur;bruits coeur;souffle cardiaque', 'Bruits du cœur réguliers, pas de souffle.');
 I('ex_ap', 'exam', 'Auscultation pulmonaire', 'auscult poumon|poumons|pulmonaire|respiratoire;ecoute poumon|poumons;murmure;crepitant;sibilant;percussion thorax|thoracique', 'Murmure vésiculaire symétrique, pas de bruit surajouté.');
-I('ex_abdo', 'exam', 'Examen de l\'abdomen', 'palpe|palper|palpation ventre|abdomen|abdo;examine|examiner|examen ventre|abdomen|abdo|abdominal;defense;contracture;mcburney;murphy;blumberg;psoas', 'Abdomen souple, dépressible, indolore.');
+I('ex_abdo', 'exam', 'Examen de l\'abdomen', 'percute|percuter|percussion ventre|abdomen|abdo;palpe|palper|palpation ventre|abdomen|abdo;examine|examiner|examen ventre|abdomen|abdo|abdominal;defense;contracture;mcburney;murphy;blumberg;psoas', 'Abdomen souple, dépressible, indolore.');
 I('ex_lombaires', 'exam', 'Fosses lombaires', 'fosse|fosses lombaire|lombaires;giordano;ebranlement;percussion lombaire;lombes', 'Pas de douleur à l\'ébranlement des fosses lombaires.');
 I('ex_mollets', 'exam', 'Membres inférieurs (TVP, œdèmes)', 'mollet|mollets;homans;phlebite;tvp$;omi$;godet;membres inferieurs;examine jambes', 'Mollets souples et indolores, pas d\'œdème.');
 I('ex_pouls', 'exam', 'Pouls périphériques / TA aux deux bras', 'pouls periph|femoraux|femoral|radial|radiaux|pedieux;palpe pouls;deux bras;bilaterale tension;tension deux bras', 'Pouls périphériques perçus et symétriques.');

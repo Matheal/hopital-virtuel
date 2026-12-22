@@ -360,7 +360,7 @@ function renderBrief(id) {
 
 // ───────────────────────── Station ─────────────────────────
 const TOOLS = [['main', '✋', 'Main'], ['stetho', '🩺', 'Stétho'], ['tensio', '💪', 'Tension'], ['lampe', '🔦', 'Lampe'], ['marteau', '🔨', 'Réflexes'], ['oeil', '👁️', 'Regarder']];
-const ROOM_VIEWS = [['ensemble', 'Chambre'], ['visage', 'Visage'], ['thorax', 'Thorax'], ['dos', 'Dos'], ['bras', 'Bras'], ['jambes', 'Jambes']];
+const ROOM_VIEWS = [['ensemble', 'Chambre'], ['visage', 'Visage'], ['thorax', 'Thorax'], ['dos', 'Dos'], ['ventre', 'Ventre'], ['bras', 'Bras'], ['jambes', 'Jambes']];
 
 function startStation(id, opts = {}) {
   const c = byId(id), s = SVC[c.service];
@@ -455,9 +455,10 @@ function startStation(id, opts = {}) {
     const both = (set, k) => { set.add(k); if (set.size === 2) st.mark('ex_pouls'); };
     // Pouls « sous les doigts » : une pastille et un choc sourd dont la force dépend du bras
     let pulseT = 0; const $pulse = document.getElementById('stage-pulse');
-    const feel = k => {
-      const f = ((room.pouls || {})[k]) ?? 1; $pulse.hidden = false; $pulse.querySelector('span').textContent = 'Radial ' + side(k);
-      $pulse.style.setProperty('--f', 0.15 + f * 0.85); $pulse.style.setProperty('--rr', (60 / Math.max(30, st.v.fc)) + 's');
+    const SITES = { femoral: 'Fémoral', poplite: 'Poplité', pedieux: 'Pédieux' };
+    const feel = (k, site) => {
+      const f = (((site ? room.poulsBas[site] : room.pouls) || {})[k]) ?? 1; $pulse.hidden = false; $pulse.querySelector('span').textContent = (site ? SITES[site] : 'Radial') + ' ' + side(k);
+      $pulse.style.setProperty('--f', f ? 0.15 + f * 0.85 : 0); $pulse.style.setProperty('--rr', (60 / Math.max(30, st.v.fc)) + 's');
       Sfx.pulse(f, 5); clearTimeout(pulseT); pulseT = setTimeout(() => { $pulse.hidden = true; }, 5000);
     };
     const $mute = document.getElementById('stage-mute');
@@ -472,8 +473,8 @@ function startStation(id, opts = {}) {
         spot(gid, key) { st.spot(gid, key); if (guided()) { Sfx.good(); spots(); } },
         listen(back) { st.listen(back ? 'ex_ap' : 'ex_ac'); }, mute,
         probe: p => Sfx.probe(p), breath: (ph, dt, still, deep) => { Sfx.set({ deep }); if (still) Sfx.hush(); else Sfx.breathe(ph, dt); }, touch: () => Sfx.click(), cuff: sec => { Sfx.cuff(sec); hint('Le brassard se gonfle…'); },
-        tension(k) { if (st.over) return; const [a, b] = (room.pa || {})[k] || [Math.round(st.v.pas), Math.round(st.v.pad)]; did(`Tension au bras ${side(k)}`); st.say(`💪 PA au bras ${side(k)} : ${a}/${b} mmHg.`); both(arms.pa, k); },
-        pulse(k) { if (st.over || paused) return; if (lastAct.id === 'pouls' + k && Date.now() - lastAct.t < 5000) return feel(k); lastAct = { id: 'pouls' + k, t: Date.now() }; Sfx.click(); did(`Pouls radial ${side(k)}`); feel(k); both(arms.pouls, k); },
+        tension(k) { if (st.over) return; const [a, b] = (room.pa || {})[k] || [Math.round(st.v.pas), Math.round(st.v.pad)]; did(`Tension au bras ${side(k)}`); st.say(`💪 PA au bras ${side(k)} : ${a}/${b} mmHg.`); if (!room.poulsBas) both(arms.pa, k); },
+        pulse(k, site) { if (st.over || paused) return; const key = 'pouls' + (site || '') + k; if (lastAct.id === key && Date.now() - lastAct.t < 5000) return feel(k, site); lastAct = { id: key, t: Date.now() }; Sfx.click(); did(`Pouls ${(site ? SITES[site] : 'Radial').toLowerCase()} ${side(k)}`); feel(k, site); if (site) both(arms[site] = arms[site] || new Set(), k); else if (!room.poulsBas) both(arms.pouls, k); },
         tool(name) {
           $app.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === name));
           if (name === 'stetho') hint('Pose le pavillon sur la peau, glisse pour le déplacer.');
@@ -484,13 +485,18 @@ function startStation(id, opts = {}) {
       if (!p3d) return startStation(id, { classic: true });
       current.p3d = p3d;
       st.gates = ROOM_GATES; st.strict = room; st.guided = guided();
-      st.onGate = gid => { if (gid === 'ex_pouls') { p3d.setTool('tensio'); p3d.setView('ensemble'); return; } p3d.setTool('stetho'); p3d.setView(gid === 'ex_ap' ? 'dos' : 'thorax'); };
+      st.onGate = gid => { if (gid === 'ex_pouls' && room.poulsBas) { p3d.setTool('main'); p3d.setView('jambes'); return; } if (gid === 'ex_pouls') { p3d.setTool('tensio'); p3d.setView('ensemble'); return; } p3d.setTool('stetho'); p3d.setView(gid === 'ex_ap' ? 'dos' : 'thorax'); };
       st.onExam = gid => setTimeout(() => current && current.station === st && p3d.geste(gid), 500);
       current.breath = text => {
         const n = NLP.normalize(text);
         if (/\b(bloqu\w*|reten\w*|arret\w*|coup\w*) .*(respir\w*|souffle|air)\b|\bne respirez plus\b|\ben apnee\b/.test(n)) { p3d.holdBreath(10); st.say('(' + IL + ' bloque sa respiration une dizaine de secondes.)'); return true; }
         if (/\b(respirez|inspirez|respire) .*(fort|fond|profond\w*|ample\w*|bouche|grand\w*)\b|\bgrande inspiration\b/.test(n)) { p3d.deepBreath(25); st.say('(' + IL + ' respire amplement, la bouche ouverte.)'); return true; }
-        if (/\bpercut\w*/.test(n) && !/\b(lombaire|fosse|abdom\w*|ventre|reflexe)/.test(n)) { st.say('✋ ' + (room.percussion || 'Tu percutes le thorax de haut en bas : le son est le même des deux côtés.')); return true; }
+        // « je palpe les pouls pédieux » : la pastille montre le côté droit, puis le gauche
+        if (room.poulsBas && /^(maintenant |ensuite |puis |alors )?(je|j) (palpe|cherche|recherche|prends|verifie|examine|controle)\b.*\bpouls\b/.test(n) && !/\b(aboli\w*|absents?|presents?|percus?|faibles?|diminue\w*|sens|trouve)\b/.test(n)) {
+          const list = [['femoral', /femora/], ['poplite', /poplit/], ['pedieux', /pedieu/]].filter(([, re]) => re.test(n)).flatMap(([s]) => (/\bdroite?s?\b/.test(n) ? ['D'] : /\bgauches?\b/.test(n) ? ['G'] : ['D', 'G']).map(k => [s, k]));
+          if (list.length) { p3d.setTool('main'); p3d.setView('jambes'); st.say('✋ Regarde la pastille : elle bat comme le pouls sous tes doigts.'); list.forEach(([s, k], i) => setTimeout(() => { if (!current || current.station !== st || st.over) return; feel(k, s); }, i * 3500)); list.forEach(([s, k]) => both(arms[s] = arms[s] || new Set(), k)); return true; }
+        }
+        if (/\bpercut\w*/.test(n) && !/\b(lombaire|fosse|abdom\w*|ventre|reflexe|globe|hypogastr\w*|pubis|vessie)/.test(n)) { st.say('✋ ' + (room.percussion || 'Tu percutes le thorax de haut en bas : le son est le même des deux côtés.')); return true; }
         return false;
       };
       current.syncHelp = () => { st.guided = guided(); p3d.showHints(guided()); spots(); };
@@ -930,7 +936,7 @@ function openSettings() {
     <div class="setting"><span>Thème<small>Clair, sombre, ou comme ton appareil.</small></span>
       <span class="seg" role="group" aria-label="Thème">${['auto', 'light', 'dark'].map(t => `<button data-theme-set="${t}" class="${theme === t ? 'on' : ''}">${{ auto: 'Auto', light: 'Clair', dark: 'Sombre' }[t]}</button>`).join('')}</span></div>
     ${row('p3d', 'Patient en 3D', 'Visage réaliste animé (désactive-le si ton appareil rame).')}
-    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations 🎮 (cœur, poumons et neuro pour l’instant).')}
+    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations 🎮 (tous les examens cliniques d’adultes).')}
     ${row('sfx', 'Sons de la chambre', 'Auscultation, bips du scope, matériel. Un casque aide beaucoup.')}
     ${row('tts', 'Voix du patient', 'Le patient répond à voix haute (synthèse vocale de l’appareil).')}
     ${row('autoSend', 'Envoi automatique après dictée', 'Ta phrase dictée est envoyée dès que tu as fini de parler.')}

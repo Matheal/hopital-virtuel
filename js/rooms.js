@@ -14,6 +14,7 @@ const ROOM_GATES = {
 const ROOM_GESTES = [
   [/\b(niveau sensitif|asterixis|flapping|barre|mingazzini|babinski|signes? de (localisation|focalisation))\b/, 'ex_neuro'],
   [/\b(tympans?|otoscop\w*)\b/, 'ex_otoscopie'], [/\b(tonus anal|sphincter anal)\b/, 'ex_tr'],
+  [/\b(globe|masse battante|ascite|defense)\b/, 'ex_abdo'], [/\b(melena|fecalome|prostate)\b/, 'ex_tr'], [/\b(angiomes?|circulation collaterale|hepatopathie|hepatomegalie|ictere)\b/, 'ex_foie'], [/\b(epanchement (articulaire|du genou)|choc rotulien)\b/, 'ex_membre'],
   [/\b(signes? de (lutte|gravite)|tirage|marbrures?|cyanose)\b/, 'ex_inspection'], [/\b(plaie|porte d entree)\b/, 'ex_plaie'],
 ];
 
@@ -92,12 +93,12 @@ const Constat = (() => {
   const NEURO = 'neuro\\w*|deficits?|deficitaire|moteurs?|motricite|force|sensibilite|sensitifs?|reflexes?|barre|paralys\\w*|hemipleg\\w*|hemipares\\w*|parapares\\w*|pares\\w*|localisation|focalisation|focal\\w*|cerebelleux|nystagmus spontane|oculomot\\w*';
   const DEFICIT = 'deficits?|deficitaire|paralys\\w*|hemipleg\\w*|hemipares\\w*|parapares\\w*|parapleg\\w*|paresie|localisation|focalisation|babinski|(syndrome )?cerebelleux|nystagmus|aphasi\\w*|asymetri\\w*|diminue\\w*|aboli\\w*';
   // Tableau à plusieurs signes : il en faut au moins deux
-  const plusieurs = ({ nom, attendu, sujet, signes, incomplet }) => ({
+  const plusieurs = ({ nom, attendu, sujet, signes, incomplet, min = 2 }) => ({
     nom, attendu,
     juge(n) {
       const [r, nie] = sansNies(n, signes.filter(x => !x.includes('.*')).join('|') + '|deficits?( moteurs?| sensitifs?)?|signes? de (gravite|lutte)');
       const k = signes.filter(x => a(x, r)).length;
-      return k > 1 ? vrai : k ? demi(incomplet) : a(sujet, n) && (nie || a(NORMAL, n)) ? faux('Il y avait des signes. ' + incomplet) : null;
+      return k >= min ? vrai : k ? demi(incomplet) : a(sujet, n) && (nie || a(NORMAL, n)) ? faux('Il y avait des signes. ' + incomplet) : null;
     },
   });
   const glasgow = (score, attendu, detail, mots) => ({
@@ -124,7 +125,7 @@ const Constat = (() => {
     turgescence: signe(turgescence),
     turgescenceParadoxal: signe({ ...turgescence, nom: 'Jugulaires et pouls paradoxal', attendu: 'Turgescence jugulaire et pouls paradoxal.', sujet: JUG + '|paradoxal', mots: turgescence.mots + '|paradoxal', plus: [['paradoxal|(baisse|chute|diminu\\w*) .*inspiration', 'Il manquait le pouls paradoxal : la systolique chutait de 15 mmHg à l’inspiration.'], [turgescence.mots, 'Il manquait la turgescence jugulaire.']] }),
     oedemes: signe({ nom: 'Mollets et chevilles', attendu: 'Œdèmes mous des deux chevilles, prenant le godet.', sujet: 'oedemes?|omi|godet|mollets?|chevilles?', mots: 'oedemes?|omi|godet|oedematie\\w*', plus: [[DEUX + '|omi|godet', 'Il fallait préciser : aux deux chevilles, prenant le godet.']], contre: [['phlebite|thrombose', 'Les deux jambes étaient gonflées de la même façon, sans douleur : ce sont des œdèmes.']] }),
-    marbrures: signe({ nom: 'Inspection', attendu: 'Marbrures des genoux, extrémités froides, sueurs : signes d’hypoperfusion.', sujet: INSPECTION + '|extremites|hypoperfusion', mots: 'marbr\\w*|hypoperfusion', partiel: [['froides?|sueurs?|polypn\\w*|cyanos\\w*|pale\\w*', 'C’est vrai, mais il fallait surtout voir les marbrures des genoux.']] }),
+    marbrures: signe({ nom: 'Inspection', attendu: 'Marbrures des genoux, extrémités froides, sueurs : signes d’hypoperfusion.', sujet: INSPECTION + '|extremites|hypoperfusion|pale\\w*', mots: 'marbr\\w*|hypoperfusion', partiel: [['froides?|sueurs?|polypn\\w*|cyanos\\w*|pale\\w*', 'C’est vrai, mais il fallait surtout voir les marbrures des genoux.']] }),
     detressePno: signe({ nom: 'Inspection', attendu: 'Trachée déviée vers la gauche, hémithorax droit distendu et immobile, détresse respiratoire.', sujet: INSPECTION + '|hemithorax', mots: 'trachee|deviation|(hemi)?thorax (droit )?(est )?(distendu|immobile|bombe|gonfle|fixe)|distension|asymetri\\w* thora\\w*|thorax asymetrique|(ne )?se souleve (pas|moins)', contre: [['(trachee|deviation|deviee?) .*droite', 'La trachée est repoussée du côté opposé : vers la gauche.']], partiel: [['detresse|cyanos\\w*|sueurs?|tirage|polypn\\w*|lutte', 'C’est vrai, mais il fallait aussi voir la trachée déviée ou l’hémithorax droit distendu.']] }),
     graviteAsthme: {
       nom: 'Inspection', attendu: 'Signes de gravité : parle par mots, tirage, sueurs, agitation, penchée en avant.',
@@ -141,6 +142,38 @@ const Constat = (() => {
     defenseGauche: signe({ nom: 'Abdomen', attendu: 'Défense de l’hypochondre gauche, ecchymose du flanc gauche.', sujet: 'abdom\\w*|ventre|hypoch\\w*|flanc|defense|contracture', mots: 'defense|contracture', plus: [['gauche', 'Il fallait préciser où : hypochondre gauche.']], contre: [['droite?', 'La défense était à gauche.']], partiel: [['doul\\w*|sensible|ecchymose|hematome|bleu', 'C’est vrai, mais il fallait dire que le muscle se contracte sous la main : une défense de l’hypochondre gauche.']] }),
     bassinDouloureux: signe({ nom: 'Bassin et membres', attendu: 'Douleur à la compression du bassin, sans instabilité franche.', exige: true, sujet: 'bassin|pelvi\\w*|pelvien\\w*', mots: 'doul\\w*|sensible|algique', autres: 'instab\\w*', partiel: [['stable', 'Stable, oui, mais la compression était douloureuse.']] }),
     intubation: signe({ nom: 'Critères d’intubation difficile', attendu: 'Mallampati III et cou large : intubation peut-être difficile.', sujet: 'mallampati|intub\\w*|bouche|cou\\b', mots: 'mallampati( (a|de|classe|stade|est|score))* (3|iii|trois)|intubation( (peut etre|potentiellement|probablement|possiblement|previsible|presumee|risque))* difficile|risque d (intubation|ventilation)', contre: [['mallampati( (a|de|classe|stade|est|score))* (1|2|4|i|ii|iv)\\b', 'Palais mou et base de la luette visibles seulement : Mallampati III.']], partiel: [['cou (large|epais|court)|tour de cou', 'Bien vu pour le cou, mais il manquait le Mallampati (III).']] }),
+    // ── Ventre, jambes, peau, genou ──
+    globe: signe({ nom: 'Abdomen', attendu: 'Globe vésical : masse hypogastrique tendue, mate, douloureuse.', sujet: 'globe|vesical\\w*|vessie|hypogastr\\w*|abdom\\w*|ventre|masse|retention|matite', mots: 'globe|vessie( est)? (pleine|distendue|palpable|tendue)|retention( aigue)?( d)? urines?', partiel: [['masse|matite|mate?\\b|voussure|tumefaction|doul\\w*', 'Bien vu, mais il fallait le nommer : un globe vésical.']] }),
+    masseBattante: signe({ nom: 'Abdomen', attendu: 'Masse battante et expansive autour de l’ombilic.', sujet: 'abdom\\w*|ventre|masse|anevrisme|aaa\\b|battante|pulsatile|expansive', mots: 'battante|pulsatile|expansive|masse( \\w+){0,4} (bat|pulse)\\b|anevrisme|aaa\\b', contre: [['(pas|sans|aucune|absence)( de)? masse', 'Il y avait une masse autour de l’ombilic, qui bat sous la main.']], partiel: [['masse|ballonn\\w*|doul\\w*|sensible', 'C’est vrai, mais il fallait dire que la masse bat sous la main.']] }),
+    pasHepatopathie: rien({ nom: 'Signes d’hépatopathie', attendu: 'Pas de signe d’hépatopathie chronique (ni angiome stellaire, ni circulation collatérale, ni ictère).', sujet: 'hepatopath\\w*|foie|hepat\\w*|cirrhose|angiomes?|circulation collaterale|ictere|ascite|hypertension portale|htp\\b', anomalies: 'hepatopathie( chronique)?|cirrhose|angiomes?( stellaires?)?|circulation( veineuse)? collaterale|ictere|ascite|hepatomegalie|insuffisance hepato\\w*|hypertension portale|htp\\b|erythrose( palmaire)?' }),
+    paleurSueurs: signe({ nom: 'Inspection', attendu: 'Pâleur et sueurs.', sujet: INSPECTION + '|pale\\w*|conjonctiv\\w*', mots: 'pale\\w*|sueurs?|transpir\\w*|decolor\\w*' }),
+    melena: signe({ nom: 'Toucher rectal', attendu: 'Méléna au doigtier.', sujet: 'melena|selles?|doigtier|toucher rectal|tr\\b|sang|rectorragies?', mots: 'melena|(selles?|sang|doigtier)( est| sont)? (noire?s?|digere|poisseu\\w*)', contre: [['rectorragies?|sang rouge', 'Le sang était noir, donc digéré : un méléna.']], partiel: [['sang|positif', 'Bien vu, mais il fallait nommer : un méléna.']] }),
+    prostate: signe({ nom: 'Toucher rectal', attendu: 'Prostate augmentée de volume, souple, régulière, indolore. Fécalome.', sujet: 'prostat\\w*|hbp|toucher rectal|tr\\b|adenome|fecalome', mots: 'hypertrophi\\w*|prostate( \\w+){0,3} (augmentee?|grosse|volumineuse|elargie)|(grosse|volumineuse) prostate|hbp|adenome|augment\\w*( de| du)? volume', autres: 'nodules?|pierreuse|prostatite|suspecte|irreguliere', partiel: [['fecalome|souple|lisse|indolore|reguliere', 'C’est vrai, mais il fallait surtout dire que la prostate est augmentée de volume.']] }),
+    fecalome: signe({ nom: 'Toucher rectal', attendu: 'Fécalome.', sujet: 'fecalome|toucher rectal|tr\\b|selles|rectum|ampoule rectale', mots: 'fecalome|impaction|bouchon( de)? selles|selles (dures|impactees)', partiel: [['selles|plein\\w*', 'Bien vu, mais il fallait le nommer : un fécalome.']] }),
+    poulsAbolisDroite: signe({ nom: 'Pouls des jambes', attendu: 'Pouls poplité et pédieux droits abolis, fémoral présent. Pouls gauches présents.', exige: true, sujet: 'pouls|poplit\\w*|pedieux|femora\\w*', mots: 'aboli\\w*|absents?|absence|non percus?|pas percus?|(sens|percois|trouve)( \\w+)? (pas|aucun)|pas de pouls', contre: [['(pouls|poplites?|pedieux)( (et|pedieux|poplites?))* gauches?( (est|sont))? (aboli|absent|non|pas)|(aboli\\w*|absents?) (a |du cote )?gauche', 'Les pouls manquants étaient à droite.'], ['femora\\w*( droite?s?)?( (est|sont))? (aboli|absent)', 'Le pouls fémoral droit était présent.'], ['(tous|toutes)( \\w+){0,2} (presents?|percus?)|pouls( \\w+)? (tous )?(symetriques?)', 'Il en manquait à droite : poplité et pédieux.'], ['bilatera\\w*|deux cotes', 'Seul le côté droit était touché.']], plus: [['droite?', 'Il fallait préciser le côté : à droite.'], ['poplit\\w*', 'Il fallait dire où ça s’arrête : dès le poplité.']] }),
+    ips: {
+      nom: 'Index de pression systolique', attendu: 'IPS = pression à la cheville ÷ pression au bras : 0,62 à droite (artériopathie si < 0,9), 0,95 à gauche.',
+      juge(n) {
+        if (!a('ips\\b|index|indice|0 \\d', n)) return null;
+        if (/\b0 (5[7-9]|6[0-7]?)( \w+){0,2} gauche/.test(n) || /gauche( \w+){0,2} 0 (5[7-9]|6[0-7]?)\b/.test(n) && !/droite?/.test(n)) return faux('0,62 était le côté droit.');
+        const v = [...n.matchAll(/\b0 (\d\d?)\b/g)].map(m => +m[1].padEnd(2, '0'));
+        if (v.some(x => x >= 57 && x <= 67)) return vrai;
+        if (v.length) return v.every(x => x >= 90) ? demi('C’est juste à gauche, mais il manquait le côté malade : 0,62 à droite.') : faux('À droite : 94 ÷ 152 = 0,62. À gauche : 144 ÷ 152 = 0,95.');
+        return a('abaisse\\w*|diminu\\w*|bas\\b|inferieur|pathologique|arteriopathie|aomi', n) ? demi('Il fallait le chiffrer : 94 ÷ 152 = 0,62 à droite.') : a(NORMAL, n) && !/gauche/.test(n) ? faux('À droite : 94 ÷ 152 = 0,62.') : null;
+      },
+    },
+    piedFroid: signe({ nom: 'Pieds', attendu: 'Pied droit un peu plus froid, sans plaie ni trouble trophique.', sujet: 'pieds?|jambes?|membres?|trophi\\w*|plaie|orteils?', mots: 'froide?s?|froideur|(moins|baisse|diminution)( \\w+){0,3} (chaude?|chaleur|temperature)|pale', autres: 'plaies?|ulceres?|necroses?|troubles? trophiques?|gangrene', contre: [['(pied|jambe) gauche( \\w+){0,3} (froid|pale)', 'Le pied froid était le droit.']], plus: [['droite?', 'Il fallait préciser le côté : à droite.']], partiel: [['(pas|sans|aucune?|ni)( de)? (plaies?|troubles?|ulcere)', 'C’est vrai, mais le pied droit était aussi plus froid.', true]] }),
+    pedieuxFaibles: signe({ nom: 'Pouls des jambes', attendu: 'Pouls pédieux faibles des deux côtés.', sujet: 'pouls|pedieux', exige: true, mots: 'faibles?|diminue\\w*|(mal|peu|difficilement) percus?|petits?|affaibli\\w*', contre: [['aboli\\w*|absents?', 'Ils étaient faibles, mais présents.']], plus: [[DEUX + '|pedieux', 'Il fallait préciser où : aux deux pieds.']] }),
+    femorauxFaibles: signe({ nom: 'Pouls', attendu: 'Pouls fémoraux faibles mais présents.', sujet: 'pouls|femora\\w*', exige: true, mots: 'faibles?|diminue\\w*|filants?|(mal|peu|difficilement) percus?|petits?|affaibli\\w*', contre: [['aboli\\w*|absents?', 'Ils étaient faibles, mais présents des deux côtés.'], ['asymetri\\w*', 'Ils étaient pareils des deux côtés.']], partiel: [['presents?|percus?|symetriques?', 'Présents, oui, mais faibles.']] }),
+    testiculesNormaux: rien({ nom: 'Examen des testicules', attendu: 'Testicules de taille normale, pas de gynécomastie.', sujet: 'testicul\\w*|gynecomastie|bourses?|organes genitaux', anomalies: 'gynecomastie|atrophi\\w*|hypotrophi\\w*|masses?|nodules?|petits?|asymetri\\w*' }),
+    abcde: plusieurs({ nom: 'Lésion du dos (ABCDE)', attendu: 'Asymétrie, bords irréguliers, plusieurs couleurs, 9 mm, évolutive ; voile bleu-gris au dermoscope.', min: 3, sujet: 'lesion|grain|naevus|abcde', signes: ['asymetri\\w*', '(bords?|contours?)( \\w+){0,2} (irreguli|mal|decoupe|flou|dentele)\\w*', 'couleurs?|polychrom\\w*|heterogene|bicolore|noire?', '\\d+ ?mm|diametre|plus de 6|taille', 'evoluti\\w*|evolue|change\\w*|modifi\\w*|recente?', 'voile|reseau'], incomplet: 'Il fallait au moins trois critères : asymétrie, bords irréguliers, couleurs multiples, diamètre de 9 mm, évolution.' }),
+    vilainCanard: signe({ nom: 'Comparaison aux autres naevus', attendu: 'Lésion différente de tous les autres grains de beauté : « vilain petit canard ».', sujet: 'canard|naevus|grains?|autres|ressembl\\w*', mots: 'vilain( petit)? canard|differente?s?|ressembl\\w*|unique|detonne|se distingue|tranche' }),
+    pasAutreLesion: rien({ nom: 'Reste de la peau', attendu: 'Pas d’autre lésion suspecte.', sujet: 'autres? lesions?|autres? (naevus|grains? de beaute) (suspecte?s?|atypiques?)|teguments?|reste (de|du)|ailleurs', anomalies: 'autres? (lesions?|naevus|grains? de beaute)( (suspecte?s?|atypiques?))*|(deuxieme|seconde) lesion', ok: 'rien' }),
+    pasAdenopathie: rien({ nom: 'Aires ganglionnaires', attendu: 'Pas d’adénopathie axillaire ni inguinale.', sujet: 'ganglion\\w*|adenopath\\w*|adp\\b', anomalies: 'ganglions?\\b( palpables?)?|adenopath\\w*|adp\\b', ok: 'libres?' }),
+    epanchement: signe({ nom: 'Genou', attendu: 'Épanchement modéré du genou droit (choc rotulien), sans déformation.', sujet: 'genou|epanchement|rotul\\w*', mots: 'epanchement|choc rotulien|gonfle\\w*|hydarthrose|hemarthrose|tumefi\\w*|oedeme', autres: 'deformation|deforme', contre: [['(epanchement|genou|gonfle\\w*|choc rotulien)( \\w+){0,2} gauche', 'Le genou gonflé était le droit.']] }),
+    lachman: signe({ nom: 'Lachman et tiroir', attendu: 'Lachman positif à droite, arrêt mou. Tiroir antérieur positif.', sujet: 'lachman|tiroir|lca\\b|croise|ressaut|laxite anterieure|arret (mou|dur)', mots: '(lachman|tiroir)( \\w+){0,4} (positif|mou|asymetrique)|positif|arret mou|laxite anterieure|rupture( \\w+){0,3} (lca|croise)|ressaut', contre: [['(positif|mou|lachman|rupture|laxite)( (a|du|genou|cote|anterieure|lca))* gauche', 'Le genou lâche était le droit.'], ['negati\\w*\\b(?!( \\w+){0,2} gauche)|arret dur\\b(?!( \\w+){0,2} gauche)', 'À droite, le tibia partait loin, sans arrêt net : Lachman positif.'], ['(tiroir|croise) posterieur|lcp\\b', 'Le tibia partait vers l’avant : c’est le croisé antérieur.']] }),
+    interligneInterne: signe({ nom: 'Laxités latérales et ménisques', attendu: 'Pas de laxité latérale. Douleur de l’interligne interne.', sujet: 'laxites?( laterales?)(?! anterieure)|interligne|menis\\w*|varus|valgus|baillement|laxites?(?! anterieure)', exige: true, mots: 'doul\\w*|(lesion|atteinte|signe|souffrance)s?( \\w+){0,2} menis\\w*|sensible', autres: '(laxites?(?! anterieure)|baillement)( (laterales?|en|varus|valgus|ou|et|ni|interne|externe))*', contre: [['(interligne|menis\\w*|doul\\w*)( (articulaire|du|menisque))* (externe|lateral)', 'La douleur était du côté interne.']], plus: [['intern\\w*|medial\\w*', 'Il fallait préciser : interligne interne.']], partiel: [['(pas|sans|aucune|ni)( de)? (laxite|baillement)|stable', 'Pas de laxité, c’est vrai, mais l’interligne interne était douloureux.', true]] }),
+    escarre: signe({ nom: 'Points d’appui', attendu: 'Sacrum : rougeur qui ne s’efface pas, avec une phlyctène (escarre de stade 2). Talons : rougeur qui s’efface.', sujet: 'escarre|sacr\\w*|rougeur|erytheme|stade|phlyctene|cloque|bulle|ampoule(?! rectale)|talons?', mots: 'stade (2|ii|deux)\\b|phlyctene|cloque|bulle|ampoule(?! rectale)', contre: [['(pas|sans|aucune?|absence)( d)? (escarre|rougeur)', 'Il y avait une rougeur du sacrum, avec une phlyctène.'], ['stade (3|4|iii|iv|trois|quatre)\\b|necro\\w*', 'La peau n’était pas creusée : une phlyctène, c’est un stade 2.']], partiel: [['escarre|rougeur|erytheme|stade (1|i|un)\\b', 'Bien vu, mais il y avait aussi une phlyctène : stade 2.']] }),
     // ── AVC : un constat par geste ──
     faceCentraleDroite: signe({ nom: 'Visage', attendu: 'Paralysie faciale centrale droite : bouche tirée vers la gauche, front conservé.', exige: true, sujet: 'facial\\w*|face\\b|visage|bouche|sourire|levres?|commissure|naso genien\\w*|pf\\b|pfc\\b', mots: 'paralys\\w*|pares\\w*|pf\\b|pfc\\b|asymetri\\w*|devi\\w*|de travers|tomb\\w*|chute|efface\\w*|attraction', contre: [['(paralysie|paresie|pf) (faciale )?(centrale |peripherique )?gauche', 'La bouche est tirée vers le côté sain, le gauche : la paralysie est à droite.'], ['peripherique', 'Le front bougeait des deux côtés : elle est centrale.']], plus: [['droite?|(vers la|a) gauche', 'Il fallait préciser le côté : à droite.'], ['central\\w*|pfc|front|sourcils?|superieur\\w*', 'Il fallait préciser : centrale, car le front bouge encore.']] }),
     hemiplegieDroite: signe({ nom: 'Motricité', attendu: 'Hémiplégie droite, qui touche plus le bras que la jambe.', sujet: 'hemipleg\\w*|hemipares\\w*|deficits? (moteurs?|sensitivo moteur|hemicorporel)|motricite|force|barre|mingazzini|bras|jambe|membres? (superieur|inferieur)s?|hemicorps', mots: 'hemipleg\\w*|hemipares\\w*|deficits? (moteurs?|sensitivo moteurs?|hemicorporel|de force)|(barre|mingazzini) (positif|asymetrique|pathologique)|(bras|membre superieur|jambe|membre inferieur)( \\w+){0,4} (tombe|chute|retombe|paralyse\\w*|plegique|faible|inerte|ne bouge)|(chute|paralysie|perte de force|faiblesse|deficit) (du|de l|de la|des)( \\w+)? (bras|membre|jambe|hemicorps)', contre: [['(hemiplegie|hemiparesie|deficit( \\w+){1,3}|bras|jambe|hemicorps|barre positif) gauche', 'Le côté faible était le droit.']], plus: [['droite?', 'Il fallait préciser le côté : à droite.']] }),
@@ -247,8 +280,10 @@ const accord = (t, sexe) => sexe !== 'F' || !t ? t : t.replace(/\bIl\b/g, 'Elle'
 // couche (à plat), collier, coma, confus (ne suit pas les consignes), somnolent 0-1, tremble 0-1, flapping, myosis, nuque (raideur 0-1),
 // paralysie (visage), barre (chute du bras), mingazzini (jambe qui tombe), regard (yeux déviés, + = sa gauche),
 // trismus, babinski (true ou un côté), reflexes, bosse, piqures, purpura.
+// masse (bosse du ventre, bat = battante), poulsBas (pouls des jambes), piedPale, genou (gonflé, Lachman), naevus, escarre, aine (bruit au pli de l'aine), oeilJambe (geste si on regarde la jambe),
 // gestes : phrases propres à la station ; marteau : geste déclenché par le marteau.
 // v : constantes de départ quand la station n'en donne pas ; palpation / percussion : ce qu'on ressent sur le thorax.
+const GLOBE = [[/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|mesure|fais|calcule|decris|compare)\b.*\b(hypogastre|pubis|vessie|bas ventre)\b/, 'ex_abdo'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|mesure|fais|calcule|decris|compare)\b.*\bprostate\b/, 'ex_tr']];
 const ROOMS = {
   'cardio-dissection~examen': {
     hair: '#6d6258', skin: '#e2a483',
@@ -516,5 +551,99 @@ const ROOMS = {
       av_nihss: 'Tu reprends la grille item par item : vigilance, questions, ordres mimés, regard, champ visuel, visage, bras, jambes, ataxie, sensibilité, langage, articulation, négligence. À toi de donner le total.',
     },
     constats: { av_langage: Constat.aphasieAvc, av_face: Constat.faceCentraleDroite, av_moteur: Constat.hemiplegieDroite, av_regard: Constat.regardGauche, av_champ: Constat.hlhDroite, av_sens: Constat.hypoesthesieDroite, av_reflexes: Constat.babinskiDroit, ex_ac: Constat.irregulier, ex_pouls: Constat.poulsIrregulier, av_nihss: Constat.nihss14 },
+  },
+  'cardio-aomi~examen': {
+    hair: '#8d8a86', skin: '#dba184', yeux: '#5b6b4a', degarni: true, jambesNues: true, piedPale: 'D', oeilJambe: 'ex_membre',
+    poulsBas: { femoral: { D: 0.85, G: 1 }, poplite: { D: 0, G: 0.9 }, pedieux: { D: 0, G: 0.85 } }, coeur: {}, poumons: { bruit: 'normal' },
+    gestes: [[/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|mesure|fais|calcule|decris|compare)\b.*\bindex de pression/, 'ex_ips'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|mesure|fais|calcule|decris|compare)\b.*\b(jambes?|pieds?|orteils)\b/, 'ex_membre']],
+    aine: { D: 'Au pli de l’aine droit : un bruit de soufflet à chaque battement.', G: 'Au pli de l’aine gauche : deux petits chocs sourds, rien entre les deux.' },
+    percu: {
+      ex_membre: 'Tu poses une main sur chaque pied : le droit est plus frais que l’autre. Tu écartes les orteils et tu regardes les talons : la peau et les ongles sont intacts.',
+      ex_ips: 'Brassard à la cheville, sonde Doppler sur le pied. Pression systolique : 152 au bras, 94 à la cheville droite, 144 à la cheville gauche. À toi de calculer.',
+      ex_mollets: 'Les deux mollets sont souples. Il n’a pas mal, là, au repos.',
+    },
+    constats: { ex_pouls: Constat.poulsAbolisDroite, ex_ips: Constat.ips, ex_membre: Constat.piedFroid, ex_ac: Constat.coeurNormal },
+  },
+  'gastro-hdh~examen': {
+    hair: '#6e675f', skin: '#dda58a', yeux: '#4a3526', barbe: true, coeur: {}, poumons: { bruit: 'normal' }, pouls: { D: 0.45, G: 0.45 },
+    percu: {
+      ex_inspection: 'Tu l’observes de la tête aux pieds, puis tu abaisses une paupière : l’intérieur est presque blanc. À toi de décrire.',
+      ex_abdo: 'Au creux de l’estomac, il dit que ça fait mal quand tu appuies, mais le muscle reste mou. Ailleurs, le ventre s’enfonce. Les flancs sonnent creux.',
+      ex_foie: 'Tu regardes ses yeux, ses paumes, son thorax et son ventre : le blanc des yeux est blanc, aucun petit vaisseau en étoile, aucune veine qui ressort. Tu ne sens pas le bord du foie sous les côtes.',
+      ex_tr: 'Tu retires ton doigt : le gant est couvert d’une matière noire comme du goudron, collante, à l’odeur très forte.',
+    },
+    constats: { ex_foie: Constat.pasHepatopathie, ex_tr: Constat.melena, ex_inspection: Constat.paleurSueurs },
+  },
+  'nephro-rau~examen': {
+    hair: '#cfcac3', skin: '#dfa88c', yeux: '#5d7f8c', degarni: true, coeur: {}, poumons: { bruit: 'normal' }, gestes: GLOBE, masse: { x: 0, y: 0.066, w: 0.056, h: 0.034, amp: 0.05 },
+    percu: {
+      ex_abdo: 'Au-dessus du pubis, quelque chose de rond et de tendu remonte presque jusqu’au nombril. Tu percutes : ça sonne plein. Tu appuies : il grimace et dit que ça lui donne envie d’uriner. Ailleurs, le ventre s’enfonce.',
+      ex_tr: 'À travers la paroi, la prostate dépasse largement ton doigt. Elle est élastique, lisse, sans bosse, et il n’a pas mal quand tu appuies. Le rectum est plein de matières compactes.',
+      ex_neuro: 'Il pousse des deux pieds avec la même force. Les réflexes répondent des deux côtés. Il sent ton doigt partout, périnée compris, et serre l’anus à la demande.',
+    },
+    constats: { ex_abdo: Constat.globe, ex_tr: Constat.prostate, ex_neuro: Constat.sansDeficit },
+  },
+  'sens-melanome~examen': {
+    hair: '#b9793f', skin: '#efc0a6', yeux: '#5f8fb0', naevus: true,
+    gestes: [[/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|mesure|fais|calcule|decris|compare)\b.*\bautres\b/, 'km_vilain'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|mesure|fais|calcule|decris|compare)\b.*\b(toute? (la|le) (peau|corps)|reste de la peau|entierement)\b/, 'km_tegument'], [/\b(je|j) (re)?(examine|regarde|inspecte|observe|analyse|palpe|percute|touche|mesure|fais|calcule|decris|compare)\b.*\b(lesion|tache|grain de beaute|naevus)\b(?!.*\bautres\b)/, 'km_abcde']],
+    coeur: {}, poumons: { bruit: 'normal' },
+    v: { fc: 72, pas: 128, pad: 78, fr: 14, spo2: 99, temp: 36.7, gcs: 15 },
+    percu: {
+      km_abcde: 'Regarde sa forme, son bord et ses couleurs. La règle indique 9 mm. Il te dit qu’elle n’était pas comme ça l’an dernier. Au dermoscope : un quadrillage brun désordonné, et une zone bleutée comme derrière un verre dépoli.',
+      km_vilain: 'Regarde les autres grains de beauté de son dos, puis reviens à celui-là.',
+      km_tegument: 'Il se met en sous-vêtements. Tu regardes tout : cuir chevelu, plis, paumes, plantes, ongles. Partout, des petits grains de beauté ronds, d’un seul brun.',
+      ex_cutane: 'Il se met en sous-vêtements. Tu regardes toute la peau. Une tache du dos attire l’œil : approche-toi.',
+      ex_ganglions: 'Tu palpes les aisselles, les aines et le cou : rien ne roule sous tes doigts.',
+    },
+    constats: { km_abcde: Constat.abcde, km_vilain: Constat.vilainCanard, km_tegument: Constat.pasAutreLesion, ex_ganglions: Constat.pasAdenopathie },
+  },
+  'loco-lca~examen': {
+    hair: '#3b2a1e', skin: '#dca184', yeux: '#5b6b4a', jambesNues: true, genou: 'D', oeilJambe: 'ex_membre', coeur: {}, poumons: { bruit: 'normal' },
+    v: { fc: 68, pas: 122, pad: 72, fr: 14, spo2: 99, temp: 36.7, gcs: 15 },
+    percu: {
+      ex_membre: 'Regarde la forme des deux genoux. À droite, tu chasses le liquide vers le bas puis tu appuies sur la rotule : elle s’enfonce, touche l’os et rebondit. À gauche, elle ne bouge pas. L’axe des jambes est droit.',
+      lc_lachman: 'Genou à peine plié, tu tires le tibia vers l’avant, à droite puis à gauche : regarde jusqu’où il part. À gauche, ça bute net. À droite, tu ne sens pas de butée franche.',
+      lc_lateral: 'Tu pousses le genou droit en dedans, puis en dehors : il ne s’ouvre pas. Tu presses le bord de l’articulation : côté intérieur, il retire sa jambe ; côté extérieur, rien.',
+    },
+    constats: { ex_membre: Constat.epanchement, lc_lachman: Constat.lachman, lc_lateral: Constat.interligneInterne },
+  },
+  'medgen-escarre~examen': {
+    sexe: 'F', coiffure: 'chignon', hair: '#e2ded8', skin: '#ebc2aa', yeux: '#6d7f8a', jambesNues: true, escarre: true, oeilJambe: 'es_peau', gestes: [[/\b(je|j) (la |le )?(re)?pese\b/, 'ex_constantes']], coeur: {}, poumons: { bruit: 'normal' },
+    v: { fc: 84, pas: 128, pad: 70, fr: 16, spo2: 96, temp: 37.2, gcs: 15 },
+    percu: {
+      es_peau: 'Regarde le bas de son dos, juste au-dessus des fesses. Tu appuies un doigt dessus et tu le retires : la couleur n’a pas changé. Au bord, une petite poche de liquide clair d’un centimètre. Aux talons, la peau est rose, et blanchit sous ton doigt.',
+      ex_tr: 'Ton doigt bute tout de suite sur une grosse boule compacte qui remplit le rectum. Un peu de liquide passe autour.',
+      ex_cutane: 'Tu regardes toute la peau. Elle est fine et sèche. Va voir de près les endroits qui appuient sur le matelas.',
+      ex_membre: 'Tu ne forces pas sur la hanche opérée : la cicatrice est propre. Regarde aussi les talons.',
+    },
+    constats: { es_peau: Constat.escarre, ex_tr: Constat.fecalome },
+  },
+  'medgen-erection~examen': {
+    hair: '#4c4038', skin: '#d99c7e', yeux: '#4a3526', corpulence: 0.75, jambesNues: true, coeur: {}, poumons: { bruit: 'normal' },
+    v: { fc: 78, pas: 156, pad: 94, fr: 14, spo2: 97, temp: 36.7, gcs: 15 },
+    poulsBas: { femoral: { D: 0.9, G: 0.9 }, poplite: { D: 0.6, G: 0.6 }, pedieux: { D: 0.22, G: 0.22 } },
+    percu: { ex_testicule: 'Derrière le rideau, avec son accord : les deux testicules ont le même volume, celui d’un adulte, fermes, sans boule. Ses seins ne sont pas gonflés.' },
+    constats: { ex_pouls: Constat.pedieuxFaibles, ex_testicule: Constat.testiculesNormaux },
+  },
+  'urg-globe~examen': {
+    hair: '#e4e1dc', skin: '#e2ad92', yeux: '#6d7f8a', degarni: true, confus: true, coeur: {}, poumons: { bruit: 'normal' }, gestes: GLOBE, masse: { x: 0, y: 0.068, w: 0.058, h: 0.036, amp: 0.05 },
+    percu: {
+      ex_abdo: 'Au-dessus du pubis, quelque chose de rond et de tendu remonte vers le nombril. Tu percutes : ça sonne plein. Dès que tu appuies, il s’agite et repousse ta main. Ailleurs, le ventre s’enfonce.',
+      ex_tr: 'À travers la paroi, la prostate dépasse largement ton doigt. Elle est élastique, lisse, sans bosse, et il ne réagit pas quand tu appuies. Le rectum est plein de matières compactes.',
+      ex_neuro: 'Il se croit chez lui, en 1987. Il serre tes deux mains aussi fort l’une que l’autre et pousse avec les deux pieds. Son visage bouge pareil des deux côtés.',
+      ex_glasgow: 'Il a les yeux ouverts. Il te répond par des phrases, mais se croit chez lui, en 1987. Il serre ta main quand tu le lui demandes.',
+    },
+    constats: { ex_abdo: Constat.globe, ex_neuro: Constat.sansDeficit, ex_tr: Constat.prostate, ex_glasgow: Constat.glasgow14 },
+  },
+  'urg-aaa~examen': {
+    hair: '#a8a39c', skin: '#d99f82', yeux: '#5d7f8c', degarni: true, corpulence: 0.35, jambesNues: true, marbrures: true, coeur: {}, poumons: { bruit: 'normal' },
+    masse: { x: 0.02, y: 0.135, w: 0.034, h: 0.036, amp: 0.016, bat: 0.018 }, pouls: { D: 0.4, G: 0.4 },
+    poulsBas: { femoral: { D: 0.3, G: 0.3 }, poplite: { D: 0.18, G: 0.18 }, pedieux: { D: 0.12, G: 0.12 } },
+    percu: {
+      ex_inspection: 'Tu l’observes de la tête aux pieds, jambes comprises. Ses mains sont froides et moites. À toi de décrire.',
+      ex_abdo: 'Le ventre est gonflé. Pose les yeux autour du nombril. Tu mets une main de chaque côté : à chaque battement du cœur, tes mains s’écartent. Il a mal quand tu appuies.',
+      ex_lombaires: 'Il montre le côté gauche du bas du dos. Quand tu tapotes, la douleur ne change pas.',
+    },
+    constats: { ex_abdo: Constat.masseBattante, ex_pouls: Constat.femorauxFaibles, ex_inspection: Constat.marbrures },
   },
 };
