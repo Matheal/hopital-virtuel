@@ -20,7 +20,8 @@ const Sfx = (() => {
   }
   function build(c) {
     ctx = c;
-    out = c.createDynamicsCompressor(); out.connect(c.destination);
+    out = c.createDynamicsCompressor(); out.threshold.value = -4; out.knee.value = 4; out.ratio.value = 12; out.release.value = 0.06; // simple garde-fou : par défaut il écrasait le souffle juste après B2
+    out.connect(c.destination);
     noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -65,12 +66,12 @@ const Sfx = (() => {
   }
   function heartBeat(t, p) {
     const rr = 60 / s.fc, sys = Math.min(0.34, rr * 0.42);
-    thump(t, 58, 0.9 * p.b1, 0.13);
-    thump(t + sys, 78, 0.8 * p.b2, 0.09);
+    thump(t, 58, 0.62 * p.b1, 0.13);
+    thump(t + sys, 78, 0.55 * p.b2, 0.09);
     const m = p.murmur, v = p.level || 0;
     if (!v) return;
-    if (m === 'diastolique') hiss(t + sys + 0.03, Math.min(rr - sys - 0.06, 0.42), 420, 1.1, [[0.05, 1.1 * v], [0.4, 0.5 * v], [1, 0]], heart, 650);       // décroissant, doux, aspiratif
-    if (m === 'systolique') hiss(t + 0.07, sys - 0.09, 260, 1.3, [[0.5, 0.9 * v], [1, 0.02]], heart, 450);                                                     // éjectionnel, en losange
+    if (m === 'diastolique') hiss(t + sys + 0.04, Math.min(rr - sys - 0.06, 0.5), 400, 0.8, [[0.08, 2.6 * v], [0.45, 1.5 * v], [1, 0]], heart, 800);       // décroissant, doux, aspiratif
+    if (m === 'systolique') hiss(t + 0.07, sys - 0.09, 260, 1.3, [[0.5, 2.4 * v], [1, 0.02]], heart, 500);                                                     // éjectionnel, en losange
   }
   function schedule() {
     if (!ctx || s.paused || !enabled) { if (ctx) nextBeat = Math.max(nextBeat, ctx.currentTime + 0.1); return; }

@@ -105,7 +105,7 @@ const Constat = (() => {
 const ROOMS = {
   'cardio-dissection~examen': {
     hair: '#6d6258', skin: '#e2a483',
-    coeur: { souffle: 'diastolique', foyers: { aortique: 1, tricuspide: 0.6, pulmonaire: 0.4, mitral: 0.15 } },
+    coeur: { souffle: 'diastolique', foyers: { aortique: 1, tricuspide: 0.4, pulmonaire: 0.3, mitral: 0.05 } },
     poumons: { bruit: 'normal' },
     pa: { D: [188, 102], G: [142, 80] },
     pouls: { D: 1, G: 0.3 },

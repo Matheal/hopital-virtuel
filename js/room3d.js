@@ -392,7 +392,7 @@ function mount(container, opts = {}) {
     held.back = back;
     // Bruits : le cœur s'entend surtout devant à gauche, les poumons partout ailleurs
     const heart = cfg.coeur || {}, dh = back ? 0.2 : Math.hypot(point.x - 0.045, point.y - 0.34), snd = {};
-    snd.heart = { gain: back ? 0.06 : clamp(1.15 - dh / 0.17, 0.05, 1), b1: clamp(1.25 - Math.hypot(point.x - 0.098, point.y - 0.285) / 0.2, 0.4, 1), b2: clamp(1.25 - Math.hypot(point.x, point.y - 0.402) / 0.2, 0.4, 1), murmur: heart.souffle, level: 0 };
+    snd.heart = { gain: back ? 0.06 : clamp(1.2 - dh / 0.26, 0.05, 1), b1: clamp(1.25 - Math.hypot(point.x - 0.098, point.y - 0.285) / 0.2, 0.4, 1), b2: clamp(1.25 - Math.hypot(point.x, point.y - 0.402) / 0.2, 0.4, 1), murmur: heart.souffle, level: 0 };
     let lv = 0, wt = 0.0001; for (const [k, f] of Object.entries(HEART)) { const w = 1 / (0.0004 + (point.x - f.x) ** 2 + (point.y - f.y) ** 2); lv += w * ((heart.foyers || {})[k] || 0); wt += w; }
     snd.heart.level = back ? 0 : lv / wt;
     const lung = cfg.poumons || {}; const lk = l && lung.champs && lung.champs[l.k];
