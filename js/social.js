@@ -299,7 +299,8 @@ function renderGroupBody(g, data, svc) {
     const rs = data.results.filter(r => r.user_id === m.user_id && keep(r.case_id));
     const pts = rs.reduce((s, r) => s + +r.best, 0);
     const last = rs.reduce((d, r) => Math.max(d, Date.parse(r.updated_at)), 0);
-    return { id: m.user_id, pseudo: name[m.user_id] || '?', n: rs.length, pts, avg: rs.length ? pts / rs.length : 0, last };
+    const e = Carriere.etat(Object.fromEntries(data.results.filter(r => r.user_id === m.user_id).map(r => [r.case_id, { best: +r.best, attempts: r.attempts }])));
+    return { grade: `${e.grade.ic} ${e.grade.nom} · niveau ${e.niveau}`, id: m.user_id, pseudo: name[m.user_id] || '?', n: rs.length, pts, avg: rs.length ? pts / rs.length : 0, last };
   }).sort((a, b) => b.pts - a.pts || b.avg - a.avg);
   const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
   const total = STATIONS.filter(c => svc === 'all' || c.service === svc).length;
@@ -311,7 +312,7 @@ function renderGroupBody(g, data, svc) {
     <div class="lb-head"><h4>🏆 Classement</h4>
       <select id="svc-filter"><option value="all">Tous les services</option>${SERVICES.map(s => `<option value="${s.id}" ${svc === s.id ? 'selected' : ''}>${s.icon} ${esc(s.name)}</option>`).join('')}</select></div>
     <table class="lb"><thead><tr><th></th><th>Pseudo</th><th>Stations</th><th>Moyenne</th><th>Points</th></tr></thead><tbody>
-      ${rows.map((r, i) => `<tr class="${r.id === me ? 'me' : ''}"><td>${medal(i)}</td><td>${esc(r.pseudo)}${r.id === me ? ' <small>(toi)</small>' : ''}${r.last ? `<small class="muted"> · actif le ${dateFr(r.last)}</small>` : ''}</td>
+      ${rows.map((r, i) => `<tr class="${r.id === me ? 'me' : ''}"><td>${medal(i)}</td><td>${esc(r.pseudo)}${r.id === me ? ' <small>(toi)</small>' : ''}${r.last ? `<small class="muted"> · actif le ${dateFr(r.last)}</small>` : ''}<small class="lb-grade">${esc(r.grade)}</small></td>
         <td>${r.n}/${total}</td><td>${r.n ? r.avg.toFixed(1).replace('.', ',') : '–'}</td><td><b>${Math.round(r.pts)}</b></td></tr>`).join('')}
     </tbody></table>
     <p class="small muted">Points = somme des meilleurs scores de chaque station. Plus tu fais de stations et mieux tu les réussis, plus tu montes.</p>

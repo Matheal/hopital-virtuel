@@ -239,7 +239,8 @@ function mount(container, opts = {}) {
   for (const y of [0.28, 0.8]) add(cart, roundBox(0.64, 0.03, 0.42, 0.012), white, [0, y, 0]);
   for (const x of [-0.29, 0.29]) for (const z of [-0.18, 0.18]) { add(cart, cyl(0.012, 0.78), metal, [x, 0.44, z]); add(cart, ball(0.028, 12), dark, [x, 0.03, z]); }
   add(cart, roundBox(0.24, 0.13, 0.18, 0.02), coral, [-0.14, 0.365, 0]); add(cart, roundBox(0.1, 0.03, 0.03, 0.008), white, [-0.14, 0.37, 0.09]); add(cart, roundBox(0.03, 0.1, 0.03, 0.008), white, [-0.14, 0.37, 0.09]);
-  add(cart, sweep([V(-0.22, 0.83, 0.06), V(-0.27, 0.83, -0.06), V(-0.16, 0.83, -0.12), V(-0.09, 0.83, -0.02), V(-0.13, 0.83, 0.09)], [0.011, 0.011, 0.011, 0.011, 0.011], 10, 36), dark, [0, 0, 0], { zone: 'tool:stetho' }); add(cart, cyl(0.026, 0.018), metal, [-0.12, 0.835, 0.11], { zone: 'tool:stetho' });
+  const stethoM = mat(opts.stetho || '#1c2c31', 0.45); // couleur gagnée dans la carrière
+  add(cart, sweep([V(-0.22, 0.83, 0.06), V(-0.27, 0.83, -0.06), V(-0.16, 0.83, -0.12), V(-0.09, 0.83, -0.02), V(-0.13, 0.83, 0.09)], [0.011, 0.011, 0.011, 0.011, 0.011], 10, 36), stethoM, [0, 0, 0], { zone: 'tool:stetho' }); add(cart, cyl(0.026, 0.018), metal, [-0.12, 0.835, 0.11], { zone: 'tool:stetho' });
   add(cart, roundBox(0.15, 0.045, 0.09, 0.02), mat('#3d6fb5', 0.85), [0.05, 0.84, -0.08], { zone: 'tool:tensio' }); add(cart, cyl(0.04, 0.02), white, [0.05, 0.873, -0.08], { zone: 'tool:tensio' });
   add(cart, cyl(0.011, 0.13), mat('#f2b441', 0.4), [0.04, 0.83, 0.08], { rot: [0, 0.5, Math.PI / 2], zone: 'tool:lampe' });
   add(cart, cyl(0.008, 0.18), metal, [0.2, 0.83, 0.04], { rot: [Math.PI / 2, 0, 0], zone: 'tool:marteau' }); add(cart, cyl(0.02, 0.07), coral, [0.2, 0.835, -0.05], { rot: [0, 0, Math.PI / 2], zone: 'tool:marteau' });
@@ -499,8 +500,8 @@ function mount(container, opts = {}) {
 
   // ───────── Stéthoscope et repères ─────────
   const probe = new THREE.Group(); probe.visible = false; trunk.add(probe);
-  add(probe, cyl(0.0185, 0.007), metal, [0, 0, 0.0045], { rot: [Math.PI / 2, 0, 0] }); add(probe, cyl(0.0135, 0.012, 0.009), metal, [0, 0, 0.013], { rot: [Math.PI / 2, 0, 0] }); add(probe, new THREE.TorusGeometry(0.0185, 0.0022, 10, 32), dark, [0, 0, 0.002]);
-  const tube = new THREE.Mesh(new THREE.BufferGeometry(), mat('#1c2c31', 0.45)); tube.castShadow = true; tube.frustumCulled = false; tube.visible = false; scene.add(tube);
+  add(probe, cyl(0.0185, 0.007), metal, [0, 0, 0.0045], { rot: [Math.PI / 2, 0, 0] }); add(probe, cyl(0.0135, 0.012, 0.009), metal, [0, 0, 0.013], { rot: [Math.PI / 2, 0, 0] }); add(probe, new THREE.TorusGeometry(0.0185, 0.0022, 10, 32), stethoM, [0, 0, 0.002]);
+  const tube = new THREE.Mesh(new THREE.BufferGeometry(), stethoM); tube.castShadow = true; tube.frustumCulled = false; tube.visible = false; scene.add(tube);
   const ringM = new THREE.MeshBasicMaterial({ color: '#2fd3b8', transparent: true, opacity: 0.9, depthTest: false }), okRing = new THREE.Mesh(new THREE.BufferGeometry(), ringM); okRing.renderOrder = 5; okRing.visible = false; trunk.add(okRing);
   const face = (o, n) => o.quaternion.setFromUnitVectors(V(0, 0, 1), n);
   const mark = (x, y, front, color, size) => {

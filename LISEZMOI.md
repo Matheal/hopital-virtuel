@@ -36,6 +36,7 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/rooms.js` | Les 48 stations jouables en chambre 3D : apparence du patient, signes visibles, ce qu'on y entend ou mesure, et comment juger les conclusions dites par l'étudiant (`Constat`) |
 | `js/auscult.js` | Calcul de chaque bruit du cœur et des poumons d'après sa définition (aucun fichier audio) |
 | `js/sounds.js` | Lecture des sons : auscultation, scope, matériel |
+| `js/carriere.js` | Carrière : XP, grades, services éclairés, badges, série de jours (tout est recalculé à partir des scores) |
 | `js/ecoute.js` | Page « Bruits d'auscultation » : écouter chaque bruit avec son tracé |
 | `js/voice.js` | Dictée vocale et voix du patient (gratuites, intégrées au navigateur) |
 | `js/app.js` | Interface : hôpital, porte de station, station, débrief |

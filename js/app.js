@@ -68,6 +68,7 @@ function renderHome(keepScroll) {
             </label>
           </div>
           <div class="hero-stats">
+            ${carriereBandeau()}
             <div class="hstat"><b>${done.length}</b><span>stations faites</span></div>
             <div class="hstat"><b>${avg}</b><span>moyenne /20</span></div>
             <div class="hstat"><b>${covered}</b><span>SDD vues /356</span></div>
@@ -105,6 +106,7 @@ function renderHome(keepScroll) {
       </details>
     </main>
   </div>`;
+  document.getElementById('btn-carriere').onclick = renderCarriere;
   document.getElementById('btn-ecoute').onclick = renderEcoute;
   if (document.getElementById('btn-room')) document.getElementById('btn-room').onclick = renderChambres;
   renderHomeMain();
@@ -468,7 +470,7 @@ function startStation(id, opts = {}) {
     const pick = name => { Sfx.click(); p3d && p3d.setTool(name); };
     whenReady('Room3D', 'room3d-ready', api => {
       if (!current || current.station !== st) return;
-      p3d = api.mount(document.getElementById('face3d'), { config: room, look: c.look || {}, on: {
+      p3d = api.mount(document.getElementById('face3d'), { config: room, stetho: Carriere.GRADES[stethoActuel()].steto[1], look: c.look || {}, on: {
         act, say: t => hint(accord(t, c.patient.sex)),
         spot(gid, key) { st.spot(gid, key); if (guided()) { Sfx.good(); spots(); } },
         listen(back) { st.listen(back ? 'ex_ap' : 'ex_ac'); }, mute,
@@ -761,17 +763,19 @@ function endStation() {
   const st = current.station;
   stopStation();
   const res = st.result();
-  const p = progress[st.c.id] || { best: 0, attempts: 0 };
+  const avant = maCarriere();
+  const p = { ...(progress[st.c.id] || { best: 0, attempts: 0 }) };
   const isBest = !p.attempts || res.score20 >= p.best;
   p.attempts++; p.best = Math.max(p.best, res.score20); p.last = res.score20; p.date = Date.now();
   progress[st.c.id] = p; store.set('progress', progress);
   if (Cloud.loggedIn) Cloud.saveResult(st.c.id, p, isBest ? resultDetail(res) : null)
     .catch(e => toast('Score gardé sur l’appareil mais pas envoyé en ligne (' + e.message + '). Il sera renvoyé à la prochaine ouverture.'));
-  setTimeout(() => renderDebrief(st.c, res), st.dead ? 1500 : 400);
+  const gains = carteGains(avant, maCarriere());
+  setTimeout(() => renderDebrief(st.c, res, gains), st.dead ? 1500 : 400);
 }
 
 // ───────────────────────── Débrief ─────────────────────────
-function renderDebrief(c, r) {
+function renderDebrief(c, r, gains = '') {
   const s = SVC[c.service];
   const pct = Math.round(r.score20 * 5);
   const color = r.score20 >= 14 ? 'var(--green)' : r.score20 >= 10 ? 'var(--amber)' : 'var(--red)';
@@ -802,6 +806,7 @@ function renderDebrief(c, r) {
       ${r.missedCrit.length ? `<div class="crit-box"><b>Éléments clés manqués :</b><ul>${r.missedCrit.map(i => `<li>${esc(i.label)}</li>`).join('')}</ul></div>` : ''}
     </div>
 
+    ${gains}
     <div class="card">
       <h3>Par compétence</h3>
       <div class="bars">${order.filter(k => r.cats[k]).map(k => {
@@ -855,6 +860,7 @@ function renderDebrief(c, r) {
   </div>`;
   document.getElementById('home').onclick = renderHome;
   document.getElementById('home2').onclick = renderHome;
+  const $vc = document.getElementById('voir-carriere'); if ($vc) $vc.onclick = renderCarriere;
   document.getElementById('retry').onclick = () => renderBrief(c.id);
   const $pt = document.getElementById('patient'); if ($pt) $pt.onclick = () => renderPatient(c.caseId || c.id);
   const $ch = document.getElementById('challenge');
@@ -956,7 +962,7 @@ function openSettings() {
   document.getElementById('m-close').onclick = () => { closeModal(); renderHome(); };
   document.getElementById('reset').onclick = () => confirmModal(Cloud.loggedIn ? 'Effacer tous tes scores, sur cet appareil ET sur ton compte ? Tes amis ne les verront plus.' : 'Effacer tous tes scores sur cet appareil ?', 'Effacer', async () => {
     if (Cloud.loggedIn) { try { await Cloud.deleteMyResults(); } catch (e) { toast('Scores en ligne non effacés : ' + e.message); return; } }
-    progress = {}; store.set('progress', progress); renderHome();
+    progress = {}; store.set('progress', progress); store.set('jours', []); store.set('stationJour', null); delete settings.stetho; saveSettings(); renderHome();
   });
 }
 
