@@ -32,6 +32,9 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `supabase/functions/comprendre/` | IA de secours (Gemini gratuit) quand les mots-clés ne comprennent pas : voir COMPTES.md § 7 |
 | `js/intents.js` | Toutes les actions reconnues (questions, examens, traitements) avec leurs mots-clés |
 | `js/engine.js` | Moteur de station : chrono, constantes qui évoluent, arrêt cardiaque, score |
+| `js/room3d.js` | Chambre 3D : décor, patient, caméra, outils (stéthoscope, tensiomètre, lampe, marteau) |
+| `js/rooms.js` | Stations jouables en chambre 3D, et ce qu'on y entend ou mesure (souffles, poumons, tension par bras) |
+| `js/sounds.js` | Sons fabriqués par le navigateur : cœur, souffles, poumons, scope (aucun fichier audio) |
 | `js/voice.js` | Dictée vocale et voix du patient (gratuites, intégrées au navigateur) |
 | `js/app.js` | Interface : hôpital, porte de station, station, débrief |
 | `js/config.js` | Adresse et clé publique du projet Supabase (vides = pas de comptes) |

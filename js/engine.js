@@ -20,6 +20,9 @@ class Station {
     this.dead = false;
     this.over = false;
     this.unrecognized = [];
+    this.gates = null;          // chambre 3D : id -> { total, noms, mot, msg } (gestes à réaliser vraiment, avec le bon placement)
+    this.spots = {};            // id -> Set des endroits bien placés
+    this.onGate = null;
     this.ai = opts.ai || null;  // IA de secours : (phrase, actions, contexte) => Promise<{id, confiance, autres} | null>
     this.aiReady = opts.aiReady || (() => true); // l'IA est-elle utilisable maintenant (connecté, en ligne, activée) ?
     this.aiSeq = 0;
@@ -267,10 +270,27 @@ class Station {
 
   speakerWho() { return this.c.speaker ? 'companion' : 'patient'; }
 
+  // Geste fait dans la chambre 3D (clic sur le patient ou un objet)
+  gesture(id) { if (!this.over) this.emit(this.act(id)); }
+  say(text) { if (!this.over) this.emit([{ who: 'narrator', text }]); }
+  // Pavillon bien placé : renvoie le nombre d'endroits faits ; au dernier, le résultat de l'examen est donné.
+  spot(id, key) {
+    const gate = this.gates && this.gates[id];
+    if (this.over || !gate) return 0;
+    const set = this.spots[id] = this.spots[id] || new Set();
+    if (!set.has(key)) { set.add(key); if (set.size === gate.total) this.gesture(id); }
+    return set.size;
+  }
+
   act(id) {
     const it = this.intents.find(i => i.id === id);
     if (!it) return [];
     if (it.alias) return it.alias.flatMap(a => this.act(a));
+    const gate = this.gates && this.gates[id];
+    if (gate && !this.done.has(id) && (this.spots[id] || { size: 0 }).size < gate.total) {
+      this.onGate && this.onGate(id);
+      return [{ who: 'narrator', text: gate.msg }];
+    }
     const fx = (this.c.fx || {})[id] || {};
     if (it.clarify && !fx.say) return [{ who: it.who || 'nurse', text: it.def }];
 
@@ -413,6 +433,14 @@ class Station {
           }
           if (!note) note = `Fait à ${fmt(at)}`;
         } else note = 'Non fait';
+        // Auscultation en 3D : points au prorata des endroits bien placés
+        const gid = ids.find(i => this.gates && this.gates[i]);
+        if (gid) {
+          const gate = this.gates[gid], set = this.spots[gid] || new Set();
+          if (set.size && !times.length) got = Math.round(g.pts * set.size / gate.total * 4) / 4;
+          const missing = Object.keys(gate.noms).filter(k => !set.has(k)).map(k => gate.noms[k]);
+          if (set.size || !times.length) note = `${set.size}/${gate.total} ${gate.mot} bien placés` + (missing.length ? ` (manque : ${missing.join(', ')})` : '');
+        }
       }
       earned += got; max += g.pts;
       cats[cat] = cats[cat] || { earned: 0, max: 0 };

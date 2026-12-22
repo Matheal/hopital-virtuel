@@ -21,7 +21,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('hv.' + k)) ?? d; } catch { return d; } },
   set(k, v) { localStorage.setItem('hv.' + k, JSON.stringify(v)); },
 };
-const settings = Object.assign({ p3d: true, tts: true, autoSend: true, help: false, timed: true, ai: true }, store.get('settings', {}));
+const settings = Object.assign({ p3d: true, tts: true, autoSend: true, help: false, timed: true, ai: true, room: true, sfx: true }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 let progress = store.get('progress', {});
 let filter = store.get('filter', 'all');
@@ -75,6 +75,7 @@ function renderHome(keepScroll) {
           </div>
         </div>
         ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
+        ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Essai : la chambre 3D.</b> Examine M. Brunet au stéthoscope, avec les vrais emplacements et le son →</button>` : ''}
       </div>
     </header>
     <main class="wrap">
@@ -103,6 +104,7 @@ function renderHome(keepScroll) {
       </details>
     </main>
   </div>`;
+  if (document.getElementById('btn-room')) document.getElementById('btn-room').onclick = () => renderBrief(Object.keys(ROOMS)[0]);
   renderHomeMain();
   const $q = document.getElementById('sdd-q');
   $q.oninput = () => { sddQuery = $q.value; renderHomeMain(); };
@@ -355,7 +357,10 @@ function renderBrief(id) {
 }
 
 // ───────────────────────── Station ─────────────────────────
-function startStation(id) {
+const TOOLS = [['main', '✋', 'Main'], ['stetho', '🩺', 'Stétho'], ['tensio', '💪', 'Tension'], ['lampe', '🔦', 'Lampe'], ['marteau', '🔨', 'Réflexes'], ['oeil', '👁️', 'Regarder']];
+const ROOM_VIEWS = [['ensemble', 'Chambre'], ['visage', 'Visage'], ['thorax', 'Thorax'], ['dos', 'Dos'], ['bras', 'Bras'], ['jambes', 'Jambes']];
+
+function startStation(id, opts = {}) {
   const c = byId(id), s = SVC[c.service];
   const st = new Station(c, { timed: settings.timed,
     // IA de secours (Gemini via Supabase) quand les mots-clés ne comprennent pas : comptes connectés seulement.
@@ -365,8 +370,10 @@ function startStation(id) {
   const noPatient = c.stationType === 'SANS';
   const use3d = !noPatient && settings.p3d && c.patient.age >= 15 && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
   const hasMon = !!c.vitals;
+  // Chambre 3D jouable (js/room3d.js) pour les stations décrites dans js/rooms.js ; sinon affichage classique.
+  const room = !opts.classic && use3d && settings.room && ROOMS[c.id] || null;
   $app.innerHTML = `
-  <div class="station${use3d ? ' has3d' : ''}">
+  <div class="station${use3d ? ' has3d' : ''}${room ? ' room' : ''}">
     <header class="st-top">
       <button class="btn" id="quit" title="Quitter">✕</button>
       <div class="grow title">${c.domain ? DOMAINS[c.domain].icon + ' ' + esc(DOMAINS[c.domain].short) : s.icon + ' ' + esc(c.short)}<small>${c.sdd[0] ? esc(sddLabel(c.sdd[0])) : esc(s.name)} · ${LEVELS[c.level]}</small></div>
@@ -376,7 +383,11 @@ function startStation(id) {
     </header>
     <div class="st-body">
       <aside class="st-side">
-        ${use3d ? '<div class="face3d" id="face3d"><span class="face3d-msg">Le patient arrive…</span></div>' : ''}
+        ${use3d ? `<div class="face3d" id="face3d"><span class="face3d-msg">${room ? 'La chambre se prépare…' : 'Le patient arrive…'}</span></div>` : ''}
+        ${room ? `<div class="stage-views" role="group" aria-label="Vue">${ROOM_VIEWS.map(([k, l]) => `<button data-view="${k}">${l}</button>`).join('')}</div>
+        <div class="stage-hint" id="stage-hint" role="status" hidden></div>
+        <div class="stage-bottom"><div class="stage-spots" id="stage-spots"></div>
+        <div class="stage-tools" role="group" aria-label="Matériel">${TOOLS.map(([k, i, l]) => `<button data-tool="${k}"><span>${i}</span>${l}</button>`).join('')}</div></div>` : ''}
         ${hasMon ? '<div class="monitor"><div id="mon-wave"></div><div class="vitals" id="vitals"></div></div>' : ''}
         ${c.icono ? `<div class="docs-card"><b>📄 Document à analyser</b><button class="btn doc-btn" id="btn-icono">${c.icono.media.ecg ? '📈' : '🩻'} ${esc(c.icono.what)}</button></div>` : ''}
         ${c.docs.length ? `<div class="docs-card"><b>📄 Documents</b>${c.docs.map((d, i) => `<button class="btn doc-btn" data-doc="${i}">${esc(d.title)}</button>`).join('')}</div>` : ''}
@@ -412,13 +423,56 @@ function startStation(id) {
   const $mic = document.getElementById('mic');
 
   let p3d = null;
-  if (use3d) whenPatient3D(api => {
+  if (room) mountRoom(); else if (use3d) whenPatient3D(api => {
     if (!current || current.station !== st) return;
     p3d = api.mount(document.getElementById('face3d'), c.look || {});
     current.p3d = p3d;
     if (!p3d) document.getElementById('face3d')?.remove();
     refresh();
   });
+
+  // ── Chambre 3D : les clics sur le patient et le matériel deviennent des gestes d'examen ──
+  function mountRoom() {
+    const $hint = document.getElementById('stage-hint'), $spots = document.getElementById('stage-spots'), arms = { pa: new Set(), pouls: new Set() };
+    let hintT = 0, lastAct = {};
+    const hint = text => { $hint.textContent = text; $hint.hidden = false; clearTimeout(hintT); hintT = setTimeout(() => { $hint.hidden = true; }, 3200); };
+    const spots = () => { const n = k => (st.spots[k] || { size: 0 }).size; $spots.innerHTML = `<span>❤️ ${n('ex_ac')}/4</span><span>🫁 ${n('ex_ap')}/6</span>`; };
+    const did = text => push({ who: 'you', text });
+    const act = (aid, snd) => {
+      if (st.over || paused || (lastAct.id === aid && Date.now() - lastAct.t < 1500)) return;
+      lastAct = { id: aid, t: Date.now() };
+      ({ spray: Sfx.spray, choc: Sfx.tap }[snd] || Sfx.click)();
+      did(INTENT_BY_ID[aid].label); st.gesture(aid);
+    };
+    const side = k => (k === 'D' ? 'droit' : 'gauche');
+    const both = (set, k) => { set.add(k); if (set.size === 2 && !st.done.has('ex_pouls')) st.gesture('ex_pouls'); };
+    const pick = name => { Sfx.click(); p3d && p3d.setTool(name); };
+    whenReady('Room3D', 'room3d-ready', api => {
+      if (!current || current.station !== st) return;
+      p3d = api.mount(document.getElementById('face3d'), { config: room, look: c.look || {}, on: {
+        act, say: hint,
+        spot(gid, key) { st.spot(gid, key); Sfx.good(); spots(); },
+        probe: p => Sfx.probe(p), breath: (ph, dt) => Sfx.breathe(ph, dt), touch: () => Sfx.click(), cuff: sec => { Sfx.cuff(sec); hint('Le brassard se gonfle…'); },
+        tension(k) { if (st.over) return; const [a, b] = (room.pa || {})[k] || [Math.round(st.v.pas), Math.round(st.v.pad)]; did(`Tension au bras ${side(k)}`); st.say(`💪 PA au bras ${side(k)} : ${a}/${b} mmHg.`); both(arms.pa, k); },
+        pulse(k) { if (st.over || paused) return; Sfx.click(); did(`Pouls radial ${side(k)}`); st.say('✋ ' + ((room.pouls || {})[k] || `Pouls radial ${side(k)} bien perçu.`)); both(arms.pouls, k); },
+        tool(name) {
+          $app.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === name));
+          if (name === 'stetho') hint('Pose le pavillon sur la peau et laisse-le 2 secondes. Glisse pour le déplacer.');
+          if (name === 'tensio') hint('Touche un bras pour poser le brassard.');
+        },
+        view(name) { $app.querySelector('.station').dataset.vue = name; $app.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name)); },
+      } });
+      if (!p3d) return startStation(id, { classic: true });
+      current.p3d = p3d;
+      st.gates = ROOM_GATES;
+      st.onGate = gid => { p3d.setTool('stetho'); p3d.setView(gid === 'ex_ap' ? 'dos' : 'thorax'); };
+      p3d.setTool('main'); p3d.setView('ensemble'); p3d.showHints(settings.help); spots();
+      hint('Touche le patient, le scope ou le matériel. Tu peux toujours parler ou écrire.');
+      refresh();
+    });
+    $app.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => pick(b.dataset.tool));
+    $app.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { Sfx.click(); p3d && p3d.setView(b.dataset.view); });
+  }
 
   function push(m) {
     // Message qui en remplace un autre (« 🤖 Je réfléchis… » → réponse de l'IA)
@@ -503,9 +557,11 @@ function startStation(id) {
     const sev = st.severity();
     if (p3d) {
       const relief = ['tt_morphine', 'tt_antalgique', 'tt_ains', 'tt_nitres', ...((c.look && c.look.reliefBy) || [])];
-      p3d.update({ sev, arrest: !!st.arrest, spo2: v.spo2, pas: v.pas, fr: v.fr, fc: v.fc, temp: v.temp ?? 37, gcs: v.gcs ?? 15,
+      p3d.update({ sev, scoped: st.scoped, paused, pad: v.pad, arrest: !!st.arrest, spo2: v.spo2, pas: v.pas, fr: v.fr, fc: v.fc, temp: v.temp ?? 37, gcs: v.gcs ?? 15,
         relieved: relief.some(id => st.done.has(id)), stabilized: st.factor <= 0 });
     }
+    if (room) document.querySelector('.station .monitor')?.classList.toggle('off', !st.scoped);
+    if (room) Sfx.set({ fc: v.fc, spo2: v.spo2, scoped: st.scoped, arrest: !!st.arrest, paused });
     document.getElementById('avatar').className = 'avatar ' + sev;
     document.getElementById('mood').textContent = { ok: '', warn: 'Semble inconfortable', critical: '⚠️ État préoccupant', arrest: '⛔ ARRÊT CARDIAQUE' }[sev];
   }
@@ -514,6 +570,7 @@ function startStation(id) {
 
   const timer = setInterval(() => { if (!paused) st.tick(); refresh(); }, 1000);
   current = { station: st, timer, anim, p3d };
+  if (room) { Sfx.enable(settings.sfx); Sfx.start(); }
 
   document.getElementById('composer').onsubmit = e => {
     e.preventDefault();
@@ -592,6 +649,7 @@ function startStation(id) {
     const h = document.getElementById('help'); h.hidden = !settings.help;
     e.currentTarget.textContent = settings.help ? '💡 Masquer l’aide' : '💡 Aide';
     if (settings.help) renderHelp(h, st);
+    if (room && p3d) p3d.showHints(settings.help); // foyers dessinés sur le thorax
   };
   document.getElementById('btn-tts').onclick = e => {
     settings.tts = !settings.tts; saveSettings(); if (!settings.tts) Voice.hush();
@@ -644,14 +702,15 @@ function startEcg(canvas, st) {
   return () => { cancelAnimationFrame(raf); removeEventListener('resize', size); };
 }
 
-function whenPatient3D(fn) {
-  if (window.Patient3D) return setTimeout(() => fn(window.Patient3D), 0);
-  addEventListener('patient3d-ready', () => fn(window.Patient3D), { once: true });
+function whenReady(name, event, fn) {
+  if (window[name]) return setTimeout(() => fn(window[name]), 0);
+  addEventListener(event, () => fn(window[name]), { once: true });
 }
+const whenPatient3D = fn => whenReady('Patient3D', 'patient3d-ready', fn);
 
 function stopStation() {
   if (!current) return;
-  clearInterval(current.timer); current.anim && current.anim(); current.p3d && current.p3d.dispose(); Voice.hush(); Voice.stop();
+  clearInterval(current.timer); current.anim && current.anim(); current.p3d && current.p3d.dispose(); Sfx.stop(); Voice.hush(); Voice.stop();
   current = null;
 }
 
@@ -759,7 +818,7 @@ function renderDebrief(c, r) {
   };
   window.scrollTo(0, 0);
 }
-const fmtPts = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
+const fmtPts = n => (Math.round(n * 100) / 100).toString().replace('.', ',');
 
 // ───────────────────────── Modales ─────────────────────────
 const $modal = document.getElementById('modal'), $mbody = document.getElementById('modal-body');
@@ -818,6 +877,8 @@ function openSettings() {
     <div class="setting"><span>Thème<small>Clair, sombre, ou comme ton appareil.</small></span>
       <span class="seg" role="group" aria-label="Thème">${['auto', 'light', 'dark'].map(t => `<button data-theme-set="${t}" class="${theme === t ? 'on' : ''}">${{ auto: 'Auto', light: 'Clair', dark: 'Sombre' }[t]}</button>`).join('')}</span></div>
     ${row('p3d', 'Patient en 3D', 'Visage réaliste animé (désactive-le si ton appareil rame).')}
+    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations 🎮 (la seule pour l’instant : un essai).')}
+    ${row('sfx', 'Sons de la chambre', 'Auscultation, bips du scope, matériel. Un casque aide beaucoup.')}
     ${row('tts', 'Voix du patient', 'Le patient répond à voix haute (synthèse vocale de l’appareil).')}
     ${row('autoSend', 'Envoi automatique après dictée', 'Ta phrase dictée est envoyée dès que tu as fini de parler.')}
     ${row('timed', 'Chronomètre', 'Stations chronométrées comme à l’ECOS.')}

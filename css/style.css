@@ -528,3 +528,48 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 .msg .suggest .chip { font: inherit; font-size: .85rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--accent, #3b82f6); background: var(--panel); color: var(--text, inherit); cursor: pointer; }
 .msg .suggest .chip:hover { background: var(--accent, #3b82f6); color: #fff; }
 .msg .suggest .chip.ghost { border-color: var(--line); color: var(--muted); }
+
+/* ───────── Chambre 3D ───────── */
+.station.room .st-body { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); }
+.station.room .st-side { position: relative; padding: 0; overflow: hidden; border-right: 1px solid var(--line); background: #bfe0dc; display: block; }
+.station.room .face3d { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; border: 0; border-radius: 0; background: #bfe0dc; }
+.station.room .face3d-msg { color: #24363b; font-weight: 600; }
+.station.room .st-side > .pcard, .station.room .st-side > .consignes { display: none; }
+.station.room .monitor { position: absolute; left: 12px; top: 12px; width: 236px; padding: 8px; background: rgba(5, 9, 11, .86); }
+.station.room .monitor canvas { height: 40px; }
+.station.room .vital { padding: 3px 7px; } .station.room .vital b { font-size: 1.05rem; }
+.stage-views, .stage-tools, .stage-spots { display: flex; gap: 6px; }
+.stage-views { position: absolute; right: 12px; top: 12px; flex-direction: column; }
+.stage-views button, .stage-tools button, .stage-spots span, .stage-hint { border: 0; background: rgba(12, 28, 31, .82); color: #f2fbf9; font-weight: 600; border-radius: 12px; }
+.stage-views button { padding: 0 14px; min-height: 40px; font-size: .86rem; }
+.stage-bottom { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.stage-bottom > * { pointer-events: auto; }
+.stage-tools { max-width: calc(100% - 16px); }
+.stage-tools button { width: 74px; min-width: 0; flex: 0 1 74px; min-height: 60px; padding: 6px 2px; font-size: .74rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: background .15s; }
+.stage-tools button span { font-size: 1.45rem; line-height: 1.1; }
+.stage-views button:hover, .stage-tools button:hover { background: #1b3b40; }
+.stage-views button.on, .stage-tools button.on { background: #2bb3a3; color: #04211e; }
+.stage-spots span { padding: 4px 12px; font-size: .9rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+.stage-hint { position: absolute; left: 50%; bottom: 126px; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100% - 24px)); padding: 9px 14px; font-size: .9rem; text-align: center; pointer-events: none; }
+.stage-hint[hidden] { display: none; }
+@media (max-width: 800px) {
+  .station.room .st-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 56%) minmax(0, 1fr); }
+  .station.room .st-side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .station.room .face3d { width: auto; }
+  .station.room .monitor { left: 8px; top: 8px; width: 148px; padding: 5px; }
+  .station.room .monitor #mon-wave { display: none; }
+  .station.room .vitals { margin: 0; gap: 3px; }
+  .station.room .vital { padding: 1px 4px; } .station.room .vital b { font-size: .8rem; }
+  .stage-views { right: 8px; top: 8px; gap: 4px; }
+  .stage-views button { min-height: 36px; padding: 0 10px; font-size: .78rem; }
+  .stage-bottom { bottom: 8px; gap: 6px; }
+  .stage-tools { gap: 4px; }
+  .stage-tools button { min-height: 52px; font-size: .66rem; }
+  .stage-tools button span { font-size: 1.2rem; }
+  .stage-hint { bottom: 104px; font-size: .82rem; }
+  .station.room .st-actions { flex-wrap: nowrap; overflow-x: auto; }
+  .station.room .log { padding: 10px; }
+}
+.station.room .monitor.off { display: none; } /* tant que le scope n'est pas branché, c'est l'écran 3D qui invite à le faire */
+.station.room[data-vue="ensemble"] .monitor { display: none; } /* le scope 3D est visible dans cette vue */
+.station.room .monitor { pointer-events: none; }
