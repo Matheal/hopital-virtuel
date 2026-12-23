@@ -44,12 +44,12 @@ const [ROOMS_GARDE, OUTILS_GARDE] = (() => {
     // ───────── Adultes, tri 1 ─────────
     'urg-anaphylaxie': base({
       sexe: 'F', coiffure: 'queue', hair: '#7a4a28', skin: '#ecb49c', yeux: '#4f6f5a', levres: '#d8675f', tirage: true, pouls: { D: 0.25, G: 0.25 }, jambesNues: true,
-      taches: [[-0.09, 0.42, 1, 0.03], [0.1, 0.43, 1, 0.026], [0.03, 0.17, 1, 0.034], [-0.08, 0.14, 1, 0.03], [0.09, 0.1, 1, 0.036], [-0.03, 0.06, 1, 0.026], [0.12, 0.19, 1, 0.02], [-0.12, 0.2, 1, 0.022], [-0.06, 0.36, 0, 0.034], [0.07, 0.24, 0, 0.034], [0.02, 0.12, 0, 0.03]].map(([x, y, f, r]) => [x, y, !!f, r, [1.02, 0.52, 0.5]]),
+      signes: [{ t: 'urticaire', sur: 'trunk', en: [0, 0.12], w: 0.25, h: 0.17, g: 'ex_cutane' }, { t: 'urticaire', sur: 'armD', en: [0.17, 0], w: 0.11, h: 0.24, g: 'ex_cutane' }, { t: 'urticaire', sur: 'armG', en: [0.2, 0], w: 0.11, h: 0.26, g: 'ex_cutane', bis: true }, { t: 'urticaire', sur: 'trunk', en: [0, 0.415], w: 0.24, h: 0.08, g: 'ex_cutane', bis: true }, { t: 'urticaire', sur: 'legD', en: [0.45, 0], w: 0.16, h: 0.3, g: 'ex_cutane', bis: true }, { t: 'urticaire', sur: 'legG', en: [0.5, 0], w: 0.16, h: 0.3, g: 'ex_cutane', bis: true }, { t: 'urticaire', sur: 'trunk', en: [0, 0.14, false], w: 0.24, h: 0.14, g: 'ex_cutane', bis: true }],
       poumons: { bruit: 'sibilants', force: { baseD: 0.7, baseG: 0.7 } },
       percu: {
         ex_inspection: 'Tu l’observes de la tête aux pieds, ventre découvert. Elle est agitée et se gratte. Regarde sa peau et sa bouche, puis le creux au-dessus de ses clavicules. À toi de décrire.',
         ex_orl: 'Ses lèvres ont doublé de volume. Au fond de la gorge, la luette est pâle, tendue, comme une goutte d’eau. Sa voix est rauque.',
-        ex_cutane: 'De grandes plaques roses en relief, partout, qui la démangent. Tu appuies : elles s’effacent. Sur l’avant-bras droit, un petit point rouge, sans dard.',
+        ex_cutane: 'Regarde son ventre, ses bras et ses jambes : ça la démange partout. Passe le doigt, puis appuie : tu sens un relief, et la couleur s’efface. Sur l’avant-bras droit, un petit point rouge, sans dard.',
         ex_abdo: 'Le ventre s’enfonce partout, elle dit que c’est désagréable dans tous les cadrans.', ex_hydratation: 'Ses mains sont fraîches. Tu appuies sur un ongle : la couleur met 4 secondes à revenir.',
         ex_glasgow: 'Elle a les yeux ouverts, te dit son nom, où elle est et la date, et serre ta main. Elle a très peur.',
       },
@@ -74,9 +74,9 @@ const [ROOMS_GARDE, OUTILS_GARDE] = (() => {
     }),
     'gastro-varices': base({
       hair: '#6d6258', skin: '#d9ae78', yeux: '#4a3526', barbe: true, ictere: 0.45, pale: 0.6, somnolent: 0.25, pouls: { D: 0.35, G: 0.35 }, masse: { x: 0, y: 0.1, w: 0.12, h: 0.09, amp: 0.035 },
-      taches: [[-0.05, 0.42, true, 0.007, [1, 0.35, 0.35]], [0.06, 0.4, true, 0.006, [1, 0.35, 0.35]], [0.02, 0.44, true, 0.006, [1, 0.35, 0.35]], [-0.1, 0.37, true, 0.006, [1, 0.35, 0.35]]],
+      mainsRouges: true, paumes: true, signes: [{ t: 'etoiles', sur: 'trunk', en: [0, 0.405], w: 0.24, h: 0.09, g: 'ex_foie' }, { t: 'reseau', sur: 'trunk', en: [0, 0.1], w: 0.24, h: 0.2, g: 'ex_foie' }],
       percu: {
-        ex_foie: 'Regarde le haut de son thorax : de petits points rouges d’où partent des filaments ; tu appuies au centre, ils pâlissent. Ses paumes sont rouges. Des veines dessinent un réseau sur son ventre. Tu percutes : les flancs sonnent plein. Sous les côtes à gauche, un bord ferme touche tes doigts. Regarde aussi le blanc de ses yeux.',
+        ex_foie: 'Regarde le haut de son thorax : ce que tu vois pâlit quand tu appuies au centre. Regarde aussi ses paumes et la peau de son ventre. Tu percutes : les flancs sonnent plein. Sous les côtes à gauche, un bord ferme touche tes doigts. Regarde aussi le blanc de ses yeux.',
         ex_inspection: 'Il tient un haricot plein de sang rouge. Regarde son teint et son front. Ses mains sont froides. À toi de décrire.',
         ex_glasgow: 'Il a les yeux ouverts et serre ta main quand tu le demandes. Il répond par des phrases, mais se trompe de jour et d’endroit.',
         ex_abdo: 'Le ventre est gonflé mais s’enfonce sous ta main, il ne réagit pas. Tu percutes : le milieu sonne creux, les flancs sonnent plein.',
@@ -297,7 +297,7 @@ const [ROOMS_GARDE, OUTILS_GARDE] = (() => {
     // ───────── Adultes, tri 4 et 5 ─────────
     'cardio-tvp': base({
       sexe: 'F', coiffure: 'queue', hair: '#6b4526', skin: '#e3ab8f', yeux: '#5b6b4a', jambesNues: true, mollet: 'G',
-      percu: { ex_mollets: 'Regarde les deux mollets. Le gauche fait 3 cm de plus au mètre ruban. Il est chaud, tendu, et elle a mal quand tu le presses. À la cheville gauche, ton doigt laisse un creux.' },
+      percu: { ex_mollets: 'Regarde les deux mollets. Le gauche fait 3 cm de plus au mètre ruban. Il est chaud, tendu, et elle a mal quand tu le presses. Tu appuies sur la cheville gauche : regarde la peau quand tu retires ton doigt.' },
       constats: { ex_mollets: mollet, ex_ap: C.poumonsNormaux, ex_ac: C.coeurNormal },
     }),
     'gastro-colique-hep': base({

@@ -3,6 +3,7 @@
 // Repère du patient : +x = SA gauche, +y = vers la tête, +z = devant lui.
 import * as THREE from 'three';
 import { RoomEnvironment } from '../vendor/three/jsm/environments/RoomEnvironment.js';
+import { poserSignes } from './signes3d.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -127,7 +128,7 @@ function mount(container, opts = {}) {
   const cyl = (r, h, r2 = r) => new THREE.CylinderGeometry(r2, r, h, 24), ball = (r, a = 24) => new THREE.SphereGeometry(r, a, Math.round(a * 0.7));
 
   // ───────── Lumières ─────────
-  scene.add(new THREE.HemisphereLight('#fdf6e8', '#6fa39b', 0.75));
+  const ciel = new THREE.HemisphereLight('#fdf6e8', '#6fa39b', 0.75); scene.add(ciel);
   const sun = new THREE.DirectionalLight('#ffe2b8', 2.6); sun.position.set(2.6, 3.4, 2.2); sun.target.position.set(0, 0.8, 0); scene.add(sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; sun.shadow.radius = 5;
   Object.assign(sun.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2, near: 0.5, far: 9 });
@@ -260,15 +261,17 @@ function mount(container, opts = {}) {
   // Bas du corps
   const hips = add(man, loft([[-0.105, 0.02, 0.02, 0.02], [-0.10, 0.12, 0.1, 0.09], [-0.04, 0.172, 0.135, 0.12], [0.04, 0.172, 0.126, 0.118], [0.075, 0.168, 0.118, 0.112], [0.078, 0.14, 0.09, 0.09]], 40, 24), cloth, [0, 0, 0], { rot: [-0.35, 0, 0], zone: 'hips' });
   const paleM = skin.clone(), rougeM = skin.clone(), bleuM = skin.clone(), extM = cfg.extremitesRouges ? rougeM : skin, kneeLegs = {}, anklets = [];
-  const feet = [], bigToes = [], wristAt = {}, legs = {};
+  const feet = [], bigToes = [], wristAt = {}, legs = {}, hotes = {};
   for (const s of [-1, 1]) {
     const k = s < 0 ? 'D' : 'G';
     const L = new THREE.Group(); man.add(L); legs[k] = L; // la jambe pivote à la hanche
-    add(L, sweep([V(s * 0.085, 0, 0.04), V(s * 0.105, 0.05, 0.24), V(s * 0.115, 0.075, 0.44), V(s * 0.11, 0.01, 0.64), V(s * 0.10, -0.045, 0.8)], cfg.oedemes ? [0.092, 0.086, 0.07, 0.075, 0.068] : [0.092, 0.086, 0.066, 0.064, 0.05], cfg.jambesNues ? 40 : 22, cfg.jambesNues ? 90 : 40), cfg.jambesNues ? spotted : s < 0 ? cloth : cloth2, [0, 0, 0], { zone: 'leg' + k });
-    const legM = L.children[0]; const colle = (z0, w, r, col, sc = 0.3) => { const p = legM.geometry.attributes.position, n = legM.geometry.attributes.normal; let b = 0, d = 9; for (let i = 0; i < p.count; i++) { const e = Math.abs(p.getZ(i) - z0) * 6 + Math.hypot(n.getX(i) - s * w, n.getY(i) - Math.sqrt(1 - w * w)); if (e < d) { d = e; b = i; } } const m = add(L, ball(r, 18), mat(col, 0.7), [p.getX(b), p.getY(b), p.getZ(b)], { scale: [1, 1.15, sc], cast: false, zone: 'leg' + k }); m.quaternion.setFromUnitVectors(V(0, 0, 1), V(n.getX(b), n.getY(b), n.getZ(b))); };
+    const va = cfg.varum ? s * 0.042 : 0; add(L, sweep([V(s * 0.085, 0, 0.04), V(s * 0.105 + va * 0.6, 0.05, 0.24), V(s * 0.115 + va, 0.075, 0.44), V(s * 0.11 + va * 0.6, 0.01, 0.64), V(s * 0.10, -0.045, 0.8)], cfg.oedemes ? [0.092, 0.086, 0.07, 0.075, 0.068] : [0.092, 0.086, 0.066, 0.064, 0.05], cfg.jambesNues ? 40 : 22, cfg.jambesNues ? 90 : 40), cfg.jambesNues ? spotted : s < 0 ? cloth : cloth2, [0, 0, 0], { zone: 'leg' + k });
+    const legM = L.children[0]; hotes['leg' + k] = legM; const colle = (z0, w, r, col, sc = 0.3) => { const p = legM.geometry.attributes.position, n = legM.geometry.attributes.normal; let b = 0, d = 9; for (let i = 0; i < p.count; i++) { const e = Math.abs(p.getZ(i) - z0) * 6 + Math.hypot(n.getX(i) - s * w, n.getY(i) - Math.sqrt(1 - w * w)); if (e < d) { d = e; b = i; } } const m = add(L, ball(r, 18), mat(col, 0.7), [p.getX(b), p.getY(b), p.getZ(b)], { scale: [1, 1.15, sc], cast: false, zone: 'leg' + k }); m.quaternion.setFromUnitVectors(V(0, 0, 1), V(n.getX(b), n.getY(b), n.getZ(b))); };
     if (cfg.nouures) for (const [z, w, r] of s < 0 ? [[0.52, 0.1, 0.017], [0.6, -0.25, 0.014], [0.68, 0.15, 0.015]] : [[0.55, -0.1, 0.016], [0.64, 0.2, 0.018], [0.71, -0.2, 0.012]]) colle(z, w, r, '#cf6a62', 0.34);
     if (cfg.ulcere === k) { colle(0.735, -0.75, 0.03, '#8a5f45', 0.12); colle(0.74, -0.75, 0.019, '#b8483f', 0.24); colle(0.74, -0.75, 0.014, '#dcc27a', 0.4); }
-    const enfle = (z0, w, q0) => { const p = legM.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), q = q0 * gauss(z - z0, w), cx = s * 0.112, cy = lerp(0.075, 0.01, clamp((z - 0.44) / 0.2)); p.setX(i, cx + (p.getX(i) - cx) * (1 + q)); p.setY(i, cy + (p.getY(i) - cy) * (1 + q)); } legM.geometry.computeVertexNormals(); }; if (cfg.mollet === k) enfle(0.6, 0.12, 0.46); if (cfg.cuisse === k) enfle(0.32, 0.075, 0.3); const dip = z => { const u = clamp((z - 0.43) / 0.08); return u * u * (3 - 2 * u); };
+    const enfle = (z0, w, q0) => { const p = legM.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), q = q0 * gauss(z - z0, w), cx = s * 0.112, cy = lerp(0.075, 0.01, clamp((z - 0.44) / 0.2)); p.setX(i, cx + (p.getX(i) - cx) * (1 + q)); p.setY(i, cy + (p.getY(i) - cy) * (1 + q)); } legM.geometry.computeVertexNormals(); }; if (cfg.mollet === k) enfle(0.6, 0.12, 0.46); if (cfg.grosseJambe === k) enfle(0.66, 0.15, 0.2); if (cfg.chevillesGonflees) enfle(0.765, 0.035, 0.24);
+    if (cfg.bosseOs === k) { const p = legM.geometry.attributes.position, n = legM.geometry.attributes.normal; for (let i = 0; i < p.count; i++) { const q = 0.034 * gauss(p.getZ(i) - 0.355, 0.032) * clamp(n.getY(i) * 0.8 + n.getX(i) * s * 0.6) ** 1.3; p.setXYZ(i, p.getX(i) + n.getX(i) * q, p.getY(i) + n.getY(i) * q, p.getZ(i)); } legM.geometry.computeVertexNormals(); }
+    if (cfg.cuisse === k) enfle(0.32, 0.075, 0.3); const dip = z => { const u = clamp((z - 0.43) / 0.08); return u * u * (3 - 2 * u); };
     if (cfg.genou) { // genou gonflé, et tibia qui glisse vers l'avant (Lachman)
       const g = legM.geometry, p = g.attributes.position;
       if (cfg.genou === k) { for (let i = 0; i < p.count; i++) { const q = 0.24 * gauss(p.getZ(i) - 0.425, 0.055); p.setX(i, s * 0.115 + (p.getX(i) - s * 0.115) * (1 + q)); p.setY(i, 0.07 + (p.getY(i) - 0.07) * (1 + q)); } g.computeVertexNormals(); }
@@ -289,8 +292,12 @@ function mount(container, opts = {}) {
     }
     const piedM = cfg.piedPale === k ? paleM : cfg.jambesRoses ? mat('#eab99c', 0.6) : extM;
     const foot = new THREE.Group(); foot.position.set(s * 0.1, -0.055, 0.83); if (cfg.oedemes) foot.scale.set(1.22, 1.05, 1.25); foot.rotation.set(0, s * 0.16, cfg.rotExt === k ? -s * 0.6 : 0); L.add(foot); feet.push(foot);
-    add(foot, sweep([V(0, 0, -0.03), V(0, 0.012, 0.02), V(0, 0.08, 0.045), V(0, 0.15, 0.05)], [0.036, 0.042, 0.04, 0.028], 16, 20), piedM, [0, 0, 0], { zone: 'foot' + k });
-    for (let i = 0; i < 5; i++) { const toe = add(foot, ball(i ? 0.0115 - i * 0.0006 : 0.016, 12), piedM, [(-s) * (0.024 - i * 0.0135), 0.178 - i * 0.006, 0.052], { scale: [1, 1.35, 1] }); if (!i) bigToes.push(toe); }
+    add(foot, sweep([V(0, 0, -0.03), V(0, 0.012, 0.02), V(0, 0.08, 0.045), V(0, 0.15, 0.05)], [0.036, 0.042, 0.04, 0.028], 16, 20), piedM, [0, 0, 0], { zone: 'foot' + k }); hotes['foot' + k] = foot.children[0];
+    for (let i = 0; i < 5; i++) { const toe = add(foot, ball(i ? 0.0115 - i * 0.0006 : 0.016, 12), piedM, [(-s) * (0.024 - i * 0.0135), 0.178 - i * 0.006, 0.052], { scale: [1, 1.35, 1] }); if (!i) { bigToes.push(toe); hotes['toe' + k] = toe; } }
+    if (cfg.grosOrteil === k) { bigToes[bigToes.length - 1].material = rougeM; add(foot, ball(0.024, 26), rougeM, [-s * 0.023, 0.142, 0.05], { scale: [0.95, 1.2, 0.85], cast: false, zone: 'foot' + k }); hotes['mtp' + k] = foot.children[foot.children.length - 1]; }
+    if (cfg.ongle === k) { add(foot, ball(0.0062, 16), rougeM, [-s * 0.024 + s * 0.0125, 0.193, 0.062], { scale: [0.8, 1.3, 0.9], cast: false, zone: 'plaie' }); add(foot, ball(0.0024, 12), mat('#e9d58a', 0.3), [-s * 0.024 + s * 0.012, 0.197, 0.0675], { cast: false, zone: 'plaie' }); }
+    if (cfg.intertrigo === k) for (const i of [2, 3]) { const x = -s * (0.024 - (i + 0.5) * 0.0135); add(foot, ball(0.0062, 14), mat('#b8443f', 0.4), [x, 0.18 - i * 0.006, 0.053], { scale: [0.7, 1.6, 1], cast: false, zone: 'plaie' }); add(foot, ball(0.0028, 12), mat('#f3e8da', 0.8), [x, 0.186 - i * 0.006, 0.0565], { scale: [0.9, 1.5, 0.9], cast: false, zone: 'plaie' }); }
+    if (cfg.varices === k) for (const l of [[[-0.05, 0.75], [-0.048, 0.7], [-0.054, 0.66], [-0.046, 0.62], [-0.055, 0.57], [-0.048, 0.52]], [[-0.046, 0.62], [-0.03, 0.595], [-0.034, 0.56], [-0.018, 0.53]]]) { const n = legM.geometry.attributes.normal, p = legM.geometry.attributes.position, pts = l.map(([dx, z]) => { let b = 0, d = 9; for (let i = 0; i < p.count; i++) { const e = Math.abs(p.getZ(i) - z) * 5 + Math.abs(n.getX(i) - s * dx * 16) + (n.getY(i) < 0 ? 2 : 0); if (e < d) { d = e; b = i; } } return V(p.getX(b) + n.getX(b) * 0.0005, p.getY(b) + n.getY(b) * 0.0005, z); }); add(L, sweep(pts, [0.0034, 0.0046, 0.0038, 0.0048, 0.004, 0.002], 10, 60), mat('#8a7396', 0.6), [0, 0, 0], { cast: false, zone: 'leg' + k }); }
     if (cfg.court === k) L.scale.z = 0.945;
     if (cfg.cheville === k) for (const [dx, dy, dz, r, col] of [[0.031, 0.02, 0.012, 0.025, null], [0.044, 0.004, 0.02, 0.0145, '#7a5a86'], [0.041, 0.03, 0.022, 0.01, '#8a6a76']]) add(foot, ball(r, 20), col ? mat(col, 0.75) : skin, [s * dx, dy, dz], { scale: [0.8, 1.15, 1], cast: false, zone: 'foot' + k });
     if (K) { L.scale.set(1, 1, K.jambe); foot.scale.set(cfg.extremitesRouges ? 1.12 : 1, 1, 1 / K.jambe); L.rotation.y = s * 0.3 * clamp(bb * 1.6 - 0.6); }
@@ -323,7 +330,7 @@ function mount(container, opts = {}) {
   const chestGeo = chest(0), full = chest(1); chestGeo.morphAttributes.position = [full.attributes.position]; chestGeo.morphAttributes.normal = [full.attributes.normal];
   if (M && M.bat) { const b = chest(0, M.bat); chestGeo.morphAttributes.position.push(b.attributes.position); chestGeo.morphAttributes.normal.push(b.attributes.normal); }
   paint(chestGeo, (x, y, z) => { const c = [1, 1, 1]; for (const [tx, ty, front, r, col] of taches) if (front === z > 0) { const k = clamp(1.25 * gauss(Math.hypot(x - tx, y - ty), r) * (r > 0.06 ? 0.95 + 0.12 * Math.sin(x * 41 + y * 23) : 0.8 + 0.35 * Math.sin(x * 140) * Math.sin(y * 170))); for (let i = 0; i < 3; i++) c[i] *= lerp(1, col[i], k); } return c; });
-  const trunk = add(torso, chestGeo, taches.length ? spotted : skin, [0, 0, 0], { zone: 'trunk' }); trunk.morphTargetInfluences = [0, 0].slice(0, chestGeo.morphAttributes.position.length);
+  const trunk = add(torso, chestGeo, taches.length ? spotted : skin, [0, 0, 0], { zone: 'trunk' }); hotes.trunk = trunk; trunk.morphTargetInfluences = [0, 0].slice(0, chestGeo.morphAttributes.position.length);
   const ray = new THREE.Raycaster(); ray.layers.enableAll();
   const surf = (x, y, front = true) => { // point de la peau en (x, y)
     trunk.updateMatrixWorld(true);
@@ -371,16 +378,24 @@ function mount(container, opts = {}) {
     const k = s < 0 ? 'D' : 'G';
     const sh = V(s * 0.19, 0.385, -0.004), pivot = new THREE.Group(); pivot.position.copy(sh); torso.add(pivot); if (K) pivot.scale.setScalar(K.bras); if (cfg.scoliose && s < 0) pivot.position.y += 0.02 * cfg.scoliose; const ag = new THREE.Group(); ag.position.copy(sh).negate(); pivot.add(ag); arms[k] = pivot; // bras articulé à l'épaule
     const casse = cfg.deforme === k ? 1 : 0;
-    add(ag, sweep([V(s * 0.150, 0.402, -0.008), V(s * 0.205, 0.388, -0.002), V(s * 0.246, 0.29, 0), V(s * 0.272, 0.175, 0.012), V(s * (0.283 + 0.022 * casse), 0.07, 0.052 + 0.03 * casse), V(s * 0.277, -0.045, 0.105)], [0.048, 0.058, 0.046, 0.0365, 0.037, 0.0245], 24, 56), brasM, [0, 0, 0], { zone: 'arm' + k });
+    const ep = cfg.epaulette === k ? 1 : 0; if (ep) add(ag, ball(0.021, 22), skin, [s * 0.176, 0.412, 0], { scale: [1.15, 0.8, 1.1], zone: 'arm' + k });
+    add(ag, sweep([V(s * 0.150, 0.402 - 0.012 * ep, -0.008), V(s * (0.205 - 0.022 * ep), 0.388 - 0.03 * ep, -0.002 + 0.022 * ep), V(s * (0.246 + 0.02 * ep), 0.29, 0), V(s * 0.272, 0.175, 0.012), V(s * (0.283 + 0.022 * casse), 0.07, 0.052 + 0.03 * casse), V(s * 0.277, -0.045, 0.105)], ep ? [0.04, 0.037, 0.042, 0.0365, 0.037, 0.0245] : [0.048, 0.058, 0.046, 0.0365, 0.037, 0.0245], 24, 56), brasM, [0, 0, 0], { zone: 'arm' + k }); hotes['arm' + k] = ag.children[ag.children.length - 1];
     if (cfg.platre === k) { const pl = mat('#f4f1ea', 0.95); add(ag, sweep([V(s * 0.24, 0.31, 0), V(s * 0.272, 0.175, 0.012), V(s * 0.283, 0.07, 0.052), V(s * 0.277, -0.05, 0.107)], [0.056, 0.05, 0.05, 0.039], 24, 40), pl, [0, 0, 0], { zone: 'arm' + k }); add(ag, sweep([V(s * 0.277, -0.03, 0.098), V(s * 0.2755, -0.09, 0.129)], [0.042, 0.045], 24, 10), pl, [0, 0, 0], { zone: 'arm' + k, scale: [1, 1, 1] }); } // plâtre du bras à la paume, doigts libres
     if (K) add(ag, sweep([V(s * 0.140, 0.404, -0.008), V(s * 0.205, 0.388, -0.002), V(s * 0.224, 0.349, 0)], [0.053, 0.063, 0.0605], 24, 24), manche, [0, 0, 0], { zone: 'arm' + k }); // manche courte
-    const h = new THREE.Group(); h.position.set(s * 0.277, -0.045, 0.105); h.quaternion.setFromUnitVectors(V(0, -1, 0), V(s * -0.02, -0.80, 0.42).normalize()); if (cfg.plaieMain && cfg.plaieMain.dos && cfg.plaieMain.k === k) h.rotateY(Math.PI); ag.add(h); wrists[k] = h; wristAt[k] = h.quaternion.clone();
+    const h = new THREE.Group(); h.position.set(s * 0.277, -0.045, 0.105); h.quaternion.setFromUnitVectors(V(0, -1, 0), V(s * -0.02, -0.80, 0.42).normalize()); if (cfg.paumes || cfg.plaieMain && !cfg.plaieMain.dos && cfg.plaieMain.k === k) h.rotateY(Math.PI); // +z = dos de la main, -z = paume (les doigts s'y replient)
+    ag.add(h); wrists[k] = h; wristAt[k] = h.quaternion.clone();
     if (cfg.piqures) for (const [px, py, r, col] of [[0.262, 0.19, 0.0022, '#7a1f2b'], [0.27, 0.178, 0.0022, '#7a1f2b'], [0.266, 0.165, 0.0026, '#5d2a4c'], [0.274, 0.15, 0.0022, '#7a1f2b']]) add(ag, ball(r, 10), mat(col, 0.7), [s * px, py, 0.0125 + 0.0355 + (0.175 - py) * 0.3], { scale: [1.3, 1.3, 0.5], cast: false, zone: 'arm' + k });
-    add(h, roundBox(0.074, 0.085, 0.032, 0.0155, 5), mainM, [0, -0.05, 0], { zone: 'hand' + k });
+    add(h, roundBox(0.074, 0.085, 0.032, 0.0155, 5), mainM, [0, -0.05, 0], { zone: 'hand' + k }); hotes['hand' + k] = h.children[h.children.length - 1];
+    if (cfg.synovites) { // articulations épaissies : mcp (index, majeur), poignets, doigts
+      const doigt = j => (s < 0 ? 3 - j : j), X = j => -0.027 + doigt(j) * 0.018;
+      if (cfg.synovites.includes('mcp')) for (const j of [0, 1]) add(h, ball(0.0136, 20), skin, [X(j), -0.084, 0.0095], { scale: [0.95, 1.1, 0.95], cast: false, zone: 'hand' + k });
+      if (cfg.synovites.includes('poignet')) add(h, ball(0.029, 24), skin, [0, -0.004, 0.0085], { scale: [1.15, 0.85, 0.72], cast: false, zone: 'hand' + k });
+      if (cfg.synovites.includes('doigts')) for (const j of [0, 1, 2, 3]) add(h, ball(0.0118, 18), skin, [X(j) * 1.08, -0.085 - [0.045, 0.058, 0.062, 0.052][j] * 0.5, 0.0005], { scale: [0.98, 1.25, 1], cast: false, zone: 'hand' + k });
+    }
     for (let i = 0; i < 4; i++) { const x = -0.027 + i * 0.018, L = [0.052, 0.062, 0.058, 0.045][s < 0 ? 3 - i : i]; add(h, sweep([V(x, -0.085, 0), V(x * 1.08, -0.085 - L * 0.55, -0.004), V(x * 1.12, -0.085 - L, -0.016)], [0.0098, 0.0092, 0.0078], 10, 10), mainM, [0, 0, 0], { zone: 'hand' + k }); if (cfg.osler && (i === 1 || (i === 2 && s > 0))) for (const zz of [-0.024, -0.009]) add(h, ball(0.0042, 12), mat('#9c2f3f', 0.6), [x * 1.12, -0.088 - L, zz], { cast: false, zone: 'hand' + k }); }
     add(h, sweep([V(-s * 0.03, -0.02, 0.004), V(-s * 0.052, -0.05, 0.008), V(-s * 0.056, -0.082, 0.004)], [0.013, 0.012, 0.009], 10, 10), mainM, [0, 0, 0], { zone: 'hand' + k });
     if (brule) for (const [x, y, z, r] of [[0.232, 0.33, 0.042, 0.018], [0.262, 0.2, 0.036, 0.015], [0.28, 0.08, 0.082, 0.016]]) add(ag, ball(r, 14), mat('#efe3cc', 0.9), [s * x, y, z], { scale: [1, 1.5, 0.3], cast: false, zone: 'arm' + k });
-    if (cfg.plaieMain && cfg.plaieMain.k === k) for (const [x, y, z, sc] of cfg.plaieMain.dos ? [[0.006, -0.066, -0.0165, [1, 1, 0.4]], [-0.01, -0.052, -0.0165, [1, 1, 0.4]]] : [[0.001 * s, -0.106, 0.0085, [2.1, 0.55, 0.5]]]) add(h, ball(0.0046, 14), mat('#8e1f26', 0.35), [x, y, z], { scale: sc, cast: false, zone: 'plaie' });
+    if (cfg.plaieMain && cfg.plaieMain.k === k) for (const [x, y, z, sc] of cfg.plaieMain.dos ? [[0.006, -0.066, 0.0165, [1, 1, 0.4]], [-0.01, -0.052, 0.0165, [1, 1, 0.4]]] : cfg.plaieMain.fin ? [[0.004 * s, -0.052, -0.0155, [0.8, 0.8, 0.35]]] : [[-0.0093 * s, -0.106, -0.0125, [2, 0.55, 0.5]]]) add(h, ball(0.0046, 14), mat(cfg.plaieMain.fin ? '#5a2a20' : '#8e1f26', 0.35), [x, y, z], { scale: sc, cast: false, zone: 'plaie' });
     if (cfg.bleusBras) for (const [px, py, r, col] of s < 0 ? [[0.278, 0.14, 0.011, '#6d4a86'], [0.27, 0.115, 0.009, '#7a4f80'], [0.288, 0.105, 0.0085, '#c2a24a'], [0.276, 0.05, 0.01, '#b99a45']] : [[0.274, 0.13, 0.0105, '#c2a24a'], [0.286, 0.112, 0.009, '#6d4a86'], [0.273, 0.085, 0.0095, '#75508a'], [0.284, 0.045, 0.008, '#6d4a86']]) add(ag, ball(r, 14), mat(col, 0.85), [s * px, py, 0.012 + 0.035 + (0.175 - py) * 0.39], { scale: [1, 1.35, 0.34], cast: false, zone: 'arm' + k });
     if (cfg.gale) for (const [px, py] of [[0.279, 0.075], [0.286, 0.09], [0.273, 0.1], [0.283, 0.118], [0.277, 0.055], [0.288, 0.06], [0.271, 0.07]]) add(ag, ball(0.0034, 10), mat('#c9574f', 0.7), [s * px, py, 0.012 + 0.035 + (0.175 - py) * 0.39], { scale: [1, 1, 0.6], cast: false, zone: 'arm' + k });
     if (cfg.dactylite === k) { const x = -0.027 + (s < 0 ? 2 : 1) * 0.018; add(h, ball(0.0128, 16), rougeM, [x, -0.085 - 0.031, -0.006], { scale: [1, 2.9, 1.05], zone: 'hand' + k }); }
@@ -408,7 +423,7 @@ function mount(container, opts = {}) {
     }
     g.computeVertexNormals(); return g;
   };
-  add(head, headShape(0), skin, [0, 0, 0], { zone: 'head' });
+  hotes.head = add(head, headShape(0), skin, [0, 0, 0], { zone: 'head' }); if (cfg.lune) head.scale.x *= 1 + 0.13 * cfg.lune;
   const coupe = (F, cfg) => (x, y, z) => { // implantation des cheveux : tempes dégarnies, pattes, nuque
     const ax = Math.abs(x), sm3 = q => q * q * (3 - 2 * q), front = F ? 0.56 - 0.1 * clamp(ax) : cfg.degarni ? 0.86 : 0.60 + 0.07 * gauss(ax - 0.42, 0.13), side = lerp(front, F ? -0.3 : -0.02, sm3(clamp((ax - 0.62) / 0.26))), line = lerp(-0.42, side, sm3(clamp((z + 0.35) / 0.5)));
     return y - line - (cfg.duvet ? 0.12 : 0);
@@ -421,7 +436,7 @@ function mount(container, opts = {}) {
   if (cfg.barbe) add(head, headShape(0.0045, (x, y, z) => Math.min(-0.30 - 0.12 * gauss(x, 0.28) - y + 0.22 * clamp(Math.abs(x) - 0.55), z + 0.05, 0.6 * (Math.hypot(x / 0.36, (y + 0.47) / 0.13) - 1))), hairM);
   for (const s of [-1, 1]) { add(head, ball(0.021, 18), skin, [s * 0.081, 0.093, -0.004], { scale: [0.42, 1.25, 0.85], rot: [0, s * 0.35, 0], zone: 'ear' }); add(head, ball(0.012, 14), nip, [s * 0.086, 0.093, 0.0], { scale: [0.3, 1.2, 0.8], rot: [0, s * 0.35, 0], cast: false }); }
   const nez = new THREE.Group(), nk = 1 - 0.36 * bb; nez.scale.setScalar(nk); nez.position.set(0, 0.088 * (1 - nk) - 0.008 * bb, 0.095 * (1 - nk)); head.add(nez);
-  add(nez, sweep([V(0, 0.118, 0.092), V(0, 0.098, 0.103), V(0, 0.079, 0.113)], [0.006, 0.0082, 0.0118], 16, 14), skin, [0, 0, 0], { zone: 'head' });
+  add(nez, sweep([V(0, 0.118, 0.092), V(0, 0.098, 0.103), V(0, 0.079, 0.113)], [0.006, 0.0082, 0.0118], 16, 14), skin, [0, 0, 0], { zone: 'head' }); hotes.nez = nez.children[0];
   for (const s of [-1, 1]) add(nez, ball(0.0072, 14), skin, [s * 0.0105, 0.0775, 0.1035]);
   const yeuxY = 0.107 - 0.011 * bb, sourcilY = 0.1335 - 0.004 * bb;
   const eyes = [], lids = [], lowLids = [], brows = [], pupils = [];
@@ -433,6 +448,7 @@ function mount(container, opts = {}) {
     add(eb, ball(0.0092, 22), mat(cfg.yeux || '#5d7f8c', 0.2), [0, 0, 0.0122], { scale: [1, 1, 0.66], cast: false, zone: 'eye' });
     pupils.push(add(eb, ball(0.0046, 16), mat('#0a0d0f', 0.1), [0, 0, 0.0162], { scale: [1, 1, 0.6], cast: false, zone: 'eye' }));
     add(eb, ball(0.0016, 8), new THREE.MeshBasicMaterial({ color: '#fff' }), [0.003, 0.0036, 0.0187], { cast: false });
+    if (cfg.oeil && cfg.oeil.tache && cfg.oeil.k === (s < 0 ? 'D' : 'G')) { add(eb, new THREE.TorusGeometry(0.0098, 0.0011, 10, 40), mat('#c8453f', 0.4), [0, 0, 0.0136], { cast: false, zone: 'eye' }); add(eb, ball(0.0024, 16), mat('#f4f1e4', 0.7), [-0.0038, -0.0036, 0.0174], { scale: [1.15, 0.95, 0.5], cast: false, zone: 'eye' }); }
     const half = new THREE.SphereGeometry(0.0189, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
     lids.push(add(e, half, skin, [0, 0, 0], { cast: false })); const lo = add(e, half, skin, [0, 0, 0], { cast: false }); lowLids.push(lo);
     const b = new THREE.Group(); b.position.set(s * 0.033, sourcilY, 0.0905 - 0.001 * bb); if (K) b.scale.set(1 - 0.15 * bb, 1 - 0.45 * bb, 1); head.add(b); brows.push(b);
@@ -464,8 +480,14 @@ function mount(container, opts = {}) {
   if (cfg.poils) { let g = 5; const R = () => (g = (g * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const x = (R() - 0.5) * 0.056, y = 0.006 + R() * 0.02; surTete(x, y, 0.0885 - x * x * 14 - (0.026 - y) * 0.35, 0.0011, '#2a1c14', 1.6); } }
   if (cfg.paupieres) for (const s of [-1, 1]) for (const [y, r] of [[-0.021, 0.0125], [0.0195, 0.0115]]) add(head, ball(r, 18), skin, [s * 0.0325, yeuxY + y, 0.081], { scale: [1.35, 0.6, 0.75], cast: false, zone: 'head' });
   if (cfg.nez) { const s = cfg.nez.k === 'D' ? -1 : 1, m = mat(cfg.nez.col, 0.2); add(nez, sweep([V(s * 0.0085, 0.073, 0.1065), V(s * 0.0095, 0.066, 0.1045), V(s * 0.0098, 0.0585, 0.1035)], [0.0028, 0.0026, 0.0017], 10, 10), m, [0, 0, 0], { zone: 'head' }); }
-  if (cfg.ganglion) { const s = cfg.ganglion === 'D' ? -1 : 1; const q = cfg.ganglionBas ? surf(s * 0.062, 0.472) : surf(s * 0.046, 0.52); add(torso, ball(0.0135 * (cfg.gros || 1), 18), skin, [q.p.x, q.p.y, q.p.z - 0.004], { scale: [1, 1.2, 0.9], zone: 'head' }); }
+  if (cfg.bosseNuque) { const q = surf(0, 0.455, false); add(torso, ball(0.052, 26), skin, [q.p.x, q.p.y, q.p.z + 0.024], { scale: [1.35, 0.95, 0.8], zone: 'trunk' }); }
+  if (cfg.ganglion) for (const s of cfg.ganglion === 'DG' ? [-1, 1] : [cfg.ganglion === 'D' ? -1 : 1]) { const q = cfg.ganglionBas ? surf(s * 0.062, 0.472) : surf(s * 0.046, 0.52); add(torso, ball(0.0135 * (cfg.gros || 1), 18), skin, [q.p.x, q.p.y, q.p.z - 0.004], { scale: [1, 1.2, 0.9], zone: 'head' }); }
   if (cfg.collier) { const c = add(torso, new THREE.LatheGeometry([[0.066, 0.482], [0.078, 0.486], [0.077, 0.53], [0.073, 0.566], [0.063, 0.57], [0.063, 0.54]].map(([x, y]) => new THREE.Vector2(x, y)), 40), mat('#f0ede4', 0.8, { side: THREE.DoubleSide }), [0, 0, 0.004]); add(torso, roundBox(0.05, 0.03, 0.008, 0.003), mat('#3d6fb5', 0.8), [0, 0.51, 0.081]); }
+  // Signes de la peau (js/signes3d.js) ; les chevilles gonflées gardent l'empreinte du doigt
+  const ligne = (pts, t) => { let i = 0; while (i < pts.length - 2 && (pts[0][0] < pts[1][0] ? t > pts[i + 1][0] : t < pts[i + 1][0])) i++; const [a, x, y] = pts[i], [b, X, Y] = pts[i + 1], u = clamp((t - a) / (b - a)); return [lerp(x, X, u), lerp(y, Y, u)]; };
+  const axes = { jambe: (s, z) => { const [x, y] = ligne([[0.04, 0.085, 0], [0.24, 0.105, 0.05], [0.44, 0.115, 0.075], [0.64, 0.11, 0.01], [0.8, 0.1, -0.045]], z); return V(s * x, y, z); }, bras: (s, y) => { const [x, z] = ligne([[0.402, 0.15, -0.008], [0.388, 0.205, -0.002], [0.29, 0.246, 0], [0.175, 0.272, 0.012], [0.07, 0.283, 0.052], [-0.045, 0.277, 0.105]], y); return V(s * x, y, z); } };
+  const godets = cfg.oedemes || cfg.grosseJambe || cfg.mollet && cfg.jambesNues ? (cfg.oedemes ? ['D', 'G'] : [cfg.grosseJambe || cfg.mollet]).map(k => ({ sur: 'leg' + k, en: [0.735, 0.1], w: 0.13, h: 0.13, touche: 'creux', g: 'ex_mollets', appui: true, apres: !cfg.oedemes })) : [];
+  const signes = poserSignes([...(cfg.signes || []), ...godets], { hotes, axes, peau: baseSkin, suivre: track }); let traces = [], signeVu = null, tour = 0, rasT = 0; const rasDe = V(), montres = new Set();
   // Barbe naissante et sueur
   const dropM = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.05, transparent: true, opacity: 0, envMapIntensity: 2 }), drops = [];
   for (const [x, y, z] of [[-0.045, 0.158, 0.074], [-0.018, 0.166, 0.082], [0.022, 0.161, 0.084], [0.05, 0.152, 0.073], [0.066, 0.12, 0.052], [-0.068, 0.112, 0.05], [0.036, 0.172, 0.072], [-0.03, 0.149, 0.088]]) drops.push(add(head, ball(0.0026, 10), dropM, [x, y, z], { scale: [1, 1.5, 0.8], cast: false }));
@@ -552,12 +574,20 @@ function mount(container, opts = {}) {
   function setView(name) {
     const v = VIEWS[name]; if (!v) return;
     if (cfg.couche && v.sit) { on.say && on.say('Rachis non vérifié : on ne l’assoit pas, on ne le retourne pas seul.'); return; } viewName = name; auto = true; focus = null;
-    goal.t.set(...(cfg.couche && { visage: [0, 0.93, -0.62], thorax: [0, 0.9, -0.28], bras: [0, 0.88, -0.1], ventre: [0, 0.9, -0.1] }[name] || cfg.assise && { visage: [0, 1.37, -0.12], thorax: [0, 1.12, 0] }[name] || v.t)); goal.th = v.th; goal.ph = cfg.couche && ['visage', 'thorax', 'bras', 'ventre'].includes(name) ? 0.5 : v.ph; goal.r = vr(name); if (K) focus = anch[name];
+    goal.t.set(...(cfg.couche && { visage: [0, 0.93, -0.62], thorax: [0, 0.9, -0.28], bras: [0, 0.88, -0.1], ventre: [0, 0.9, -0.1] }[name] || cfg.assise && { visage: [0, 1.37, -0.12], thorax: [0, 1.12, 0] }[name] || v.t)); goal.th = v.th; goal.ph = cfg.couche && ['visage', 'thorax', 'bras', 'ventre'].includes(name) ? 0.5 : v.ph; goal.r = vr(name); signeVu = null; if (K) focus = anch[name];
     if (!!v.sit !== !!(held && held.back)) lift();
     on.view && on.view(name);
   }
   // Gros plan : les yeux ou les pieds
   function zoomOn(name) { if (viewName !== name) setView(name); auto = false; if (K) { focus = name === 'visage' ? anch.visage : anch.pieds; goal.r = (name === 'visage' ? 0.55 * K.tete : 0.7) * K.k * fit(); if (name !== 'visage') { goal.th = 0.02; goal.ph = 0.72; } return; } if (name === 'visage') { head.updateWorldMatrix(true, false); goal.t.copy(head.localToWorld(V(0, 0.1, 0.05))); goal.r = 0.5 * fit(); } else { goal.t.set(0, 0.86, 0.84); goal.th = 0.02; goal.ph = 0.72; goal.r = 0.72 * fit(); } }
+  // Gros plan sur un signe, de face par rapport à la peau
+  function montrer(s, garde) {
+    const dos = s.sur === 'trunk' && s.en[2] === false; if (dos && cfg.couche) return;
+    setView(dos ? 'dos' : s.sur === 'trunk' ? (s.en[1] > 0.25 ? 'thorax' : 'ventre') : /^(arm|hand)/.test(s.sur) ? 'bras' : /^(head|nez)/.test(s.sur) ? 'visage' : 'jambes'); auto = false; focus = s.ancre; signeVu = s; cam.thS = undefined;
+    const n = s.n.clone().transformDirection(s.hote.matrixWorld); if (!dos) { goal.th = clamp(Math.atan2(n.x, n.z + 0.35), -1.5, 1.5); goal.ph = clamp(Math.acos(clamp(n.y, -1, 1)), 0.4, 1.3); } goal.r = Math.max(0.3, Math.max(s.w, s.h) * 2.5) * fit(); if (!garde) tour++;
+  }
+  function visite(l) { const n = ++tour; l.forEach((s, i) => { const f = () => { if (!alive || tour !== n) return; montrer(s, true); if (s.appui) setTimeout(() => alive && tour === n && presser(s, s.ancre.getWorldPosition(V())), 1500); }; i ? setTimeout(f, i * 5200) : f(); }); }
+  function presser(s, monde) { const e = signes.presser(s, monde); if (e) { traces.push(e); if (traces.length > 5) traces.shift().jeter(); } }
   const genoux = () => { setView('jambes'); auto = false; if (!K) goal.t.set(-0.02, 0.84, 0.52); goal.th = -0.95; goal.ph = 1.08; goal.r = 1.0 * fit(); };
   const gros2 = r => { setView('dos'); if (!lesion || viewName !== 'dos') return; focus = lesion; auto = false; goal.r = r * fit(); };
   const fit = () => Math.max(1, 1.12 / (camera.aspect || 1)) ** 0.8;
@@ -603,14 +633,14 @@ function mount(container, opts = {}) {
     const dx = e.clientX - o.x, dy = e.clientY - o.y; o.x = e.clientX; o.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
     if (mode === 'pinch' && ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (d > 0) goal.r = clamp(goal.r * pinch / d, focus ? 0.12 : 0.6, 3.4); pinch = d; auto = false; return; }
     if (mode === 'probe') { const h = cast(e); if (h && h.object.userData.zone === 'trunk') { const q = local(h); place(q.p, q.n); } return; }
-    if (mode === 'orbit' && moved > 6) { auto = false; const c = VIEWS[viewName].th; goal.th = clamp(goal.th - dx * 0.006, c - 1.1, c + 1.1); goal.ph = clamp(goal.ph - dy * 0.005, 0.35, 1.45); }
+    if (mode === 'orbit' && moved > 6) { auto = false; tour++; const c = signeVu ? cam.thS ?? (cam.thS = goal.th) : VIEWS[viewName].th; if (!signeVu) cam.thS = undefined; goal.th = clamp(goal.th - dx * 0.006, c - 1.1, c + 1.1); goal.ph = clamp(goal.ph - dy * 0.005, 0.35, 1.45); }
   }
   function up(e) {
     if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId);
     if (mode === 'orbit' && moved <= 6 && e.type === 'pointerup') tap(cast(e));
     if (!ptr.size) mode = null; else if (mode === 'pinch') mode = 'wait';
   }
-  function wheel(e) { e.preventDefault(); goal.r = clamp(goal.r * Math.exp(e.deltaY * 0.0012), focus ? 0.12 : 0.6, 3.4); auto = false; }
+  function wheel(e) { e.preventDefault(); tour++; goal.r = clamp(goal.r * Math.exp(e.deltaY * 0.0012), focus ? 0.12 : 0.6, 3.4); auto = false; }
   dom.addEventListener('pointerdown', down); dom.addEventListener('pointermove', move); dom.addEventListener('pointerup', up); dom.addEventListener('pointercancel', up); dom.addEventListener('wheel', wheel, { passive: false });
 
   function tap(h) {
@@ -621,6 +651,12 @@ function mount(container, opts = {}) {
     if (z === 'sha') return on.act('com_hygiene', 'spray');
     if (z === 'mute') return on.mute && on.mute();
     if (z === 'scope') return on.act('ex_constantes', 'clic');
+    const sg = ['main', 'oeil', 'lampe'].includes(tool) && signes.en(h.object, h.point);
+    if (sg) { // regarder de près, appuyer, ou éclairer de côté : l'app montre, elle ne nomme pas
+      tour++; if (tool === 'main') presser(sg, h.point); else montrer(sg);
+      if (tool === 'lampe') { rasT = 9; const n = sg.n.clone().transformDirection(sg.hote.matrixWorld), c = sg.ancre.getWorldPosition(V()), u = V(0, 1, 0).cross(n); if (u.lengthSq() < 0.05) u.set(1, 0, 0); rasDe.copy(c).addScaledVector(u.normalize(), -0.42).addScaledVector(n, 0.13); torch.target.position.copy(c); }
+      if (sg.g && !montres.has(sg.g)) { montres.add(sg.g); on.act(sg.g, 'clic'); } return;
+    }
     const arm = /^(arm|fore|hand)[DG]$/.test(z), leg = /^(leg|foot)[DG]$/.test(z), y = z === 'trunk' ? trunk.worldToLocal(h.point.clone()).y : 0;
     if (z === 'plaie') return on.act('ex_plaie', 'clic');
     if (z === 'lesion') return on.act(cfg.escarre ? 'es_peau' : 'km_abcde', 'clic');
@@ -792,7 +828,9 @@ function mount(container, opts = {}) {
     // Brassard
     if (cuffRun) { cuffRun.t += dt; const g = 1 + 0.06 * Math.min(1, cuffRun.t); cuffs[cuffRun.k].scale.set(1, 1, g); if (cuffRun.t > 3) { const kk = cuffRun.k; cuffs[kk].scale.set(1, 1, 1); cuffRun = null; on.tension(kk); } }
     // Lampe
-    torchT = Math.max(0, torchT - dt); torch.intensity = torchT > 0 ? 5 * clamp((cam.r / 0.92) ** 2.4, 0.12, 1) : 0; torch.position.copy(camera.position); const pu = lerp(pupils[cfg.oeil && cfg.oeil.k === 'D' ? 1 : 0].scale.x, cfg.myosis ? 0.24 : torchT > 0 ? 0.55 : 1, ease(dt, 6)); const O = cfg.oeil, oi = O && O.pupille ? (O.k === 'D' ? 0 : 1) : -1; pupils.forEach((p, i) => { if (i === oi) { const q = O.pupille * (O.fixe ? 1 : 0.6 + 0.4 * pu); p.scale.set(q, q, 0.6); } else p.scale.set(pu, pu, 0.6); });
+    torchT = Math.max(0, torchT - dt); torch.intensity = torchT > 0 ? 5 * clamp((cam.r / 0.92) ** 2.4, 0.12, 1) : 0; torch.position.copy(camera.position); rasT = Math.max(0, rasT - dt); { const o = clamp(rasT * 1.5) * clamp((9 - rasT) * 2 + 0.15); if (rasT > 0) { torch.position.copy(rasDe); torch.intensity = 2.6 * o; torch.angle = 0.5; } else torch.angle = 0.16; sun.intensity = 2.6 * (1 - 0.8 * o); ciel.intensity = 0.75 * (1 - 0.55 * o); fill.intensity = 0.55 * (1 - 0.7 * o); scene.environmentIntensity = 0.42 * (1 - 0.6 * o); }
+    traces = traces.filter(e => { e.t += dt; if (e.t > e.dure) { e.jeter(); return false; } e.x.material.opacity = clamp((e.dure - e.t) / (e.dure > 5 ? 4 : 1.6)); return true; });
+    const pu = lerp(pupils[cfg.oeil && cfg.oeil.k === 'D' ? 1 : 0].scale.x, cfg.myosis ? 0.24 : torchT > 0 ? 0.55 : 1, ease(dt, 6)); const O = cfg.oeil, oi = O && O.pupille ? (O.k === 'D' ? 0 : 1) : -1; pupils.forEach((p, i) => { if (i === oi) { const q = O.pupille * (O.fixe ? 1 : 0.6 + 0.4 * pu); p.scale.set(q, q, 0.6); } else p.scale.set(pu, pu, 0.6); });
     // Stéthoscope
     if (held) {
       if (!st.paused) held.t += dt;
@@ -818,17 +856,19 @@ function mount(container, opts = {}) {
         eveil0.gcs ??= Math.min(s.gcs, opts.gcs0 ?? s.gcs); const mieux = eveil0.gcs < 14 && s.gcs >= eveil0.gcs + 3;
         cfg.coma = !mieux && eveil0.coma; cfg.confus = !mieux && eveil0.confus; cfg.somnolent = mieux ? 0 : eveil0.somnolent; if (mieux) cfg.tremble = 0;
       }
-      const back = st.paused && !s.paused && held; Object.assign(st, s); if (back) setTimeout(() => held && on.probe && on.probe(lastSnd), 0); }, talk(x) { talking = !!x; }, talkFor(ms) { talkUntil = now2() + ms; }, parent(x) { if (papa) { if (x === true || !x) { papa.parle = !!x; if (!x) papa.fin = 0; } else papa.fin = now2() + x; } }, setTool, setView, showHints(x) { hints = guided = !!x; }, setMute: drawBell,
+      const back = st.paused && !s.paused && held; Object.assign(st, s); if (back) setTimeout(() => held && on.probe && on.probe(lastSnd), 0); }, talk(x) { talking = !!x; }, talkFor(ms) { talkUntil = now2() + ms; }, parent(x) { if (papa) { if (x === true || !x) { papa.parle = !!x; if (!x) papa.fin = 0; } else papa.fin = now2() + x; } }, setTool, setView(n) { tour++; setView(n); }, showHints(x) { hints = guided = !!x; }, setMute: drawBell,
     holdBreath(s) { holdT = s; deepT = 0; }, deepBreath(s) { deepT = s; holdT = 0; }, // Gestes demandés par écrit : la chambre les montre
     geste(id) {
       if (['ex_cutane', 'ex_resp_ped', 'ex_abdo', 'sc_exam', 'sc_adams', 'sc_neuro'].includes(id)) souleve = 45;
+      const vus = signes.poses.filter(s => s.g === id && (cfg.jambesNues || !s.sur.startsWith('leg'))); montres.add(id); tour++;
+      if (vus.length) { lift(); if (id === 'ex_cutane' && K) souleve = 45; const l = vus.filter(s => !s.bis), n = tour; if (vus[0].apres) setTimeout(() => alive && tour === n && visite(l), 5000); else { visite(l); if (id === 'ex_mollets' && cfg.paupieres) setTimeout(() => alive && tour === n + 1 && zoomOn('visage'), 11000); return; } }
       if (id === 'ex_meninge') { if (!cfg.collier) { nuqueT = 3.2; setView('visage'); } }
       else if (id === 'ex_pupilles') { zoomOn('visage'); torch.target.position.copy(goal.t); torchT = 5; }
       else if (id === 'kv_hallpike') { nystT = 16; zoomOn('visage'); }
       else if (id === 'ex_otoscopie') { zoomOn('visage'); otoscope(); }
       else if (id === 'ex_fontanelle' && K) { zoomOn('visage'); focus = anch.crane; goal.ph = 0.62; goal.th = -0.5; goal.r = 0.5 * K.k * K.tete * fit(); }
       else if (id === 'ex_hydratation' && K) zoomOn('visage');
-      else if (id === 'ex_ganglions' && cfg.ganglion) { zoomOn('visage'); goal.th = 0.75; goal.ph = 1.35; }
+      else if (id === 'ex_ganglions' && cfg.ganglion) { zoomOn('visage'); goal.th = 0.75; goal.ph = 1.35; if (!K) { goal.t.y -= cfg.ganglionBas ? 0.17 : 0.13; goal.t.z += 0.02; goal.r = 0.52 * fit(); if (cfg.ganglion === 'DG') goal.th = 0.1; } }
       else if (id === 'ex_resp_ped') setView('thorax');
       else if (id === 'ex_cutane' && K && !cfg.angiome) setView('ensemble');
       else if (id === 'kp_hanche') { setView('jambes'); hipT = 10; }
@@ -849,6 +889,12 @@ function mount(container, opts = {}) {
       else if (id === 'av_langage' || id === 'av_champ') setView('visage');
       else if (id === 'av_moteur') { this.armsUp(); legT = 12; }
       else if (id === 'av_reflexes') { zoomOn('jambes'); toeT = 5; }
+      else if (id === 'ex_plaie' && (cfg.ongle || cfg.intertrigo)) { zoomOn('jambes'); focus = hotes['toe' + (cfg.ongle || cfg.intertrigo)]; goal.r = 0.25 * fit(); goal.ph = 0.72; }
+      else if (id === 'ex_membre' && cfg.synovites) { lift(); setView('bras'); focus = wrists.D; auto = false; goal.r = 0.38 * fit(); goal.ph = 0.6; goal.th = 0.25; const n = ++tour; setTimeout(() => { if (alive && tour === n) { focus = wrists.G; } }, 4500); }
+      else if (id === 'ex_membre' && cfg.grosOrteil) { zoomOn('jambes'); focus = hotes['mtp' + cfg.grosOrteil]; goal.r = 0.4 * fit(); goal.th = cfg.grosOrteil === 'D' ? 0.95 : -0.95; goal.ph = 0.62; }
+      else if (id === 'ex_membre' && cfg.epaulette) { lift(); setView('thorax'); goal.r *= 0.95; }
+      else if (id === 'ex_membre' && (cfg.varum || cfg.bosseOs || cfg.chevillesGonflees)) { setView('jambes'); auto = false; goal.th = cfg.varum ? -0.05 : -0.4; if (cfg.varum) goal.ph = 0.75; if (cfg.chevillesGonflees) { goal.t.set(0, 0.84, 0.76); goal.r = 0.95 * fit(); goal.ph = 0.75; goal.th = 0; } if (cfg.bosseOs) { goal.t.set(0, 0.87, 0.4); goal.r = 0.95 * fit(); goal.th = -0.75; } }
+      else if (id === 'ke_fluo' || id === 'ke_av' && cfg.oeil && cfg.oeil.tache || id === 'ex_inspection' && cfg.lune) { zoomOn('visage'); if (id === 'ke_fluo') { focus = eyes[cfg.oeil.k === 'D' ? 0 : 1]; goal.r = 0.24 * fit(); } }
       else if (id === 'ex_plaie' && cfg.plaieMain) { lift(); setView('bras'); focus = wrists[cfg.plaieMain.k]; goal.r = 0.62 * fit(); }
       else if (id === 'ex_membre' && cfg.cheville) { setView('jambes'); focus = feet[cfg.cheville === 'D' ? 0 : 1]; goal.r = 0.85 * fit(); goal.th = -0.95; goal.ph = 0.95; }
       else if (id === 'ex_membre' && (cfg.court || cfg.cuisse) || id === 'ex_mollets' && cfg.mollet) { setView('jambes'); goal.r *= cfg.court ? 1 : 0.8; }
@@ -861,7 +907,7 @@ function mount(container, opts = {}) {
       else if (id === 'ex_examen') { if (cfg.poils) zoomOn('visage'); else setView('ensemble'); }
       else if (id === 'ex_neuro') { if (cfg.ptosis || cfg.repos) { cfg.ptosis ? zoomOn('visage') : setView('bras'); return; } if (cfg.sequence) { cfg.sequence.forEach((g, i) => (i ? setTimeout(() => alive && this.geste(g), i * 7500) : this.geste(g))); return; } if (cfg.regard) return; if (K && K.age < 4) { setView('ensemble'); return; } if (cfg.babinski) { zoomOn('jambes'); toeT = 5; kick = { i: 1, t: 0 }; } else if (!cfg.coma && !cfg.confus) this.armsUp(); }
     }, armsUp() { raise = 6; lift(); if (viewName !== 'ensemble') setView('ensemble'); },
-    get tool() { return tool; }, get view() { return viewName; },
+    _signes: signes, _presser: presser, _montrer: montrer, get tool() { return tool; }, get view() { return viewName; },
     // Pour les tests : position à l'écran d'un point du tronc
     screenOf(x, y, front = true) { const q = trunk.localToWorld(surf(x, y, front).p).project(camera), b = dom.getBoundingClientRect(); return { x: b.left + (q.x + 1) / 2 * b.width, y: b.top + (1 - q.y) / 2 * b.height }; },
     _step: s => { for (let i = 0; i < s * 30; i++) step(1 / 30); renderer.render(scene, camera); }, _info: () => renderer.info.render,
