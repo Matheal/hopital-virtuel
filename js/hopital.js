@@ -129,7 +129,7 @@ const Hopital = (() => {
           if (m === 'stop' && !ok) for (const x of d.erreurs) if (!x.stop && test(x.re, n)) { ok = true; faits.push('-' + x.id); dit.push('C’est noté, je n’en donne pas.'); break; }
           return ok;
         };
-        if (!passe(cl.mode, cl.n) && !cl.propre && cl.mode === 'stop') passe('go', cl.n);
+        if (!passe(cl.mode, cl.n) && !cl.propre && cl.mode !== 'go') passe('go', cl.n);
       }
       // Attendu plus tard : l'équipe le dit, sans pénalité
       if (!faits.length) for (const o of d.ordres) if ((o.de || 1) > j && L.some(c => convient(o, c.mode) && test(o.re, c.n))) { dit.push(o.tot || (o.id === 'sortie' ? 'Le senior : « C’est trop tôt pour le laisser sortir. »'.replace('le laisser', Hopital.sexe(S, k) === 'F' ? 'la laisser' : 'le laisser') : 'Le senior : « Attends un peu avant de faire ça. »')); faits.push('tot'); break; }
@@ -317,9 +317,10 @@ function renderService(infos = []) {
     <div class="h3d-aide">${tactile ? 'Pouce gauche : marcher. Pouce droit : regarder.' : 'Flèches ou ZQSD : marcher. Glisser : regarder. Maj : courir. <button class="lien" id="h3d-viser">Regarder sans cliquer</button>'}</div></div>`;
   const heure = () => { document.getElementById('h3d-heure').textContent = `${majus(HOPITAL.jourDe(S.jour))} ${Hopital.heure(S.t)}`; };
   const dire = l => { const $i = document.getElementById('h3d-infos'); if (!$i || !l.length) return; $i.innerHTML = `${l.map(i => `<p>${i}</p>`).join('')}<button class="btn" id="h3d-ok">Fermer</button>`; $i.hidden = false; document.getElementById('h3d-ok').onclick = () => { $i.hidden = true; }; };
-  h3d = window.Hopital3D.mount(document.getElementById('h3d-vue'), { patients: gens3d(), pose: pose3d, pause: () => !$modal.hidden, on: {
+  h3d = window.Hopital3D.mount(document.getElementById('h3d-vue'), { patients: gens3d(), pose: pose3d, pause: () => !$modal.hidden || !!document.querySelector('.h3d-parle'), on: {
+    parler: ouvreDiscussion, telephone: ouvreTelephone, ordinateur: ouvreOrdinateur, chariot: ouvreChariot,
     lit: k => (S.t >= Hopital.FIN || !Hopital.present(S.p[k]) ? renderDossier(k) : visiter(k)), dossier: k => renderDossier(k),
-    transmissions: openTransmissions, resultats: openResultats, nResultats: () => Object.keys(S.p).reduce((a, k) => a + (Hopital.present(S.p[k]) ? Hopital.nonLus(S, k).length : 0), 0),
+    transmissions: openTransmissions, nResultats: () => Object.keys(S.p).reduce((a, k) => a + (Hopital.present(S.p[k]) ? Hopital.nonLus(S, k).length : 0), 0),
     cafe() { if (S.t >= Hopital.FIN) return dire(['Il est tard. Rentre chez toi : la sortie est dans le hall.']); const nv = Hopital.avancer(S, 60); sauveStage(); heure(); h3d.maj(gens3d()); dire(nv.length ? phrasesH(nv) : ['Une heure passe. Rien de nouveau.']); },
     sortie: finirJournee, ascenseur: choixEtage, lance() { const a = document.querySelector('.h3d-aide'); if (a && tactile) a.hidden = true; },
     lent() { dire(['L’image est lente sur cet appareil. Le bouton « Plan » permet de jouer sans la 3D.']); },
@@ -330,6 +331,60 @@ function renderService(infos = []) {
   document.getElementById('h-plan').onclick = () => { vue3d(false); renderPlan(); };
   const $v = document.getElementById('h3d-viser'); if ($v) $v.onclick = () => { $v.blur(); h3d.viser(); };
   window.scrollTo(0, 0);
+}
+// ───────── Discussion avec un collègue, ou au téléphone (réponses : js/collegues.js) ─────────
+let memoCol = {}; // { jour, qui: { memo, log } } : la conversation reprend où elle en était dans la journée
+function memoDe(qui) { const cle = `${stage.jour}:${stage.mode}`; if (memoCol.S !== stage || memoCol.cle !== cle) memoCol = { S: stage, cle, qui: {} }; return memoCol.qui[qui] = memoCol.qui[qui] || { memo: {}, log: [] }; }
+function majVue(nv = []) {
+  const $h = document.getElementById('h3d-heure'); if ($h) $h.textContent = `${majus(HOPITAL.jourDe(stage.jour))} ${Hopital.heure(stage.t)}`;
+  if (h3d) h3d.maj(gens3d()); return nv;
+}
+function ouvreDiscussion(qui) {
+  const S = stage, tel = Collegues.TEL[qui], Q = tel ? { nom: tel.nom, role: 'Au téléphone', ic: '☎️', voix: 'f', accueil: tel.dit, ex: 'Présente-toi, puis dis pour qui et pourquoi.' } : Collegues.QUI[qui], M = memoDe(qui), $h = document.querySelector('.h3d'); if (!$h) return;
+  document.querySelector('.h3d-parle')?.remove();
+  const $p = document.createElement('section'); $p.className = 'h3d-parle'; $p.setAttribute('aria-label', `Discussion : ${Q.nom}`);
+  $p.innerHTML = `<header><div><b>${Q.ic} ${esc(Q.nom)}</b><small>${esc(Q.role)}</small></div><button class="btn" id="p-fin">${tel ? 'Raccrocher' : 'Partir'}</button></header><div class="p-log" aria-live="polite"></div>
+    <form class="p-form"><button type="button" class="btn" id="p-mic" title="Parler" aria-label="Parler" ${Voice.canListen() ? '' : 'disabled'}>🎤</button><input id="p-txt" autocomplete="off" aria-label="Ta phrase" placeholder="${esc(Q.ex)}" enterkeyhint="send"><button class="btn primary" type="submit">Dire</button></form>`;
+  $h.append($p); $h.classList.add('discute');
+  const $l = $p.querySelector('.p-log'), $t = $p.querySelector('#p-txt'), $m = $p.querySelector('#p-mic'), la = () => $p.isConnected && stage === S;
+  const bulle = (moi, txt) => { const d = document.createElement('p'); d.className = moi ? 'moi' : ''; d.textContent = txt; $l.append(d); $l.scrollTop = $l.scrollHeight; };
+  const repond = l => { l.forEach(x => { M.log.push([0, x]); bulle(0, x); }); const t = l.join(' '); if (h3d) h3d.bouge(Math.min(9000, 600 + t.length * 55)); if (settings.tts) { Voice.hush(); Voice.speak(t, Q.voix); } };
+  const ferme = () => { Voice.stop(); Voice.hush(); $p.remove(); $h.classList.remove('discute'); if (h3d) h3d.parle(null); if (tel) delete memoCol.qui[qui]; };
+  if (h3d && !tel) h3d.parle(qui);
+  M.log.forEach(([m, x]) => bulle(m, x)); if (!M.log.length) repond([Q.accueil]);
+  $p.querySelector('#p-fin').onclick = ferme; $p.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') ferme(); };
+  $m.onclick = () => { if (Voice.isListening()) return Voice.stop(); Voice.hush(); $m.classList.add('on'); Voice.listen({ onInterim: x => { $t.value = x; }, onFinal: x => { $t.value = x; if (la() && settings.autoSend) $p.querySelector('form').requestSubmit(); }, onEnd: () => $m.classList.remove('on'), onError: e => { $m.classList.remove('on'); if (e !== 'aborted' && la()) bulle(0, e === 'not-allowed' ? '🎤 Le micro est refusé : autorise-le pour ce site, ou écris.' : '🎤 Je n’ai rien entendu. Réessaie, ou écris.'); } }); };
+  $p.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); const txt = $t.value.trim(); if (!txt || $p.dataset.occupe) return; $t.value = ''; M.log.push([1, txt]); bulle(1, txt);
+    if (S.t >= Hopital.FIN && !/^(infirmier|accueil)$/.test(qui)) return repond(['La journée est finie. On en reparle demain matin.']);
+    let r = Collegues.repond(S, qui, txt, M.memo);
+    if (r.rate && settings.ai && Cloud.enabled && Cloud.loggedIn && navigator.onLine) { // phrase non comprise : IA de secours, comme dans le dossier
+      $p.dataset.occupe = 1; const c = casH(r.k), i = await Cloud.understand(r.rate, Hopital.actions(S, r.k), `ordre médical dit à l’infirmier pour un patient de ${c.patient.age} ans : ${Hopital.D(S, r.k).motif}`).catch(() => null); delete $p.dataset.occupe;
+      if (!la()) return; if (i && i.id && i.confiance >= 0.8) { const z = Collegues.donne(S, r.k, r.rate, i.id); if (z.ordre) r = z; }
+    }
+    const nv = r.min ? Hopital.avancer(S, r.min) : []; sauveStage(); majVue(); repond(r.dit); if (nv.length) phrasesH(nv).forEach(x => { const d = document.createElement('p'); d.className = 'info'; d.innerHTML = x; $l.append(d); $l.scrollTop = $l.scrollHeight; });
+    if (r.act === 'transmissions') { ferme(); return openTransmissions(); }
+    if (r.fin) setTimeout(() => { if (la()) ferme(); }, 1200); else if (!matchMedia('(pointer: coarse)').matches) $t.focus();
+  };
+  if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => $t.focus(), 60); // après la touche E, pour ne pas l'écrire dans le champ
+}
+function ouvreTelephone() {
+  openModal(`<h3>☎️ Qui appelles-tu ?</h3><div class="h3d-etages">${Object.entries(Collegues.TEL).map(([id, t]) => `<button class="btn" data-tel="${id}">${esc(t.nom)}</button>`).join('')}</div><p class="small muted">Prépare ton appel : qui tu es, quel patient, ce qui se passe, ce que tu attends.</p><div class="row"><button class="btn" id="m-close">Reposer le combiné</button></div>`);
+  document.getElementById('m-close').onclick = closeModal;
+  document.querySelectorAll('[data-tel]').forEach(b => b.onclick = () => { closeModal(); ouvreDiscussion(b.dataset.tel); });
+}
+function ouvreOrdinateur() {
+  const S = stage;
+  openModal(`<h3>💻 Ordinateur</h3><button class="btn primary" id="o-res">🧪 Résultats</button><p><b>Dossiers et prescriptions</b></p><div class="h3d-etages">${gens3d().map(g => `<button class="btn" data-dos="${g.k}"><b>${g.ch}</b> ${esc(g.nom)} <small>${esc(g.etat)}${g.la && Hopital.nonLus(S, g.k).length ? ' · nouveau résultat' : ''}</small></button>`).join('')}</div><div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
+  document.getElementById('m-close').onclick = closeModal; document.getElementById('o-res').onclick = openResultats;
+  document.querySelectorAll('[data-dos]').forEach(b => b.onclick = () => { closeModal(); renderDossier(b.dataset.dos); });
+}
+const gestesPrets = (S, k) => { const p = S.p[k]; return Hopital.present(p) ? Hopital.D(S, k).ordres.filter(o => o.geste && p.f[o.id] && p.f[o.id].j === S.jour && !(p.g || {})[o.id] && STATION_BY_ID[o.geste]) : []; };
+function ouvreChariot() {
+  const S = stage, l = S.t >= Hopital.FIN ? [] : Object.keys(S.p).flatMap(k => gestesPrets(S, k).map(o => ({ k, o })));
+  openModal(`<h3>🧤 Chariot de soins</h3>${l.length ? `<p>Pour quel geste prépares-tu le matériel ?</p><div class="h3d-etages">${l.map(({ k, o }, i) => `<button class="btn" data-g="${i}">${esc(o.l)} <small>${nomH(k)}, chambre ${Hopital.D(S, k).ch}</small></button>`).join('')}</div>` : '<p>Aucun geste à faire pour l’instant. Prescris-le d’abord, dans le dossier ou auprès de Camille : il apparaîtra ici le jour même.</p>'}<div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
+  document.getElementById('m-close').onclick = closeModal;
+  document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { closeModal(); const { k, o } = l[+b.dataset.g]; gesteH(k, o.id); });
 }
 function choixEtage(ici) {
   const E = [['5', 'Pédiatrie'], ['4', 'Cardiologie'], ['3', 'Médecine interne', 'etage'], ['2', 'Pneumologie'], ['1', 'Neurologie'], ['0', 'Hall', 'hall']];
@@ -352,7 +407,7 @@ function openResultats() {
 function renderDossier(k, infos = []) {
   stopStation(); const S = stage, p = S.p[k], d = Hopital.D(S, k), c = casH(k), la = Hopital.present(p), x = la ? d.jour(p, S.jour) : null, ap = la && Hopital.appel(S, k), vu = p.v[S.jour] != null;
   const res = Hopital.pretes(S, k).slice().reverse(), att = p.res.filter(r => !Hopital.pretes(S, k).includes(r));
-  const gestes = la ? d.ordres.filter(o => o.geste && p.f[o.id] && p.f[o.id].j === S.jour && !(p.g || {})[o.id] && STATION_BY_ID[o.geste]) : [];
+  const gestes = gestesPrets(S, k);
   $app.innerHTML = `<div class="debrief garde hv h-large">${barreH('← Retour dans le service')}
     <div class="h-tete"><span class="h-num">${d.ch}</span><div><h2>${nomH(k)}, ${esc(ageDe(c))}</h2><p class="muted">${esc(d.motif)}</p></div></div>
     ${ap ? `<div class="h-appel" role="status">📟 <b>L’infirmier·e t’appelle :</b> « ${esc(ap.txt)} » Réponds-lui ci-dessous.</div>` : ''}

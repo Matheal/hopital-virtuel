@@ -271,7 +271,7 @@ const HOPITAL = (() => {
   };
 
   // ───────────────────────── Chambre 17 : M. Gauthier ─────────────────────────
-  const PLEV = '\\b(ponction\\w*|ponctionn\\w*|thoracocentese|evacu\\w*).*(pleur\\w*|plevre|epanchement|liquide)|\\bponction\\b|\\bevacuatrice\\b|\\bthoracocentese\\b';
+  const PLEV = '\\b(ponction\\w*|ponctionn\\w*|thoracocentese|evacu\\w*).*(pleur\\w*|plevre|epanchement|liquide)|\\bponction\\b|\\bevacuatrice\\b|\\bthoracocentese\\b|^((on|je|il|va|vais|veux|faut|voudrais|doit|peut|tu|peux|la|le|une|faire|fais|aussi) )*ponction\\w*( (la|le|ce matin|aujourd hui|maintenant))*$';
   const gauthier = {
     base: 'pneumo-pleuresie', ch: 17, motif: 'Essoufflement, épanchement pleural droit',
     dossier: ['71 ans, ancien ouvrier des chantiers navals (30 ans, exposé à l’amiante). Ancien fumeur, 25 paquets-années. Essoufflé depuis 2 semaines, a perdu 5 kg.', 'Radiographie : épanchement pleural droit, moitié du poumon. Échographie : épanchement moyen, plèvre épaissie.', 'NFS et BNP normaux, CRP 18 mg/L. Coagulation normale. Poids 70 kg.', 'Il marche dans le couloir.'],

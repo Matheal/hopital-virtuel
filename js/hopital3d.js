@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from '../vendor/three/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from '../vendor/three/jsm/utils/BufferGeometryUtils.js';
-import { roundBox, sweep, canvasTex } from './room3d.js';
+import { roundBox, sweep, loft, canvasTex } from './room3d.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -74,7 +74,7 @@ function mount(boite, opts = {}) {
   const point = (id, p, nom, fn, o = {}) => { const q = V(...p).applyMatrix4(M); N.pts.push({ id, x: q.x, y: q.y, z: q.z, nom, fn, r: o.r || 1.9, ...o }); };
   const fonds = (l, g) => { for (const [nom, m, ordre] of [['dur', dur, 0], ['lueur', lueur, 0], ['ombre', ombre, 1], ['verre', verre, 3]]) if (l[nom].length) { const x = new THREE.Mesh(mergeGeometries(l[nom]), m); x.renderOrder = ordre; g.add(x); l[nom].forEach(q => q.dispose()); } };
   const objet = fn => { const avant = [M, lots], g = new THREE.Group(); M = new THREE.Matrix4(); lots = nouveauLot(); fn(); fonds(lots, g); [M, lots] = avant; return g; };
-  const batir = (nom, fn) => { N = niveaux[nom] = { g: new THREE.Group(), murs: [], pts: [], portes: [], asc: null, lampes: {}, plaques: {}, lits: {} }; lots = nouveauLot(); M = new THREE.Matrix4(); fn(); fonds(lots, N.g); N.g.visible = false; scene.add(N.g); };
+  const batir = (nom, fn) => { N = niveaux[nom] = { g: new THREE.Group(), murs: [], pts: [], portes: [], asc: null, gens: [], lampes: {}, plaques: {}, lits: {} }; lots = nouveauLot(); M = new THREE.Matrix4(); fn(); fonds(lots, N.g); N.g.visible = false; scene.add(N.g); };
 
   // Mur le long de x ('x') ou de z ('z'), avec ses passages {c centre, w largeur, h hauteur, plein: collision malgré le trou}
   function mur(axe, a0, a1, c, trous = [], ht = H) {
@@ -179,6 +179,37 @@ function mount(boite, opts = {}) {
   }
   const scope = canvasTex(256, 176, (g, w, h) => { g.fillStyle = '#0d1a1d'; g.fillRect(0, 0, w, h); for (const [y, c, p] of [[48, '#4fe39a', [0, 0, -4, 0, -26, 14, 0, -6, 0, 0]], [98, '#5ec8ff', [0, -14, -18, -8, -6, 0, 0, 0]], [146, '#ffd75e', [0, -6, -14, -16, -10, -3, 0, 0]]]) { g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); for (let x = 6, i = 0; x < 250; x += 8, i++) g[i ? 'lineTo' : 'moveTo'](x, y + p[i % p.length]); g.stroke(); } });
 
+  // ───────── Collègues : un corps debout qui respire, une tête qui suit du regard ─────────
+  function personne(id, p, rot, o, nom) {
+    const g = new THREE.Group(), peau = o.peau || '#e3b08c', bouche = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), new THREE.MeshStandardMaterial({ color: '#9c4a44', roughness: 0.7 }));
+    const corps = objet(() => {
+      for (const s of [-1, 1]) {
+        met('dur', sweep([V(s * 0.085, 0.88, 0), V(s * 0.095, 0.48, 0.012), V(s * 0.095, 0.08, 0)], [0.09, 0.072, 0.06], 12, 10), o.pantalon, [0, 0, 0]); bloc(0.1, 0.075, 0.25, o.chaussures || '#f4f6f5', [s * 0.097, 0.04, 0.045], { r: 0.03 });
+        const e = V(s * 0.185, 1.345, 0), c = V(s * 0.25, 1.1, -0.015), m = o.tient ? V(s * 0.1, 1.03, 0.235) : V(s * 0.225, 0.86, 0.06);
+        met('dur', sweep([e, c.clone().lerp(e, 0.45), c], [0.062, 0.054, 0.047], 10, 8), o.blouse ? '#fbfcfc' : o.haut, [0, 0, 0]); met('dur', sweep([c, c.clone().lerp(m, 0.5), m], o.blouse ? [0.047, 0.043, 0.04] : [0.036, 0.031, 0.025], 10, 8), o.blouse ? '#fbfcfc' : peau, [0, 0, 0]); met('dur', bille(0.04, 12), peau, [m.x, m.y - (o.tient ? 0 : 0.035), m.z + 0.012], { s: [0.75, 1.15, 0.9] });
+      }
+      met('dur', loft([[0.80, 0.165, 0.115, 0.115], [0.95, 0.158, 0.105, 0.105], [1.1, 0.152, 0.11, 0.095], [1.28, 0.188, 0.12, 0.1], [1.385, 0.165, 0.085, 0.085], [1.435, 0.062, 0.055, 0.055]], 24, 24), o.haut, [0, 0, 0]);
+      if (o.blouse) { met('dur', loft([[0.5, 0.215, 0.15, 0.145], [0.85, 0.19, 0.135, 0.13], [1.1, 0.17, 0.127, 0.112], [1.28, 0.203, 0.133, 0.115], [1.385, 0.178, 0.095, 0.096], [1.425, 0.09, 0.05, 0.066]], 24, 26), '#fbfcfc', [0, 0, 0]); bloc(0.012, 0.72, 0.012, '#cfd8da', [0, 0.9, 0.137]); for (const s of [-1, 1]) bloc(0.1, 0.09, 0.012, '#eef2f2', [s * 0.1, 0.83, 0.128], { rot: [0, s * 0.35, 0], r: 0.005 }); }
+      else bloc(0.075, 0.07, 0.012, '#ffffff', [-0.08, 1.17, 0.108], { rot: [0.08, -0.25, 0], r: 0.004 });
+      bloc(0.05, 0.07, 0.01, o.badge || C.corail, [0.085, 1.2, o.blouse ? 0.133 : 0.112], { rot: [0.05, 0.25, 0], r: 0.004 }); bloc(0.036, 0.024, 0.004, '#fff', [0.086, 1.205, o.blouse ? 0.1395 : 0.1185], { rot: [0.05, 0.25, 0] });
+      if (o.steto) { met('dur', sweep([V(0.09, 1.2, 0.137), V(0.085, 1.38, 0.09), V(0.03, 1.445, -0.06), V(-0.03, 1.445, -0.06), V(-0.085, 1.38, 0.09), V(-0.07, 1.14, 0.142)], [0.009, 0.009, 0.009, 0.009, 0.009, 0.009], 8, 30), C.sombre, [0, 0, 0]); met('dur', tube(0.024, 0.012), C.metal, [-0.07, 1.125, 0.146], { rot: [PI / 2, 0, 0] }); }
+      if (o.tient) { bloc(0.27, 0.35, 0.02, C.vert, [0, 1.1, 0.262], { rot: [-0.5, 0, 0], r: 0.006 }); bloc(0.24, 0.31, 0.006, '#ffffff', [0, 1.107, 0.249], { rot: [-0.5, 0, 0] }); }
+      met('dur', tube(0.05, 0.12, 0.047), peau, [0, 1.455, 0]); tache(0.75, 0.6, 0, 0.02);
+    });
+    const tete = objet(() => {
+      met('dur', bille(0.106, 24), peau, [0, 0.12, 0.004], { s: [0.92, 1.16, 1.02] }); met('dur', bille(0.112, 22), o.cheveux, [0, 0.15, -0.024], { s: [0.99, 1.06, 1.0] }); met('dur', bille(0.1, 20), o.cheveux, [0.012, 0.212, 0.038], { s: [0.86, 0.3, 0.72], rot: [0.42, 0, -0.1] });
+      if (o.chignon) met('dur', bille(0.05, 14), o.cheveux, [0, 0.215, -0.115]); if (o.longs) for (const s of [-1, 1]) met('dur', sweep([V(s * 0.085, 0.2, -0.02), V(s * 0.108, 0.09, -0.02), V(s * 0.095, -0.02, -0.02)], [0.04, 0.036, 0.018], 10, 8), o.cheveux, [0, 0, 0]);
+      for (const s of [-1, 1]) { met('dur', bille(0.0165, 12), '#ffffff', [s * 0.037, 0.132, 0.093], { s: [1.15, 0.85, 0.6] }); met('dur', bille(0.0095, 10), '#2c2320', [s * 0.036, 0.132, 0.1015], { s: [1, 1, 0.6] }); bloc(0.034, 0.0065, 0.008, o.sourcils || o.cheveux, [s * 0.038, 0.162, 0.102], { rot: [0, s * 0.3, -s * 0.02] }); if (!o.longs) met('dur', bille(0.02, 10), peau, [s * 0.098, 0.115, 0], { s: [0.5, 1.2, 0.9] }); }
+      met('dur', new THREE.TorusGeometry(0.026, 0.0034, 6, 16, PI * 0.62), '#9c4a44', [0, 0.09, 0.1035], { rot: [0.2, 0, PI * 1.19] });
+      met('dur', bille(0.0155, 12), peau, [0, 0.103, 0.111], { s: [0.95, 1.1, 1.1] });
+      if (o.lunettes) { for (const s of [-1, 1]) met('dur', new THREE.TorusGeometry(0.025, 0.0032, 6, 20), C.sombre, [s * 0.037, 0.131, 0.108]); bloc(0.022, 0.004, 0.004, C.sombre, [0, 0.134, 0.111]); }
+    });
+    bouche.position.set(0, 0.064, 0.0935); bouche.scale.set(1.2, 0.28, 0.45); tete.add(bouche); tete.position.y = 1.462; const buste = new THREE.Group(); buste.add(corps, tete); g.add(buste); g.applyMatrix4(M.clone().multiply(matr(p, [0, rot, 0]))); N.g.add(g);
+    const q = V(...p).applyMatrix4(M), f = V(0, 0, 1).transformDirection(g.matrixWorld.copy(g.matrix)); N.gens.push({ id, tete, bouche, buste, x: q.x, z: q.z, cap: Math.atan2(f.x, f.z), ph: N.gens.length * 1.7 });
+    N.murs.push([q.x - 0.2, q.z - 0.2, q.x + 0.2, q.z + 0.2]); N.pts.push({ id: 'parler-' + id, x: q.x, y: 1.3, z: q.z, nom: () => `Parler à ${nom}`, fn: () => on.parler && on.parler(id), r: o.loin || 2.5 });
+  }
+  const combine = (p, rot = 0) => dans(p, [0, rot, 0], () => { bloc(0.2, 0.05, 0.22, C.sombre, [0, 0.03, 0], { r: 0.015, rot: [0.12, 0, 0] }); bloc(0.055, 0.045, 0.22, '#33494f', [-0.065, 0.075, 0], { r: 0.018, rot: [0.12, 0, 0] }); for (let i = 0; i < 9; i++) bloc(0.018, 0.01, 0.018, '#e9f1ef', [0.02 + (i % 3) * 0.027, 0.065 - Math.floor(i / 3) * 0.003, -0.03 + Math.floor(i / 3) * 0.028]); });
+
   // ───────── Étage de médecine interne ─────────
   const FIN = 29;
   batir('etage', () => {
@@ -203,23 +234,27 @@ function mount(boite, opts = {}) {
     dans([9, 0, DZ], [0, PI, 0], () => {
       sol(0, -PROF, LARG, 0, '#dfeae6'); plafond(0, -PROF, LARG, 0); neon(2.5, -2.3, 2, 0.5); bloc(LARG, 0.5, 0.16, C.vert, [2.5, H - 0.25, 0]); image(panneau(['Poste infirmier'], C.vert, '#fff', 512, 96, 60), 1.9, 0.35, [2.5, H - 0.25, 0.09]);
       bloc(3.6, 1.0, 0.5, C.bas, [3.1, 0.5, -0.25], { r: 0.03, pied: true }); bloc(3.7, 0.06, 0.62, C.bois, [3.1, 1.03, -0.25], { r: 0.02 }); solide(1.3, -0.55, 4.92, 0.05); tache(4.4, 1.4, 3.1, -0.25);
-      ecran([2.3, 1.06, -0.3], PI, 1); bloc(0.42, 0.02, 0.3, C.corail, [3.4, 1.07, -0.2], { rot: [0, 0.2, 0], r: 0.006 }); bloc(0.36, 0.012, 0.26, '#fff', [3.4, 1.087, -0.2], { rot: [0, 0.2, 0] });
-      point('transmissions', [3.3, 1.1, 0.0], () => 'Lire les transmissions', () => on.transmissions && on.transmissions(), { r: 1.9 });
+      ecran([3.85, 1.06, -0.36], PI, 0.9); bloc(0.42, 0.02, 0.3, C.corail, [4.45, 1.07, -0.2], { rot: [0, 0.2, 0], r: 0.006 }); bloc(0.36, 0.012, 0.26, '#fff', [4.45, 1.087, -0.2], { rot: [0, 0.2, 0] }); combine([1.75, 1.06, -0.2], 0.2);
+      point('telephone-poste', [1.75, 1.15, -0.1], () => 'Téléphoner', () => on.telephone && on.telephone(), { r: 1.7 });
+      personne('infirmier', [2.95, 0, -0.92], 0, { haut: '#ffffff', pantalon: '#ffffff', peau: '#d9a27c', cheveux: '#4a2f22', chignon: true, badge: '#2f9fe0', steto: true }, 'Camille');
+      point('transmissions', [4.45, 1.1, 0.0], () => 'Lire les transmissions', () => on.transmissions && on.transmissions(), { r: 1.9 });
       bloc(3.2, 0.9, 0.55, C.blanc, [2.9, 0.45, -PROF + 0.36], { r: 0.02 }); bloc(3.24, 0.05, 0.6, C.bois, [2.9, 0.92, -PROF + 0.37]); for (let i = 0; i < 4; i++) { bloc(0.74, 0.6, 0.32, i % 2 ? C.haut : C.blanc, [1.7 + i * 0.8, 1.75, -PROF + 0.25], { r: 0.015 }); bloc(0.12, 0.02, 0.02, C.metal, [1.7 + i * 0.8, 1.52, -PROF + 0.42]); } solide(1.2, -PROF, 4.6, -PROF + 0.7);
-      ecran([2.2, 0.95, -PROF + 0.35], 0, 1); siege(2.3, -PROF + 1.25, PI, C.vert); solide(2.05, -PROF + 1.0, 2.55, -PROF + 1.5); siege(3.7, -1.35, 0.3, C.vert); solide(3.45, -1.6, 3.95, -1.1);
+      ecran([2.2, 0.95, -PROF + 0.35], 0, 1); point('dossiers', [2.2, 1.2, -PROF + 0.45], () => 'Ordinateur : résultats et dossiers', () => on.ordinateur && on.ordinateur(), { r: 1.9 }); siege(2.3, -PROF + 1.25, PI, C.vert); solide(2.05, -PROF + 1.0, 2.55, -PROF + 1.5); siege(4.3, -1.6, 0.3, C.vert); solide(4.05, -1.85, 4.55, -1.35);
     });
     // Salle de soins
     dans([19, 0, -DZ], [0, 0, 0], () => {
       sol(0, -PROF, LARG, 0, '#e3efec'); plafond(0, -PROF, LARG, 0); neon(2.5, -2.3, 1.6, 0.5); porte(1.2, '#a6ddd3'); image(panneau(['Salle de soins'], '#ffffff', C.sombre, 512, 128, 62), 0.76, 0.19, [2.35, 1.55, 0.092]);
       bloc(4.6, 0.9, 0.6, C.blanc, [2.5, 0.45, -PROF + 0.38], { r: 0.02 }); bloc(4.66, 0.05, 0.64, C.metal, [2.5, 0.92, -PROF + 0.39]); solide(0.1, -PROF, 4.9, -PROF + 0.72); for (let i = 0; i < 5; i++) { bloc(0.8, 0.7, 0.34, i % 2 ? C.ciel : C.blanc, [0.8 + i * 0.85, 1.8, -PROF + 0.25], { r: 0.015 }); bloc(0.36, 0.14, 0.26, ['#ffd27a', '#8cc9f0', C.corail, '#8fd6a4', '#c9b3ee'][i], [0.8 + i * 0.85, 1.02, -PROF + 0.35], { r: 0.012 }); }
-      dans([2.8, 0, -2.1], [0, 0.35, 0], () => { tache(1.2, 0.9, 0, 0); for (const y of [0.35, 0.85]) bloc(0.8, 0.04, 0.5, C.metal, [0, y, 0], { r: 0.012 }); for (const a of [-0.37, 0.37]) for (const b of [-0.22, 0.22]) { met('dur', tube(0.014, 0.85), C.metal, [a, 0.48, b]); met('dur', bille(0.035, 10), C.sombre, [a, 0.035, b]); } bloc(0.3, 0.12, 0.2, C.corail, [-0.18, 0.93, 0], { r: 0.012 }); bloc(0.22, 0.06, 0.3, '#fff', [0.2, 0.9, 0], { r: 0.01 }); }); solide(2.35, -2.45, 3.25, -1.75);
+      dans([2.8, 0, -2.1], [0, 0.35, 0], () => { tache(1.2, 0.9, 0, 0); for (const y of [0.35, 0.85]) bloc(0.8, 0.04, 0.5, C.metal, [0, y, 0], { r: 0.012 }); for (const a of [-0.37, 0.37]) for (const b of [-0.22, 0.22]) { met('dur', tube(0.014, 0.85), C.metal, [a, 0.48, b]); met('dur', bille(0.035, 10), C.sombre, [a, 0.035, b]); } bloc(0.3, 0.12, 0.2, C.corail, [-0.18, 0.93, 0], { r: 0.012 }); bloc(0.22, 0.06, 0.3, '#fff', [0.2, 0.9, 0], { r: 0.01 }); }); solide(2.35, -2.45, 3.25, -1.75); point('chariot', [2.8, 0.95, -2.1], () => 'Chariot : faire un geste toi-même', () => on.chariot && on.chariot(), { r: 2.0 });
     });
     // Bureau des médecins
     dans([24, 0, -DZ], [0, 0, 0], () => {
       sol(0, -PROF, LARG, 0, '#efe0c8'); plafond(0, -PROF, LARG, 0); neon(2.5, -2.3, 1.6, 0.5); porte(1.2, C.bois); image(panneau(['Bureau des médecins'], '#ffffff', C.sombre, 512, 128, 50), 0.76, 0.19, [2.35, 1.55, 0.092]);
       dans([0, 0, -PROF + 0.08], [0, 0, 0], () => fenetre(3.4, 0.02, 2, 1.2, 1.8)); bloc(2.4, 0.05, 0.8, C.bois, [3.4, 0.76, -PROF + 0.55], { r: 0.015 }); for (const x of [2.26, 4.54]) bloc(0.05, 0.74, 0.74, C.blanc, [x, 0.37, -PROF + 0.55]); solide(2.2, -PROF, 4.6, -PROF + 0.96); tache(3, 1.4, 3.4, -PROF + 0.6);
       ecran([3.1, 0.79, -PROF + 0.42], 0, 1.15); bloc(0.4, 0.02, 0.14, C.blanc, [3.1, 0.8, -PROF + 0.72], { r: 0.006 }); siege(3.1, -PROF + 1.45, PI, C.vert); solide(2.85, -PROF + 1.2, 3.35, -PROF + 1.7);
-      point('resultats', [3.1, 1.05, -PROF + 0.5], () => on.nResultats && on.nResultats() ? `Lire les résultats (${on.nResultats()} nouveau${on.nResultats() > 1 ? 'x' : ''})` : 'Ordinateur : lire les résultats', () => on.resultats && on.resultats(), { r: 2.1 });
+      point('resultats', [3.1, 1.05, -PROF + 0.5], () => on.nResultats && on.nResultats() ? `Ordinateur (${on.nResultats()} nouveau${on.nResultats() > 1 ? 'x' : ''} résultat${on.nResultats() > 1 ? 's' : ''})` : 'Ordinateur : résultats et dossiers', () => on.ordinateur && on.ordinateur(), { r: 2.1 });
+      combine([4.25, 0.79, -PROF + 0.6], -0.3); point('telephone-bureau', [4.25, 0.9, -PROF + 0.6], () => 'Téléphoner', () => on.telephone && on.telephone(), { r: 1.8 });
+      personne('senior', [1.15, 0, -3.0], 0.25, { haut: '#6f9fc4', pantalon: '#33475a', chaussures: '#2a2d33', blouse: true, tient: true, steto: true, lunettes: true, peau: '#c98f68', cheveux: '#8b8782' }, 'Dr Morel');
       bloc(0.42, 2.0, 2.2, C.bois, [0.32, 1.0, -PROF + 1.4]); ['#ff7a63', '#1f9a8c', '#ffd27a', '#3d8bfd', '#c9b3ee', '#8fd6a4'].forEach((q, i) => { for (let y = 0; y < 3; y++) for (let j = 0; j < 3; j++) bloc(0.3, 0.3, 0.07, ['#ff7a63', '#1f9a8c', '#ffd27a', '#3d8bfd', '#c9b3ee', '#8fd6a4'][(i + y + j) % 6], [0.42, 0.62 + y * 0.55, -PROF + 0.5 + i * 0.32 + j * 0.085]); }); solide(0.08, -PROF + 0.28, 0.56, -PROF + 2.52);
       bloc(0.5, 0.9, 0.9, C.blanc, [LARG - 0.36, 0.45, -1.5], { r: 0.02 }); bloc(0.3, 0.36, 0.26, C.sombre, [LARG - 0.36, 1.09, -1.6], { r: 0.03 }); met('dur', tube(0.04, 0.09), C.corail, [LARG - 0.42, 0.95, -1.25]); solide(LARG - 0.62, -1.97, LARG, -1.03);
       point('cafe', [LARG - 0.4, 1.1, -1.5], () => 'Prendre un café (1 h passe)', () => on.cafe && on.cafe(), { r: 1.9 });
@@ -246,7 +281,7 @@ function mount(boite, opts = {}) {
       image(texte(512, 640, (c, w, ht) => { c.fillStyle = '#17695f'; c.fillRect(0, 0, w, ht); c.fillStyle = '#fff'; police(c, 46); c.fillText('Étages', 34, 72); [['5', 'Pédiatrie', 0], ['4', 'Cardiologie', 0], ['3', 'Médecine interne', 1], ['2', 'Pneumologie', 0], ['1', 'Neurologie', 0], ['0', 'Hall', 1]].forEach(([n, t, o], i) => { const y = 112 + i * 84; c.fillStyle = o ? '#ffffff' : 'rgba(255,255,255,.13)'; c.beginPath(); c.roundRect(24, y, w - 48, 72, 14); c.fill(); c.fillStyle = o ? '#17695f' : '#d3ebe6'; police(c, 40); c.fillText(n, 48, y + 50); police(c, 34, 600); c.fillText(t, 104, y + 48); if (!o) { police(c, 24, 500); c.textAlign = 'right'; c.fillText('bientôt', w - 44, y + 46); c.textAlign = 'left'; } }); }), 1.44, 1.8, [4.4, 1.62, 0.108]);
     });
     // Banque d'accueil
-    dans([-5.1, 0, -1.2], [0, 0.5, 0], () => { tache(3.8, 1.9, 0, 0); bloc(3, 1.02, 0.6, C.vert, [0, 0.51, 0], { r: 0.05, pied: true }); bloc(3.12, 0.07, 0.74, C.bois, [0, 1.05, 0], { r: 0.025 }); image(panneau(['Accueil'], C.vert, '#fff', 512, 128, 84), 1.5, 0.375, [0, 0.6, 0.303]); ecran([-0.7, 1.08, 0], PI, 1); bloc(0.3, 0.05, 0.2, C.corail, [0.8, 1.11, 0], { r: 0.01 }); });
+    dans([-5.1, 0, -1.2], [0, 0.5, 0], () => { tache(3.8, 1.9, 0, 0); bloc(3, 1.02, 0.6, C.vert, [0, 0.51, 0], { r: 0.05, pied: true }); bloc(3.12, 0.07, 0.74, C.bois, [0, 1.05, 0], { r: 0.025 }); image(panneau(['Accueil'], C.vert, '#fff', 512, 128, 84), 1.5, 0.375, [0, 0.6, 0.303]); ecran([-0.7, 1.08, 0], PI, 1); bloc(0.3, 0.05, 0.2, C.corail, [0.95, 1.11, 0], { r: 0.01 }); personne('accueil', [0.25, 0, -0.62], 0, { haut: '#ff9b83', pantalon: '#33475a', chaussures: '#2a2d33', peau: '#f0c3a2', cheveux: '#b0703c', longs: true, badge: C.vert, loin: 3.1 }, 'Sacha'); });
     for (let i = -2; i <= 2; i++) { const a = V(i * 0.6, 0, 0).applyMatrix4(matr([-5.1, 0, -1.2], [0, 0.5, 0])); solide(a.x - 0.42, a.z - 0.42, a.x + 0.42, a.z + 0.42); }
     // Salle d'attente, distributeur, plantes
     for (const z of [-0.6, 0.2, 1.0, 1.8]) siege(7.3, z, -PI / 2, z > 0.5 ? C.vert : C.corail); solide(6.95, -0.95, 7.95, 2.15); for (const z of [-0.6, 0.2, 1.0, 1.8]) siege(4.7, z, PI / 2, z < 0.5 ? C.vert : C.corail); solide(4.3, -0.95, 5.05, 2.15); bloc(0.7, 0.36, 1.1, C.bois, [6, 0.2, 0.6], { r: 0.03 }); tache(1.2, 1.7, 6, 0.6); bloc(0.24, 0.015, 0.32, C.corail, [6.05, 0.39, 0.5], { rot: [0, 0.3, 0] }); solide(5.65, 0.05, 6.35, 1.15);
@@ -273,6 +308,7 @@ function mount(boite, opts = {}) {
   const hud = document.createElement('div'); hud.className = 'h3d-hud';
   hud.innerHTML = '<div class="h3d-mire" aria-hidden="true"></div><button class="btn primary h3d-agir" hidden></button><div class="h3d-manche" aria-hidden="true"><i></i></div><div class="h3d-noir" aria-hidden="true"></div>'; boite.appendChild(hud);
   const $agir = hud.querySelector('.h3d-agir'), $manche = hud.querySelector('.h3d-manche'), $noir = hud.querySelector('.h3d-noir'); $manche.hidden = !tactile;
+  let discute = null, parleJusqua = 0;
   let vivant = true, raf = 0, niveau = 'hall', vise = null, occupe = false; const pose = opts.pose || {}, touches = new Set(), vit = V(0, 0, 0), manche = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, regard = { id: null, x: 0, y: 0, bouge: 0 };
   const placer = p => { niveau = niveaux[p.niveau] ? p.niveau : 'hall'; Object.assign(pose, { ...DEPART, ...p, niveau }); for (const n in niveaux) niveaux[n].g.visible = n === niveau; repousse(pose, niveaux[niveau].murs); vit.set(0, 0, 0); for (const n in niveaux) for (const q of niveaux[n].portes) q.a = 0; };
   placer(pose.niveau ? pose : DEPART);
@@ -316,12 +352,19 @@ function mount(boite, opts = {}) {
       let av = (touches.has('av') ? 1 : 0) - (touches.has('ar') ? 1 : 0) - manche.dy, cote = (touches.has('dr') ? 1 : 0) - (touches.has('ga') ? 1 : 0) + manche.dx; const n = Math.hypot(av, cote); if (n > 1) { av /= n; cote /= n; }
       const v = touches.has('vite') ? 4.4 : 2.7, s = Math.sin(pose.lacet), c = Math.cos(pose.lacet); dir.set((-s * av + c * cote) * v, 0, (-c * av - s * cote) * v);
     } else dir.set(0, 0, 0);
+    if (discute) { // on se tourne vers la personne, décalée pour laisser la place à l'écran de discussion
+      const large = boite.clientWidth > 760, q = 1 - Math.exp(-dt * 5), but = Math.atan2(pose.x - discute.x, pose.z - discute.z) - (large ? 0.36 : 0), e = Math.atan2(Math.sin(but - pose.lacet), Math.cos(but - pose.lacet)); pose.lacet += e * q; pose.tangage += ((large ? -0.1 : -0.42) - pose.tangage) * q; }
     vit.lerp(dir, 1 - Math.exp(-dt * 11));
     // Petits pas : on ne traverse jamais un mur, même si une image a mis longtemps à venir
     const d = vit.length() * dt, pas = Math.max(1, Math.ceil(d / 0.12)), x0 = pose.x, z0 = pose.z; for (let i = 0; i < pas; i++) { pose.x += vit.x * dt / pas; pose.z += vit.z * dt / pas; repousse(pose, L.murs); }
     const fait = Math.hypot(pose.x - x0, pose.z - z0), avant = marche; marche += fait; if (marche > 9 && avant <= 9 && on.lance) on.lance(); if (Math.floor(marche / 0.78) !== Math.floor(avant / 0.78) && on.son) on.son('pas');
     cam.position.set(pose.x, YEUX + (calme ? 0 : Math.sin(marche / 0.78 * PI * 2) * 0.014 * Math.min(1, vit.length())), pose.z); cam.rotation.set(pose.tangage, pose.lacet, 0);
     for (const p of L.portes) { const q = Math.hypot(pose.x - p.x, pose.z - p.z) < 1.3 ? 1 : Math.hypot(pose.x - p.x, pose.z - p.z) > 2.1 ? 0 : p.but || 0; if (q && !p.but && on.son) on.son('porte'); p.but = q; p.a += (q - p.a) * (1 - Math.exp(-dt * 7)); p.v.rotation.y = p.a * 1.5; }
+    for (const p of L.gens) {
+      const dx = pose.x - p.x, dz = pose.z - p.z, pres = Math.hypot(dx, dz) < 4.5, e = Math.atan2(Math.sin(Math.atan2(dx, dz) - p.cap), Math.cos(Math.atan2(dx, dz) - p.cap)), but = pres && Math.abs(e) < 1.9 ? clamp(e, -1.05, 1.05) : Math.sin(t * 0.3 + p.ph) * 0.25, q = 1 - Math.exp(-dt * 4), parle = discute === p && t < parleJusqua;
+      p.tete.rotation.y += (but - p.tete.rotation.y) * q; p.tete.rotation.x = Math.sin(t * 1.1 + p.ph) * 0.02 + (parle ? Math.sin(t * 5.2) * 0.035 : 0); if (!calme) { p.buste.scale.y = 1 + Math.sin(t * 1.5 + p.ph) * 0.0028; p.buste.rotation.z = Math.sin(t * 0.55 + p.ph) * 0.008; }
+      p.bouche.visible = parle; p.bouche.scale.y = parle ? 0.35 + Math.abs(Math.sin(t * 11) + Math.sin(t * 17.3)) * 0.38 : 0.28;
+    }
     const a = L.asc; a.a += (a.but - a.a) * (1 - Math.exp(-dt * 3.2)); for (const p of a.p) p.position.x = p.userData.s * (0.31 + 0.56 * a.a) , p.visible = a.a < 0.985;
     if (niveau === 'etage') for (const p of gens) if (p.appel) L.lampes[p.k].material.color.set(Math.sin(t * 6) > 0 ? '#ff3b2f' : '#7a221c');
     // Ce que je vise : le plus près du centre du regard, à portée
@@ -343,7 +386,9 @@ function mount(boite, opts = {}) {
     scene.traverse(o => { o.geometry && o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map && m.map.dispose(); m.dispose(); }); }); scene.environment.dispose(); pm.dispose(); rendu.dispose(); rendu.forceContextLoss(); hud.remove(); dom.remove();
   }
   image1();
-  return { maj, aller, dispose, pose, viser, placer, get niveau() { return niveau; }, get vise() { return vise && vise.id; }, _t: { etape, niveaux, touches, rendu, scene, cam, agir, dessine: () => rendu.render(scene, cam) } };
+  // Commencer ou finir une discussion ; bouge(ms) anime la bouche pendant la réponse
+  const parle = id => { discute = id ? Object.values(niveaux).flatMap(q => q.gens).find(q => q.id === id) || null : null; if (!id) pose.tangage = clamp(pose.tangage, -0.15, 0.15); }, bouge = ms => { parleJusqua = t + ms / 1000; };
+  return { maj, aller, dispose, parle, bouge, pose, viser, placer, get niveau() { return niveau; }, get vise() { return vise && vise.id; }, _t: { etape, niveaux, touches, rendu, scene, cam, agir, dessine: () => rendu.render(scene, cam) } };
 }
 
 window.Hopital3D = { mount: (...a) => { try { return mount(...a); } catch (e) { console.error('Hôpital 3D indisponible', e); return null; } }, supported, placeLit, DEPART, repousse };
