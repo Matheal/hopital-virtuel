@@ -71,12 +71,12 @@ C({
   fx: {
     tt_avis: { say: "Dosage de l'ACE, RCP digestive : colectomie sigmoïdienne." },
     tt_chir: { say: "Colectomie sigmoïdienne avec curage ganglionnaire après RCP." },
-    tt_conseils: { say: "Coloscopie de dépistage recommandée pour les frères et sœurs et enfants (ATCD au 1er degré)." },
+    tt_conseils: { say: "Coloscopie de dépistage pour ses frères et sœurs (deux parents au 1er degré atteints : leur père et lui). Pour ses enfants (un seul parent au 1er degré, atteint après 65 ans) : niveau de risque à préciser avec leur médecin." },
   },
   dx: ['cancer colon|colorectal|sigmoide;adenocarcinome colon|colique|sigmoide', 'cancer|tumeur', 'Adénocarcinome du côlon sigmoïde'],
   g: 'sg_hemorragie:2, sg_digestif:2=Modification du transit, sg_aeg:3!=AEG, atcd_fam:3!=ATCD familial de CCR, deja=Dépistage, ex_abdo, ex_tr:2=Toucher rectal, bio_nfs:2, bio_fer:2=Carence martiale, img_colo:3!=Coloscopie avec biopsies, img_tdm_abdo:2=Bilan d\'extension, tt_avis|tt_chir:2=RCP, tt_conseils:2=Dépistage familial',
   voir: "Rectorragies, <b>modification du transit</b>, <b>anémie ferriprive</b>, amaigrissement après 50 ans, ATCD familial : <b>cancer colorectal</b> jusqu'à preuve du contraire.",
-  pec: ["Toute anémie ferriprive de l'homme ou de la femme ménopausée = <b>exploration digestive</b> (FOGD + coloscopie).", "<b>Coloscopie</b> avec biopsies.", "Bilan d'extension (scanner TAP, ACE).", "Décision en <b>RCP</b> ; dépistage des apparentés au 1er degré."],
+  pec: ["Toute anémie ferriprive de l'homme ou de la femme ménopausée = <b>exploration digestive</b> (FOGD + coloscopie).", "<b>Coloscopie</b> avec biopsies.", "Bilan d'extension (scanner TAP, ACE).", "Décision en <b>RCP</b> ; dépistage des apparentés : <b>coloscopie</b> si un parent au 1er degré a été atteint avant 65 ans, ou si deux parents au 1er degré ou plus l'ont été."],
   pieges: ["Attribuer les rectorragies à des hémorroïdes sans coloscopie."],
   refs: "TNCD / INCa : cancer du côlon ; HAS : dépistage.",
 });

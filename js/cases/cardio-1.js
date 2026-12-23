@@ -148,9 +148,9 @@ C({
     tt_anticoag: { say: "Anticoagulant oral direct (apixaban) débuté, adapté au poids, à l'âge et à la fonction rénale." },
   },
   dx: ['fibrillation atriale|auriculaire;fa$;acfa$', 'arythmie;tachycardie', 'Fibrillation atriale de découverte récente'],
-  g: 'debut:2!=Date de début (< ou > 48 h), sg_palpitations, sg_dyspnee, sg_neuro=Signes d\'AVC, fdr_cv, traitements, alcool, ex_ac, ex_constantes, bs_ecg:3!, bio_tsh:2=TSH, bio_iono|bio_creat=Kaliémie / fonction rénale, img_echo_coeur:2=Échographie cardiaque, sc_score:3!=CHA₂DS₂-VA / HAS-BLED, tt_bb:2=Contrôle de la fréquence, tt_anticoag:3!=Anticoagulation',
+  g: 'debut:2!=Date de début (< ou > 24 h), sg_palpitations, sg_dyspnee, sg_neuro=Signes d\'AVC, fdr_cv, traitements, alcool, ex_ac, ex_constantes, bs_ecg:3!, bio_tsh:2=TSH, bio_iono|bio_creat=Kaliémie / fonction rénale, img_echo_coeur:2=Échographie cardiaque, sc_score:3!=CHA₂DS₂-VA / HAS-BLED, tt_bb:2=Contrôle de la fréquence, tt_anticoag:3!=Anticoagulation',
   voir: "Palpitations irrégulières, ECG : <b>fibrillation atriale rapide</b>, bien tolérée. CHA₂DS₂-VA à 3 : <b>anticoagulation</b>.",
-  pec: ["ECG ; rechercher une cause : thyroïde, alcool, valvulopathie, ischémie, apnée du sommeil.", "Évaluer la tolérance (instabilité = cardioversion électrique urgente).", "<b>Contrôle de la fréquence</b> (bêtabloquant) ; cardioversion programmée selon la durée et après anticoagulation.", "<b>Score CHA₂DS₂-VA</b> : anticoagulation (AOD en 1re intention) si ≥ 2 (à discuter si = 1).", "Échographie cardiaque ; éducation sur l'anticoagulant."],
+  pec: ["ECG ; rechercher une cause : thyroïde, alcool, valvulopathie, ischémie, apnée du sommeil.", "Évaluer la tolérance (instabilité = cardioversion électrique urgente).", "<b>Contrôle de la fréquence</b> (bêtabloquant) ; cardioversion possible d'emblée si le début date de moins de 24 h ; au-delà, 3 semaines d'anticoagulation efficace ou une ETO avant.", "<b>Score CHA₂DS₂-VA</b> : anticoagulation (AOD en 1re intention) si ≥ 2 (à discuter si = 1).", "Échographie cardiaque ; éducation sur l'anticoagulant."],
   pieges: ["Cardioverser une FA de durée incertaine sans anticoagulation.", "Oublier l'anticoagulation une fois la fréquence contrôlée."],
   refs: "ESC 2024 : fibrillation atriale ; HAS.",
 });
@@ -160,7 +160,7 @@ C({
   short: 'Douleur thoracique qui augmente couché', title: 'Péricardite aiguë',
   p: ['Yanis Belkacem', 26, 'M'], look: { pain: 0.5 },
   ctx: "Vous êtes externe aux urgences. M. Belkacem, 26 ans, consulte pour une douleur thoracique depuis hier.",
-  v: { fc: 98, pas: 126, pad: 76, fr: 18, spo2: 98, temp: 38.1, gcs: 15 },
+  v: { fc: 98, pas: 126, pad: 76, fr: 18, spo2: 98, temp: 37.8, gcs: 15 },
   a: {
     motif: "J'ai mal dans la poitrine depuis hier, surtout quand je suis allongé.",
     debut: "Depuis hier matin.",
@@ -168,7 +168,7 @@ C({
     caractere: "Ça brûle, ça pique.",
     facteurs: "C'est pire quand je respire fort et quand je m'allonge. Ça va mieux penché en avant.",
     irradiation: "Un peu vers les épaules.",
-    sg_fievre: "J'ai eu une grippe il y a 10 jours, et un peu de fièvre depuis hier.",
+    sg_fievre: "J'ai eu une grippe il y a 10 jours, et je suis à 37,8 depuis hier.",
     sg_dyspnee: "Je respire un peu moins bien quand j'ai mal.",
     atcd_med: "Rien.",
     drogues: "Non.",
@@ -199,7 +199,7 @@ C({
   voir: "Douleur thoracique <b>augmentée par l'inspiration et le décubitus</b>, soulagée penché en avant, après une virose, <b>frottement péricardique</b>, sus-décalage du ST diffus concave sans miroir avec sous-décalage de PQ : <b>péricardite aiguë</b>.",
   pec: ["ECG, troponine (atteinte myocardique associée ?), CRP, radio, ETT.", "Rechercher les critères de gravité : fièvre > 38 °C, épanchement abondant, tamponnade, troponine élevée, immunodépression, anticoagulant.", "Sans gravité : traitement ambulatoire par <b>AINS ou aspirine + colchicine</b> (3 mois).", "Arrêt du sport de compétition jusqu'à guérison."],
   pieges: ["Confondre avec un infarctus : sus-décalage diffus, concave, sans miroir.", "Prescrire des corticoïdes en 1re intention."],
-  refs: "ESC 2015 : maladies du péricarde ; CNEC.",
+  refs: "ESC 2025 : myocardites et péricardites ; CNEC.",
 });
 
 C({
@@ -243,7 +243,7 @@ C({
   voir: "Dyspnée, hypotension, <b>turgescence jugulaire</b>, bruits du cœur assourdis (triade de Beck), <b>pouls paradoxal</b>, microvoltage chez une patiente cancéreuse : <b>tamponnade</b>. L'échographie confirme la compression des cavités droites.",
   pec: ["Échographie cardiaque en urgence.", "<b>Drainage péricardique</b> en urgence (ponction échoguidée ou chirurgical).", "En attendant : remplissage prudent ; <b>pas de diurétique, de vasodilatateur, ni de ventilation en pression positive</b> si possible.", "Analyse du liquide (cytologie)."],
   pieges: ["Traiter comme une insuffisance cardiaque (diurétiques).", "Mettre la patiente sous VNI."],
-  refs: "ESC 2015 : maladies du péricarde.",
+  refs: "ESC 2025 : myocardites et péricardites.",
 });
 
 C({
@@ -281,7 +281,7 @@ C({
     com_annonce: "Une infection du cœur ? À cause des dents ?",
   },
   fx: {
-    tt_amox: { say: "Amoxicilline IV haute dose + gentamicine, 6 semaines (endocardite sur prothèse)." },
+    tt_amox: { say: "Amoxicilline IV haute dose, 6 semaines (streptocoque oral sensible, endocardite sur prothèse)." },
     tt_c3g: { say: "Ceftriaxone IV (adaptée au streptocoque), 6 semaines." },
     tt_atb: { say: "Antibiothérapie IV probabiliste débutée après les hémocultures." },
   },

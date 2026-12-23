@@ -34,12 +34,12 @@ C({
   voir: "Triade <b>syncope d'effort, angor d'effort, dyspnée</b> chez une patiente âgée avec un souffle systolique éjectionnel et B2 aboli : <b>rétrécissement aortique serré symptomatique</b>.",
   pec: ["Toute syncope d'effort impose une échographie cardiaque.", "Rétrécissement aortique serré symptomatique = <b>indication de remplacement valvulaire</b> (chirurgie ou TAVI selon l'âge et le risque, en Heart Team).", "Éviter les efforts violents et les vasodilatateurs en attendant.", "Bilan préopératoire (coronarographie ou coroscanner, état dentaire)."],
   pieges: ["Attribuer la syncope à l'âge.", "Prescrire des dérivés nitrés."],
-  refs: "ESC/EACTS 2021 : valvulopathies.",
+  refs: "ESC/EACTS 2025 : valvulopathies.",
 });
 
 C({
   id: 'cardio-myocardite', s: 'cardio', lvl: 'deb',
-  short: 'Douleur thoracique après une angine', title: 'Myocardite aiguë',
+  short: 'Douleur thoracique après une grippe', title: 'Myocardite aiguë',
   p: ['Jules Fontaine', 22, 'M'], look: { pain: 0.4 },
   ctx: "Vous êtes externe aux urgences. M. Fontaine, 22 ans, consulte pour une douleur thoracique depuis ce matin.",
   v: { fc: 104, pas: 118, pad: 70, fr: 18, spo2: 98, temp: 37.9, gcs: 15 },

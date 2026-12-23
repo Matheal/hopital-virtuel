@@ -65,7 +65,7 @@ CASES.push({
     tt_methotrexate: { pen: 2, why: "Méthotrexate CONTRE-INDIQUÉ : GEU rompue avec hémopéritoine et instabilité hémodynamique → traitement chirurgical en urgence." },
     tt_retour_domicile: { pen: 3, why: "Patiente instable avec hémopéritoine : urgence chirurgicale." },
     tt_ains: { pen: 0.5, why: "AINS à éviter dans un contexte hémorragique." },
-    tt_anti_d: { say: "Immunoglobulines anti-D prescrites (dans les 72 h)." },
+    tt_anti_d: { say: "Immunoglobulines anti-D discutées avec le gynécologue (dans les 72 h si elles sont faites)." },
     tt_jeun: { say: "Patiente laissée à jeun pour le bloc." },
   },
   dx: {
@@ -92,7 +92,7 @@ CASES.push({
     { id: 'bio_groupe', pts: 2, label: 'Groupe, Rhésus, RAI' },
     { id: 'bio_nfs', pts: 1 },
     { any: ['tt_chir', 'tt_avis_gyneco'], pts: 3, crit: true, label: 'Appel du gynécologue → cœlioscopie en urgence' },
-    { id: 'tt_anti_d', pts: 2, label: 'Prévention de l\'allo-immunisation anti-D (patiente Rh−)' },
+    { id: 'tt_anti_d', pts: 1, label: 'Discuter les anti-D avec le gynécologue (patiente Rh−)' },
     { id: 'tt_jeun', pts: 1 },
     { id: 'dx', pts: 2 },
     { id: 'com_annonce', pts: 1 },
@@ -105,14 +105,14 @@ CASES.push({
 <li>Constantes, <b>2 VVP de bon calibre</b>, remplissage, bilan prétransfusionnel (<b>groupe, Rhésus, RAI</b>), NFS, hémostase.</li>
 <li><b>β-hCG plasmatiques</b> + <b>échographie endovaginale</b> : β-hCG positifs avec utérus vide = GEU jusqu'à preuve du contraire. Ici, il y a en plus un épanchement abondant (Douglas, Morison).</li>
 <li>Patiente <b>instable</b> avec hémopéritoine → <b>traitement chirurgical en urgence</b> (cœlioscopie, ou laparotomie si choc sévère). Patiente à jeun.</li>
-<li><b>Rhésus négatif</b> → immunoglobulines anti-D dans les 72 h.</li>
+<li><b>Rhésus négatif</b> → anti-D à <b>discuter avec le gynécologue</b> (dans les 72 h). Pour la grossesse extra-utérine, le CNGOF ne tranche pas (2024 : données insuffisantes) ; pour les fausses couches et IVG avant 12 SA, il ne les recommande plus.</li>
 <li>Information de la patiente : pronostic de fertilité, risque de récidive, suivi des β-hCG si traitement conservateur.</li>
 </ol>
 <h3>Pièges</h3>
 <ul>
 <li>Ne pas demander la DDR, ou se fier à « je ne suis pas enceinte ».</li>
 <li>Proposer du <b>méthotrexate</b> chez une patiente instable : il est réservé aux GEU non rompues, peu évolutives, chez une patiente stable.</li>
-<li>Oublier la prévention anti-D chez une patiente Rh−.</li>
+<li>Oublier le groupe sanguin, le Rhésus et les RAI avant le bloc.</li>
 </ul>`,
-  refs: "Collège national des gynécologues et obstétriciens (CNGOF) : grossesse extra-utérine. RPC CNGOF sur la grossesse extra-utérine (2016).",
+  refs: "Collège national des gynécologues et obstétriciens (CNGOF) : grossesse extra-utérine. CNGOF 2024 : prévention de l'allo-immunisation anti-RH1 au 1er trimestre.",
 });

@@ -1,16 +1,16 @@
 // Gynécologie-obstétrique (1/3)
 C({
   id: 'gyneco-preeclampsie', s: 'gyneco', lvl: 'ecos',
-  short: 'Enceinte de 34 semaines avec maux de tête', title: 'Pré-éclampsie sévère',
+  short: 'Enceinte de 33 semaines avec maux de tête', title: 'Pré-éclampsie sévère',
   p: ['Amandine Roy', 29, 'F'], look: { pain: 0.5 },
-  ctx: "Vous êtes externe aux urgences obstétricales. Mme Roy, 29 ans, enceinte de 34 SA (1re grossesse), consulte pour des maux de tête et des « mouches devant les yeux ».",
+  ctx: "Vous êtes externe aux urgences obstétricales. Mme Roy, 29 ans, enceinte de 33 SA (1re grossesse), consulte pour des maux de tête et des « mouches devant les yeux ».",
   v: { fc: 94, pas: 172, pad: 112, fr: 18, spo2: 98, temp: 36.8, gcs: 15 },
   course: { rate: { pas: 0.6 }, target: { pas: 145, pad: 92 }, dead: {} },
   events: [{ at: 300, unless: ['tt_sulfate_mg'], who: 'nurse', text: "⚠️ Docteur ! Elle convulse ! Crise tonico-clonique généralisée !", eff: { gcs: -6 }, alert: true }],
   a: {
     motif: "J'ai très mal à la tête depuis ce matin, et je vois des petits points lumineux.",
     debut: "Depuis ce matin au réveil.",
-    gyneco_terme: "34 semaines.",
+    gyneco_terme: "33 semaines.",
     sg_cephalees: "Un mal de tête en casque, qui ne passe pas avec le Doliprane.",
     sg_neuro: "Je vois des petites lumières qui clignotent, des mouches.",
     localisation: "J'ai aussi une douleur en barre en haut du ventre, sous les côtes.",
@@ -22,7 +22,7 @@ C({
     atcd_med: "Rien. La tension était normale au début de la grossesse.",
     traitements: "Fer et acide folique.",
     ex_neuro: "Réflexes ostéotendineux vifs et diffusés, pas de déficit.",
-    ex_obst: "Hauteur utérine 29 cm (un peu faible pour le terme), utérus souple, bruits du cœur fœtal présents.",
+    ex_obst: "Hauteur utérine 25 cm (faible pour le terme), utérus souple, bruits du cœur fœtal présents.",
     ex_abdo: "Douleur épigastrique et de l'hypochondre droit à la palpation.",
     ex_mollets: "Œdèmes des membres inférieurs.",
     bs_bu: "Protéinurie +++ à la bandelette.",
@@ -35,7 +35,7 @@ C({
     bio_groupe: "Groupe A+, RAI négatives.",
     bs_rcf: "RCF : rythme de base 140, variabilité diminuée, pas de décélération.",
     img_echo_pelv: "Échographie obstétricale : biométries au 5e percentile, Doppler ombilical pathologique.",
-    com_annonce: "On va faire naître le bébé maintenant ? À 34 semaines ?",
+    com_annonce: "On va faire naître le bébé maintenant ? À 33 semaines ?",
   },
   fx: {
     tt_vvp: { say: "Voie veineuse posée." },
@@ -170,16 +170,16 @@ C({
     com_annonce: "C'est ma faute ? Est-ce que je pourrai avoir un bébé plus tard ?",
   },
   fx: {
-    tt_anti_d: { say: "Immunoglobulines anti-D administrées dans les 72 h (patiente Rh négatif)." },
+    tt_anti_d: { pen: 0.5, why: "Avant 12 SA, le CNGOF (2024) ne recommande plus les immunoglobulines anti-D après une fausse couche, même si la patiente est Rhésus négatif." },
     tt_ivg: { say: "Prise en charge médicamenteuse (misoprostol) proposée, ou expectative ou aspiration selon le choix de la patiente." },
     tt_avis_gyneco: { say: "Avis gynécologique : choix entre expectative, misoprostol ou aspiration." },
   },
   dx: ['fausse couche;grossesse arretee;avortement spontane', 'grossesse', 'Fausse couche spontanée précoce (grossesse arrêtée)'],
-  g: 'gyneco_terme:2, sg_hemorragie:2, gyneco_atcd_obst:2=Grossesse intra-utérine déjà confirmée, ex_constantes, ex_tv:2, img_echo_pelv:3!, bio_groupe:3!=Groupe / Rhésus, tt_anti_d:3!=Prévention anti-D, tt_avis_gyneco:2=Options de prise en charge, com_empathie:3!=Empathie / déculpabilisation, tt_consignes',
-  voir: "Métrorragies à 9 SA, grossesse <b>intra-utérine</b> connue, embryon de 14 mm <b>sans activité cardiaque</b> : <b>grossesse arrêtée</b> (fausse couche). Patiente <b>Rhésus négatif</b>.",
-  pec: ["Échographie pelvienne : localiser la grossesse (éliminer une GEU), évolutivité.", "<b>Groupe Rhésus</b> : prévention anti-D si Rh négatif.", "Options : expectative, <b>misoprostol</b>, ou aspiration, selon le choix de la patiente.", "<b>Déculpabiliser</b> : 15 % des grossesses, majoritairement des anomalies chromosomiques ; pas de bilan avant 3 fausses couches."],
-  pieges: ["Oublier le Rhésus.", "Annoncer sans empathie."],
-  refs: "CNGOF 2014 : pertes de grossesse.",
+  g: 'gyneco_terme:2, sg_hemorragie:2, gyneco_atcd_obst:2=Grossesse intra-utérine déjà confirmée, ex_constantes, ex_tv:2, img_echo_pelv:3!, bio_groupe:2=Groupe / Rhésus / RAI, tt_avis_gyneco:3!=Options de prise en charge, com_empathie:3!=Empathie / déculpabilisation, tt_consignes',
+  voir: "Métrorragies à 9 SA, grossesse <b>intra-utérine</b> connue, embryon de 14 mm <b>sans activité cardiaque</b> : <b>grossesse arrêtée</b> (fausse couche). Elle est Rhésus négatif, mais avant 12 SA.",
+  pec: ["Échographie pelvienne : localiser la grossesse (éliminer une GEU), évolutivité.", "<b>Groupe Rhésus, RAI</b>. Anti-D : <b>plus recommandées avant 12 SA</b> (CNGOF 2024) ; elles l'étaient auparavant, et d'anciens cours le disent encore. La prévention reste de règle aux 2e et 3e trimestres.", "Options : expectative, <b>misoprostol</b>, ou aspiration, selon le choix de la patiente.", "<b>Déculpabiliser</b> : 15 % des grossesses, majoritairement des anomalies chromosomiques ; pas de bilan avant 3 fausses couches."],
+  pieges: ["Appliquer l'ancienne règle des anti-D avant 12 SA.", "Annoncer sans empathie."],
+  refs: "CNGOF 2014 : pertes de grossesse ; CNGOF 2024 : prévention de l'allo-immunisation anti-RH1 au 1er trimestre.",
 });
 
 C({

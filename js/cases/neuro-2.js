@@ -115,7 +115,7 @@ C({
   voir: "Névrite optique (baisse d'acuité, douleur à la mobilisation, dyschromatopsie) chez une femme jeune, avec un <b>épisode sensitif antérieur</b> et un syndrome pyramidal : <b>sclérose en plaques</b> (dissémination dans le temps et l'espace).",
   pec: ["IRM cérébrale et médullaire (critères de McDonald), PL (bandes oligoclonales).", "Poussée invalidante : <b>bolus de corticoïdes</b>.", "Annonce en consultation dédiée ; <b>traitement de fond</b> précoce.", "Arrêt du tabac, rééducation, prise en charge des symptômes."],
   pieges: ["Annoncer un pronostic catastrophique : beaucoup de patients gardent une bonne autonomie avec les traitements actuels."],
-  refs: "HAS : sclérose en plaques ; critères de McDonald 2017.",
+  refs: "HAS : sclérose en plaques ; critères de McDonald 2017, révisés en 2024.",
 });
 
 C({

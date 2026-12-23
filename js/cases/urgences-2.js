@@ -95,7 +95,7 @@ C({
     allergies: "Pas d'allergie.",
     dernier_repas: "J'ai pris mon petit-déjeuner à 7 h 30.",
     mode_vie: "Je vis seule en appartement, au deuxième sans ascenseur. Je marche avec une canne.",
-    ex_membre: "Membre inférieur droit raccourci, en rotation externe et abduction. Douleur à la mobilisation de la hanche. Pas d'ouverture cutanée.",
+    ex_membre: "Membre inférieur droit raccourci, en adduction et rotation externe. Douleur à la mobilisation de la hanche. Pas d'ouverture cutanée.",
     ex_pouls: "Pouls distaux perçus, sensibilité et motricité des orteils conservées.",
     ex_cutane: "Pas d'escarre, peau fine.",
     img_rx_os: "Radiographie du bassin et de la hanche droite : fracture cervicale vraie du col du fémur droit, déplacée (Garden IV).",
@@ -190,7 +190,7 @@ C({
     bio_lactates: "Lactates 4,8 mmol/L.",
     bio_groupe: "Groupe B Rhésus positif, RAI négatives.",
     bio_coag: "TP 58 %, fibrinogène 1,4 g/L.",
-    bio_gds: "pH 7,28, bicarbonates 17, base deficit −8.",
+    bio_gds: "pH 7,28, bicarbonates 17, excès de base −8.",
     com_annonce: "Je vais être opéré ? Prévenez ma copine…",
   },
   fx: {

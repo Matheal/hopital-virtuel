@@ -122,7 +122,7 @@ C({
   id: 'mg-certif-sport', s: 'medgen', lvl: 'debutant', fmt: 'ecrit', sdd: [335, 302],
   short: 'Un certificat pour courir son premier marathon', title: 'Certificat de non contre-indication à la course à pied en compétition',
   p: ['Julie Martin', 38, 'F'],
-  ctx: "Vous êtes externe en médecine générale. Mme Martin, 38 ans, s'est inscrite à un marathon et doit fournir un certificat médical. Faites l'interrogatoire et l'examen utiles, puis rédigez le certificat si rien ne s'y oppose.",
+  ctx: "Vous êtes externe en médecine générale. Mme Martin, 38 ans, s'est inscrite à un marathon à l'étranger, dont le règlement exige un certificat médical. Faites l'interrogatoire et l'examen utiles, puis rédigez le certificat si rien ne s'y oppose.",
   write: {
     label: 'Rédiger le certificat',
     tpl: '',
@@ -135,7 +135,7 @@ Certificat établi à la demande de l'intéressée et remis en main propre.
 Signature`,
   },
   a: {
-    motif: "Je me suis inscrite au marathon de Tours en avril, il me faut un certificat.",
+    motif: "Je me suis inscrite à un marathon en Italie en avril, leur règlement demande un certificat.",
     sg_malaise: "Jamais de malaise, ni à l'effort ni ailleurs.",
     sg_palpitations: "Non, jamais.",
     sg_dyspnee: "Non, juste essoufflée normalement quand je cours vite.",
@@ -158,7 +158,7 @@ Signature`,
   dx: null,
   g: 'motif, ks_douleur:2!, sg_malaise:2!=Malaise / perte de connaissance à l’effort, sg_palpitations, sg_dyspnee, atcd_fam:2!=Mort subite familiale avant 50 ans, fdr_cv, tabac, ex_constantes:2=TA, FC, IMC, ex_ac:2, ex_pouls, doc_prescripteur, doc_date, doc_patient, ks_mention:2!, ks_sport:2, doc_signature',
   voir: "Avant de signer, on cherche ce qui exposerait à une <b>mort subite à l'effort</b> : douleur thoracique, malaise, palpitations, essoufflement anormal, mort subite familiale avant 50 ans. L'ECG de repos est recommandé chez le jeune compétiteur ; après 35 ans, on évalue le risque cardiovasculaire (épreuve d'effort si risque élevé).",
-  pec: ["Interrogatoire ciblé : symptômes à l'effort, antécédents familiaux, facteurs de risque.", "Examen : TA, auscultation cardiaque (souffle), pouls fémoraux.", "Certificat : identité du médecin et du patient, date, « pas de contre-indication cliniquement décelable à la pratique de [sport] en compétition », signature.", "Ne pas signer si un signe d'alerte : avis cardiologique d'abord."],
+  pec: ["Interrogatoire ciblé : symptômes à l'effort, antécédents familiaux, facteurs de risque.", "Examen : TA, auscultation cardiaque (souffle), pouls fémoraux.", "Certificat : identité du médecin et du patient, date, « pas de contre-indication cliniquement décelable à la pratique de [sport] en compétition », signature.", "Ne pas signer si un signe d'alerte : avis cardiologique d'abord.", "En France, pour les courses à pied, les majeurs non licenciés ne fournissent plus de certificat : ils suivent en ligne le Parcours prévention santé de la Fédération d'athlétisme (seule voie depuis septembre 2024). La demande de certificat reste possible pour d'autres sports ou à l'étranger."],
   pieges: ["Signer sans examen.", "Écrire « apte » de façon générale sans préciser le sport.", "Oublier les antécédents familiaux de mort subite."],
   refs: "Code du sport (art. L231-2) ; SFC : recommandations de dépistage cardiovasculaire chez le sportif.",
 });
@@ -254,7 +254,7 @@ C({
   voir: "AES = <b>urgence</b> : nettoyage immédiat, puis évaluation du risque selon la blessure et le <b>statut du patient source</b>. Le traitement post-exposition VIH se commence au mieux <b>dans les 4 heures</b> (au plus tard 48 h) si le risque le justifie.",
   pec: ["Ne pas faire saigner ; laver à l'eau et au savon, rincer, puis antiseptique (Dakin ou eau de Javel diluée, alcool 70°) au moins 5 minutes.", "Patient source : sérologies VIH (test rapide), VHB, VHC avec son accord.", "Victime : statut VHB (vaccinée et anti-HBs protecteurs = pas de risque VHB), sérologies à J0.", "TPE VIH discuté avec le médecin référent : si source VIH+ ou de statut inconnu avec facteurs de risque ; à arrêter si le test de la source revient négatif.", "Déclaration d'accident du travail, suivi par la médecine du travail ; préservatifs pendant le suivi."],
   pieges: ["Presser le doigt pour faire saigner.", "Attendre le lendemain pour prendre en charge.", "Oublier de tester le patient source."],
-  refs: "Rapport Morlat / CNS 2017 : traitement post-exposition ; INRS : accidents d'exposition au sang.",
+  refs: "HAS / CNS / ANRS 2024 : traitement préventif post-exposition au VIH ; INRS : accidents d'exposition au sang.",
 });
 
 C({
@@ -440,15 +440,15 @@ C({
     il_hdl_tg: ['raison', 'HDL et triglycérides normaux', "hdl normal|correct|bon;triglycerides normaux|normal|limite", NOTE2],
     il_secondaire: ['para', 'Éliminer une cause secondaire (TSH, glycémie, fonction rénale, bilan hépatique)', "cause secondaire|secondaires;tsh|hypothyroidie;hepatique|transaminases;proteinurie|syndrome nephrotique;medicament cause", NOTE2],
     il_risque: ['raison', 'Évaluer le risque cardiovasculaire global (SCORE2 : tabac, HTA, âge)', "risque cardiovasculaire|global;score2|score;facteurs risque;tabac hta|hypertension;risque eleve|tres eleve|intermediaire", NOTE2],
-    il_cible: ['raison', 'Fixer une cible de LDL (< 1,0 g/L si risque élevé)', "cible|objectif ldl|ldl inferieur|1 g|0 7|0 55;ldl cible|objectif", NOTE2],
+    il_cible: ['raison', 'Fixer une cible de LDL (< 0,70 g/L si risque élevé, < 0,55 si très élevé)', "cible|objectif ldl|ldl inferieur|0 7|0 70|0 55;ldl cible|objectif", NOTE2],
     il_mhd: ['ttt', 'Règles hygiéno-diététiques et arrêt du tabac', "arret tabac;tabac arreter|sevrage;regime|alimentation|diet;activite physique;mode vie;mediterraneen", NOTE2],
     il_statine: ['ttt', 'Statine (atorvastatine ou rosuvastatine)', "statine|statines;atorvastatine|tahor;rosuvastatine|crestor;simvastatine;pravastatine", NOTE2],
     il_suivi: ['ttt', 'Contrôle du bilan lipidique et des transaminases à 6-12 semaines (CPK si douleurs musculaires)', "controle|recontroler bilan|ldl|lipidique;6 semaines|8 semaines|12 semaines|3 mois|2 mois;transaminases controle|surveillance;cpk|ck$;douleurs musculaires|myalgies", NOTE2],
   },
   dx: ['hypercholesterolemie|dyslipidemie;hypercholesterolemie risque', 'cholesterol|dyslipidemie', 'Hypercholestérolémie isolée (LDL 2,05 g/L) chez un patient à risque cardiovasculaire élevé'],
   g: 'il_ldl:2!, il_friedewald:2, il_hdl_tg, il_secondaire:2, il_risque:3!, il_cible:2!, il_mhd:2!, il_statine:2!, il_suivi:2, dx:2',
-  voir: "On n'interprète pas un LDL seul : on le rapporte au <b>risque cardiovasculaire global</b> (SCORE2 en prévention primaire). Fumeur hypertendu de 58 ans = risque élevé → cible <b>LDL < 1,0 g/L</b> (voire < 0,70 si très élevé) : règles hygiéno-diététiques + statine.",
-  pec: ["LDL calculé par Friedewald (CT – HDL – TG/5), valide si TG < 3,4 g/L.", "Éliminer une cause secondaire : hypothyroïdie, cholestase, syndrome néphrotique, médicaments.", "Estimer le risque (SCORE2), fixer la cible de LDL.", "Arrêt du tabac, alimentation de type méditerranéen, activité physique.", "Statine d'intensité adaptée ; contrôle du LDL et des transaminases à 6-12 semaines, CPK si symptômes musculaires."],
+  voir: "On n'interprète pas un LDL seul : on le rapporte au <b>risque cardiovasculaire global</b> (SCORE2 en prévention primaire). Fumeur hypertendu de 58 ans avec un LDL > 1,9 g/L = risque au moins élevé → cible <b>LDL < 0,70 g/L</b> et baisse d'au moins 50 % (< 0,55 g/L si très élevé) : règles hygiéno-diététiques + statine.",
+  pec: ["LDL calculé par Friedewald (CT – HDL – TG/5), valide si TG < 3,4 g/L.", "Éliminer une cause secondaire : hypothyroïdie, cholestase, syndrome néphrotique, médicaments.", "Estimer le risque (SCORE2), fixer la cible de LDL : < 1,16 g/L si risque faible, < 1,0 si modéré, < 0,70 si élevé, < 0,55 si très élevé.", "LDL > 1,9 g/L : penser à l'hypercholestérolémie familiale (antécédents familiaux, xanthomes, arc cornéen).", "Arrêt du tabac, alimentation de type méditerranéen, activité physique.", "Statine d'intensité adaptée ; contrôle du LDL et des transaminases à 6-12 semaines, CPK si symptômes musculaires."],
   pieges: ["Interpréter le LDL sans évaluer le risque global.", "Oublier le sevrage tabagique, levier majeur.", "Doser les CPK systématiquement sans symptôme."],
-  refs: "ESC/EAS 2019 (mise à jour 2025) : dyslipidémies ; HAS 2017 : prise en charge des dyslipidémies.",
+  refs: "ESC/EAS 2019 (mise à jour 2025) : dyslipidémies (la fiche HAS de 2017 a été retirée en 2018).",
 });

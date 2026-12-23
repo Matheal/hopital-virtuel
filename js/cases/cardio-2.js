@@ -149,7 +149,7 @@ C({
     atcd_fam: "Ma mère a fait une phlébite après son accouchement.",
     traitements: "La pilule.",
     allergies: "Non.",
-    ex_mollets: "Mollet gauche augmenté de volume (+ 3 cm), douloureux à la palpation, chaleur locale. Œdème prenant le godet de la cheville.",
+    ex_mollets: "Mollet gauche augmenté de volume (+ 4 cm), douloureux à la palpation, chaleur locale. Œdème prenant le godet de la cheville.",
     ex_ap: "Auscultation normale.",
     ex_ac: "Normale.",
     sc_score: "Score de Wells TVP : 2 (œdème, mollet > 3 cm) → probabilité intermédiaire à forte.",

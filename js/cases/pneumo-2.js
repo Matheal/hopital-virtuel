@@ -118,7 +118,7 @@ C({
     bio_gds: "PaO₂ 54 mmHg.",
     bio_lactates: "Lactates 2,8 mmol/L.",
     bio_hemoc: "Hémocultures prélevées.",
-    sc_score: "CRB-65 = 3 (confusion, FR ≥ 30, PAS < 90… presque, âge < 65) : pneumonie grave, critères de soins intensifs.",
+    sc_score: "CRB-65 = 3 (confusion, FR 32, PAD 58 donc ≤ 60 ; âge < 65 : 0 point) : pneumonie grave, critères de soins intensifs.",
     com_annonce: "La légionelle ? C'est le jacuzzi ? Et moi, j'y étais aussi !",
   },
   fx: {

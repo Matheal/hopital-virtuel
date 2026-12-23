@@ -182,7 +182,7 @@ Le 14/12/2026
 
 M. Karim Benali, 45 ans, 80 kg
 
-Amoxicilline 1 g : 1 comprimé 3 fois par jour (matin, midi et soir) pendant 7 jours.
+Amoxicilline 1 g : 1 comprimé 3 fois par jour (matin, midi et soir) pendant 7 jours. (Arrêt possible à 3 ou 5 jours si le médecin constate la stabilité clinique.)
 Paracétamol 1 g : 1 comprimé jusqu'à 3 fois par jour si fièvre ou douleur, 6 heures minimum entre deux prises, pendant 5 jours.
 
 Signature`,
@@ -194,7 +194,7 @@ Signature`,
     atcd_med: "Rien de particulier.",
     alcool: "Un verre de temps en temps.",
     com_questions: "Et si ça ne va pas mieux ?",
-    com_annonce: "D'accord, trois fois par jour pendant une semaine.",
+    com_annonce: "D'accord, trois fois par jour pendant une semaine, et le docteur me revoit dans trois jours.",
   },
   fx: {
     tt_fq: { pen: 1, why: "Les fluoroquinolones ne sont pas le traitement de première intention d'une PAC sans comorbidité." },
@@ -202,7 +202,7 @@ Signature`,
   },
   dx: null,
   g: 'motif, allergies:3!=Allergies médicamenteuses, traitements=Traitements en cours, doc_prescripteur, doc_date, doc_patient, doc_age_poids, tt_amox:3!=Amoxicilline, doc_posologie:2, doc_rythme:2, doc_duree:2!, tt_antalgique=Antipyrétique / antalgique, doc_signature, com_annonce:2=Expliquer l’ordonnance, tt_consignes:3!=Consignes : réévaluation à 48-72 h et signes devant faire reconsulter',
-  voir: "PAC sans gravité de l'adulte sain : <b>amoxicilline 1 g × 3/j, 5 à 7 jours</b>, après avoir vérifié l'absence d'<b>allergie</b>. Une ordonnance doit être complète et lisible.",
+  voir: "PAC sans gravité de l'adulte sain : <b>amoxicilline 1 g × 3/j</b>, 7 jours au plus (3 jours si la stabilité clinique est obtenue à J3, 5 jours si elle l'est à J5), après avoir vérifié l'absence d'<b>allergie</b>. Une ordonnance doit être complète et lisible.",
   pec: ["Vérifier allergies, traitements, poids, fonction rénale si besoin.", "Ordonnance : prescripteur (nom, qualité, adresse, RPPS), date, patient (nom, âge, poids), médicament en DCI, dosage, forme, posologie, rythme, durée, signature.", "Antipyrétique.", "<b>Réévaluation à 48-72 h</b> ; reconsulter si aggravation (dyspnée, confusion, fièvre persistante)."],
   pieges: ["Oublier de demander les allergies.", "Oublier la durée.", "Prescrire une fluoroquinolone en première intention."],
   refs: "SPILF/SPLF 2025 : pneumonies aiguës communautaires ; code de la santé publique (mentions obligatoires de l'ordonnance).",

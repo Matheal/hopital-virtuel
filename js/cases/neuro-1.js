@@ -167,7 +167,7 @@ C({
     bio_hemoc: "Hémocultures prélevées.",
     bio_nfs: "Leucocytes 21 G/L.",
     bio_crp: "CRP 280 mg/L, PCT 12 ng/mL.",
-    img_tdm_cerebral: "Non indiqué avant la PL en l'absence de signe de localisation, de crise ou de troubles de conscience sévères (GCS ≥ 11).",
+    img_tdm_cerebral: "Non indiqué avant la PL en l'absence de signe de localisation, de crise ou de troubles de conscience marqués (GCS ≤ 11).",
     com_annonce: "Une méningite ? Ma famille est contagieuse ?",
   },
   fx: {

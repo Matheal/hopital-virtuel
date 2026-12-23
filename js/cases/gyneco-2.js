@@ -67,7 +67,7 @@ C({
   voir: "Rapport à risque il y a 14 h, <b>en période périovulatoire</b> (J13) : <b>contraception d'urgence</b> sans délai, et dépistage des IST.",
   pec: ["<b>DIU au cuivre</b> (le plus efficace, jusqu'à 5 jours) ou <b>ulipristal</b> (jusqu'à 5 jours), ou lévonorgestrel (jusqu'à 72 h, moins efficace).", "Pas d'examen préalable nécessaire ; gratuit et sans ordonnance en pharmacie.", "Test de grossesse en cas de retard de règles.", "Dépistage des IST, proposer une <b>contraception régulière</b>."],
   pieges: ["Retarder la prise.", "Oublier les IST."],
-  refs: "HAS 2021 : contraception d'urgence.",
+  refs: "HAS : contraception d'urgence (fiche mémo).",
 });
 
 C({
@@ -219,7 +219,7 @@ C({
     mode_vie: "Je mange beaucoup de gâteaux en ce moment, et je bouge peu.",
     bio_hba1c: "Non indiquée pour le diagnostic de diabète gestationnel.",
     bs_glycemie: "HGPO 75 g : T0 = 0,98 g/L, T1h = 1,92 g/L, T2h = 1,58 g/L. (Seuils : 0,92 / 1,80 / 1,53.)",
-    ex_obst: "Hauteur utérine 28 cm (un peu élevée pour le terme).",
+    ex_obst: "Hauteur utérine 25 cm (un peu élevée pour le terme).",
     bs_bu: "Pas de protéinurie, glycosurie +.",
     img_echo_pelv: "Biométries au 85e percentile.",
     com_annonce: "Du diabète ? Mon bébé va être malade ? Je vais devoir me piquer ?",
@@ -231,7 +231,7 @@ C({
   },
   dx: ['diabete gestationnel|gravidique', 'diabete', 'Diabète gestationnel'],
   g: 'gyneco_terme, gyneco_atcd_obst:2=Macrosomie antérieure, sg_aeg:2=IMC, atcd_fam:2=Diabète familial, bs_glycemie:3!=Interprétation de l\'HGPO, ex_obst, img_echo_pelv=Croissance fœtale, tt_conseils:3!=Règles hygiéno-diététiques, tt_consignes:3!=Autosurveillance glycémique / objectifs, com_questions:2',
-  voir: "HGPO pathologique à 26 SA (T1h ≥ 1,80, T2h ≥ 1,53) chez une patiente avec facteurs de risque (IMC élevé, ATCD familial, macrosomie) : <b>diabète gestationnel</b>.",
+  voir: "HGPO pathologique à 26 SA (une seule valeur suffit ; ici les trois : T0 ≥ 0,92, T1h ≥ 1,80, T2h ≥ 1,53) chez une patiente avec facteurs de risque (IMC élevé, ATCD familial, macrosomie) : <b>diabète gestationnel</b>.",
   pec: ["Dépistage ciblé : glycémie à jeun au 1er trimestre, HGPO 75 g à 24-28 SA si facteurs de risque.", "<b>Règles hygiéno-diététiques</b> + activité physique, <b>autosurveillance glycémique</b>.", "Insuline si objectifs non atteints après 7-10 jours.", "Surveillance de la croissance fœtale ; dépistage du diabète de type 2 après l'accouchement."],
   pieges: ["Utiliser l'HbA1c pour le diagnostic.", "Débuter d'emblée l'insuline."],
   refs: "CNGOF / SFD 2010 : diabète gestationnel.",

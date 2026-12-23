@@ -66,7 +66,7 @@ C({
   dx: null,
   g: 'motif, debut:2=Âge de début (avant 12 ans), ped_comportement:2=Hyperactivité / impulsivité, td_inatt:2!, td_milieux:3!, td_retentiss:2!, atcd_fam, sg_sommeil:2=Sommeil (cause d’agitation), td_sens:2!, td_dys:2, ex_examen, td_quest:2, td_orient:2!, td_ecole:2, td_mph',
   voir: "TDAH : inattention et/ou hyperactivité-impulsivité, <b>avant 12 ans</b>, depuis plus de 6 mois, dans <b>au moins deux milieux</b>, avec <b>retentissement</b>. On élimine d'abord un trouble sensoriel, un trouble du sommeil, un trouble des apprentissages ou une souffrance psychique.",
-  pec: ["Repérage par le médecin de premier recours : interrogatoire, examen, audition et vision, sommeil.", "Questionnaires parents et enseignants.", "Diagnostic par un spécialiste (pédopsychiatre, neuropédiatre).", "Prise en charge d'abord non médicamenteuse : psychoéducation, guidance parentale, aménagements scolaires (PAP).", "Méthylphénidate en 2e intention, prescription initiale hospitalière, suivi de croissance et de la TA."],
+  pec: ["Repérage par le médecin de premier recours : interrogatoire, examen, audition et vision, sommeil.", "Questionnaires parents et enseignants.", "Diagnostic par un spécialiste (pédopsychiatre, neuropédiatre).", "Prise en charge d'abord non médicamenteuse : psychoéducation, guidance parentale, aménagements scolaires (PAP).", "Méthylphénidate en 2e intention, prescription initiale annuelle par un neurologue, un psychiatre ou un pédiatre (à l'hôpital ou en ville depuis 2021), suivi de croissance et de la TA."],
   pieges: ["Poser le diagnostic sur un seul milieu.", "Oublier l'audition, la vision, le sommeil."],
   refs: "HAS 2024 : TDAH, repérage, diagnostic et prise en charge (enfant et adolescent).",
 });
@@ -165,7 +165,7 @@ C({
   voir: "Urgence <b>médicale</b> et <b>médico-légale</b> : accueillir et croire, puis agir dans les délais — <b>contraception d'urgence</b>, <b>TPE VIH avant 48 h</b>, prélèvements et recherche de toxiques le plus tôt possible. La plainte est possible, pas obligatoire (prélèvements conservables).",
   pec: ["Accueil sécurisant, examen avec accord, par un médecin formé ou en unité médico-judiciaire.", "Plainte : information, réquisition ; sinon recueil et conservation des preuves possibles dans certaines structures.", "Contraception d'urgence, TPE VIH (au mieux < 4 h, au plus tard 48 h), vaccination VHB si besoin, dépistage IST et suivi sérologique.", "Recherche de toxiques (GHB, benzodiazépines) si suspicion de soumission chimique.", "Certificat descriptif ; prise en charge du psychotraumatisme ; ressources (associations, numéro 3919)."],
   pieges: ["Mettre en doute le récit.", "Oublier la contraception d'urgence ou le TPE.", "Laisser la patiente se laver avant les prélèvements sans l'informer."],
-  refs: "HAS 2019 : violences sexuelles ; ministère de la Santé : prise en charge des victimes en urgence ; CNS 2017 (TPE).",
+  refs: "HAS 2019 : violences sexuelles ; ministère de la Santé : prise en charge des victimes en urgence ; HAS 2024 : traitement post-exposition au VIH.",
 });
 
 C({
@@ -200,7 +200,7 @@ C({
   dx: ['hypothermie moderee|accidentelle;hypothermie', 'hypothermie', 'Hypothermie accidentelle modérée (31 °C) favorisée par l’alcool, chez une personne sans domicile'],
   g: 'ex_constantes:2!, hy_temp:3!, ex_glasgow|ex_neuro=Conscience, bs_glycemie:2!, tt_glucose:2=Corriger l’hypoglycémie, bs_ecg:2, hy_scope:2, hy_doux:3!, hy_rechauff:3!, hy_cause:2, bio_iono, bio_ck, hy_social:3!, dx:2',
   voir: "Hypothermie < 35 °C : légère (32-35), modérée (28-32), sévère (< 28). Risque majeur : <b>fibrillation ventriculaire</b> lors des manipulations. Réchauffement <b>actif</b> externe, puis interne si sévère (ECMO si arrêt). Et toujours : <b>la cause</b> et la <b>situation sociale</b>.",
-  pec: ["Température centrale, glycémie, ECG (onde J d'Osborn), scope.", "Manipulations douces, à plat, retrait des vêtements mouillés.", "Réchauffement externe actif (air pulsé), solutés réchauffés ; ECMO si hypothermie sévère avec instabilité ou arrêt.", "Causes : alcool, intoxication, hypoglycémie, traumatisme, sepsis, hypothyroïdie, AVC.", "Prise en charge sociale : PASS, assistante sociale, 115, ouverture des droits (CSS, AME)."],
+  pec: ["Température centrale, glycémie, ECG (onde J d'Osborn), scope.", "Manipulations douces, à plat, retrait des vêtements mouillés.", "Réchauffement externe actif (air pulsé), solutés réchauffés ; ECMO si hypothermie sévère avec instabilité ou arrêt.", "Alcool chronique : vitamine B1 avec le glucose.", "Causes : alcool, intoxication, hypoglycémie, traumatisme, sepsis, hypothyroïdie, AVC.", "Prise en charge sociale : PASS, assistante sociale, 115, ouverture des droits (CSS, AME)."],
   pieges: ["Mobiliser brutalement.", "Oublier la glycémie.", "Laisser repartir à la rue sans évaluation sociale."],
   refs: "SFMU / SFAR : hypothermie accidentelle ; ERC 2021 (circonstances particulières).",
 });

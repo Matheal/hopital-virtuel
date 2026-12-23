@@ -1,6 +1,6 @@
 // Service worker : l'app fonctionne hors ligne une fois ouverte une première fois.
 // Pense à changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'hv-v54';
+const VERSION = 'hv-v55';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/nlp.js', 'js/intents.js', 'js/engine.js', 'js/voice.js', 'js/app.js',

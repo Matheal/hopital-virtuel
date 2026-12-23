@@ -59,7 +59,7 @@ C({
     es_retourner: ['ttt', 'Changements de position toutes les 2-3 h, décharge des talons', "position|positions changer|changements;retourner|retournement;2 heures|3 heures;decharge|decharger talons;30 degres", "Plan de retournements affiché, talons en décharge."],
     es_matelas: ['ttt', 'Support adapté (matelas à air / mousse) et coussin au fauteuil', "matelas;surmatelas;air|alternating;coussin", "Matelas à air installé."],
     es_nutri: ['ttt', 'Évaluer et traiter la dénutrition (compléments, albumine, diététicienne)', "denutrition;nutrition|nutritionnel;complements|complement|cno$;albumine;dieteticien|dieteticienne;manger", "Compléments oraux hyperprotidiques prescrits, poids suivi chaque semaine."],
-    es_selles: ['raison', 'Diarrhée par débordement sur fécalome : évacuer, arrêter le laxatif', "fecalome;fausse diarrhee|debordement;arreter|arret laxatif;evacuer|lavement", "Évacuation du fécalome, laxatif adapté : les selles redeviennent normales."],
+    es_selles: ['raison', 'Diarrhée par débordement sur fécalome : évacuer, puis adapter le laxatif', "fecalome;fausse diarrhee|debordement;arreter|arret laxatif;evacuer|lavement", "Évacuation du fécalome, laxatif adapté : les selles redeviennent normales."],
     es_change: ['ttt', 'Protéger la peau de la macération (changes, toilette, protecteur cutané)', "change|changes|protections;maceration;toilette|propre|propres;protecteur cutane|creme barriere", "Changes fréquents, crème protectrice."],
     es_pansement: ['ttt', 'Pansement adapté (hydrocolloïde) sans massage ni séchoir', "pansement|hydrocolloide;pas masser|massage;pas secher|sechoir|glacon", "Pansement hydrocolloïde posé, pas de massage."],
   },
@@ -358,7 +358,7 @@ C({
   dx: ['sopk$;syndrome ovaires polykystiques|polykystique', 'ovaires polykystiques', 'Syndrome des ovaires polykystiques (hirsutisme, oligospanioménorrhée, ovaires multifolliculaires) avec insulinorésistance'],
   g: 'motif, debut, hi_rapide:3!, gyneco_ddr:2=Cycles, traitements=Médicaments androgéniques, ex_examen:2, hi_bilan:3!, hi_echo:2, hi_metab:2!, hi_coc:2, hi_poids:2, hi_local, dx:2',
   voir: "Hirsutisme <b>progressif depuis la puberté</b>, sans virilisation, avec cycles irréguliers : <b>SOPK</b> le plus souvent. On élimine un <b>bloc en 21-hydroxylase</b> (17-OHP) et une <b>tumeur</b> (testostérone très élevée, installation rapide, virilisation), et on dépiste les <b>complications métaboliques</b>.",
-  pec: ["Critères de Rotterdam (2 sur 3) : hyperandrogénie clinique ou biologique, troubles des cycles, ovaires multifolliculaires — après élimination des autres causes.", "Bilan : testostérone, 17-OHP, prolactine, βhCG, ± SDHEA ; échographie pelvienne.", "Dépistage métabolique : glycémie/HGPO, lipides, PA.", "Traitement : mesures hygiéno-diététiques, contraception œstroprogestative ± anti-androgène, traitements locaux."],
+  pec: ["Critères de Rotterdam (2 sur 3) : hyperandrogénie clinique ou biologique, troubles des cycles, ovaires multifolliculaires — après élimination des autres causes.", "Bilan : testostérone, 17-OHP, prolactine, βhCG, ± SDHEA ; échographie pelvienne.", "Dépistage métabolique : glycémie/HGPO, lipides, PA.", "Traitement : mesures hygiéno-diététiques, contraception œstroprogestative ± anti-androgène (acétate de cyprotérone : risque de méningiome, information et IRM), traitements locaux."],
   pieges: ["Oublier la 17-OH-progestérone.", "Ne pas chercher la virilisation (tumeur)."],
   refs: "Recommandations internationales SOPK 2023 ; SFE.",
 });
@@ -377,7 +377,7 @@ C({
     sg_cephalees: "Elle ne se plaint pas.",
   },
   ki: {
-    st_reflet: ['exam', 'Reflets cornéens (Hirschberg) et test de l’écran', "reflet|reflets corneens;hirschberg;ecran|cover test;cacher oeil|masquer", "Reflet cornéen décentré en dehors à gauche ; à l'écran, l'œil gauche se redresse en dedans → ésotropie gauche."],
+    st_reflet: ['exam', 'Reflets cornéens (Hirschberg) et test de l’écran', "reflet|reflets corneens;hirschberg;ecran|cover test;cacher oeil|masquer", "Reflet cornéen décentré en dehors à gauche ; à l'écran, quand on cache l'œil droit, l'œil gauche se redresse en dehors pour fixer → ésotropie gauche."],
     st_leucocorie: ['exam', 'Rechercher une leucocorie (reflet blanc : rétinoblastome)', "leucocorie;reflet blanc;pupille blanche;retinoblastome;lueur pupillaire", "Lueur pupillaire rouge et symétrique, pas de leucocorie."],
     st_ophtalmo: ['ttt', 'Consultation ophtalmologique rapide (réfraction sous cycloplégie, fond d’œil)', "ophtalmo|ophtalmologue|ophtalmologique;cycloplegie|skiacol|atropine;fond oeil;refraction", "Rendez-vous chez l'ophtalmologue cette semaine."],
     st_amblyopie: ['com', 'Expliquer le risque d’amblyopie et l’urgence de traiter tôt', "amblyopie;oeil paresseux;perte vision|vue;traiter tot", "Donc son œil peut perdre de la vision si on attend ?"],

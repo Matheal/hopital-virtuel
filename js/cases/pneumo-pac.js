@@ -102,7 +102,7 @@ CASES.push({
 <ol>
 <li>Radiographie de thorax pour confirmer le diagnostic. Biologie non indispensable en ambulatoire.</li>
 <li><b>Amoxicilline 1 g × 3/jour per os</b>, après avoir vérifié l'absence d'allergie.</li>
-<li>Durée : les recommandations récentes (SPILF-SPLF) préconisent une <b>durée courte, 5 jours si l'évolution est rapidement favorable</b> (anciennement 7 jours). Vérifie la durée exacte dans ton référentiel à jour.</li>
+<li>Durée (SPILF-SPLF 2025) : elle dépend de la <b>stabilité clinique</b> (température ≤ 37,8 °C, PAS ≥ 90, FC ≤ 100…). <b>3 jours</b> si elle est obtenue à J3, <b>5 jours</b> si elle l'est entre J3 et J5, <b>7 jours</b> sinon. Au-delà de 7 jours, il faut une complication (abcès, épanchement).</li>
 <li><b>Réévaluation à 48-72 h</b> (obligatoire), et consignes de reconsultation en cas d'aggravation (dyspnée, confusion, fièvre persistante).</li>
 <li>Paracétamol. <b>Pas d'AINS</b>.</li>
 <li>À distance : vaccination antipneumococcique et antigrippale selon les indications, sevrage tabagique maintenu.</li>
@@ -113,5 +113,5 @@ CASES.push({
 <li>Oublier de rechercher les signes de gravité (confusion, FR, PA, SpO2).</li>
 <li>Oublier la réévaluation à 72 h : c'est le point clé en cas d'échec.</li>
 </ul>`,
-  refs: "Collège de pneumologie / Collège des maladies infectieuses (ECN.Pilly) : infections broncho-pulmonaires communautaires. Recommandations SPILF-SPLF (actualisation récente : vérifie la version en vigueur).",
+  refs: "Collège de pneumologie / Collège des maladies infectieuses (ECN.Pilly) : infections broncho-pulmonaires communautaires. Recommandations SPILF-SPLF 2025 : pneumonies aiguës communautaires.",
 });

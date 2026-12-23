@@ -110,7 +110,7 @@ C({
     ex_ac: "Tachycardie.",
     ex_abdo: "Abdomen souple.",
     img_rx_thorax: "Le diagnostic de pneumothorax compressif est clinique : ne pas attendre la radio pour exsuffler.",
-    img_echo: "Écho pleurale : absence de glissement pleural à droite, point poumon.",
+    img_echo: "Écho pleurale : absence de glissement pleural et de lignes B à droite. (Dans une forme compressive, l'examen ne doit pas retarder l'exsufflation.)",
     bio_gds: "Pas le temps…",
     com_annonce: "J'avais un poumon écrasé ?",
   },
