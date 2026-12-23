@@ -157,6 +157,9 @@ class Station {
       if (k >= 0) this.unrecognized.splice(k, 1);
       NLP.learn(text, it.id);
     } else matches = NLP.match(text, this.chatIntents);
+    // Visite du matin (hôpital vivant) : « comment allez-vous ? », « vous avez bien dormi ? » ouvrent l'interrogatoire
+    if (this.c.horsTxt && !opts.force && /\b(comment (vous )?(vous |te )?(sentez|sens|allez|vas|va|ca va)|vous (vous )?sentez (vous )?(mieux|bien|comment)|ca va( mieux| bien)?|allez vous (mieux|bien)|vous allez (mieux|bien)|(bien|mal) dormi|passee? (la|une bonne|votre) nuit|quoi de neuf)\b/.test(NLP.normalize(text)) && !matches.some(m => m.id === 'motif'))
+      matches.push({ id: 'motif', it: this.intents.find(i => i.id === 'motif'), score: 1, toks: new Set() });
     // Examen détaillé (AVC) : « je teste la force » vaut le geste précis, pas « examen neurologique » en bloc
     if (matches.some(m => m.it.detail)) matches = matches.filter(m => m.it.detail || !['ex_neuro', 'ex_inspection', 'ex_glasgow', 'ex_pupilles', 'ex_membre'].includes(m.id));
     const out = [];
@@ -218,7 +221,7 @@ class Station {
       }
       if (off.length) {
         const noPatient = this.c.stationType === 'SANS' && off.some(m => ['interro', 'exam'].includes(m.it.cat));
-        out.push({ who: 'system', text: noPatient
+        out.push({ who: 'system', text: this.c.horsTxt && !noPatient ? this.c.horsTxt : noPatient
           ? '🚫 Pas de patient dans cette station : les données cliniques sont sur la vignette (📋).'
           : `🚫 Hors consigne (${off.map(m => m.it.label).join(', ')}) : la vignette dit que vous ne devez pas le faire ici. Non compté.` });
       }

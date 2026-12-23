@@ -62,15 +62,18 @@ const Carriere = (() => {
     ['garde1', '🌙', 'Première garde', 'Terminer une garde', e => [e.gardes, 1]],
     ['garde16', '🦉', 'Œil de tri', 'Avoir 16/20 ou plus à une garde', e => [e.gardeBest >= 16 ? 1 : 0, 1]],
     ['garde10', '☕', 'Dix nuits', 'Terminer 10 gardes', e => [e.gardes, 10]],
+    ['stage1', '🏥', 'Première semaine', 'Terminer une semaine dans l’hôpital vivant', e => [e.stages, 1]],
+    ['stage14', '🩺', 'Interne de confiance', 'Avoir 14/20 ou plus à une semaine en mode Réel', e => [e.stageReel >= 14 ? 1 : 0, 1]],
     ['sdd', '📋', 'Cent situations', 'Rencontrer 100 situations de départ', e => [e.sdd, 100]],
   ].map(([id, ic, nom, but, f]) => ({ id, ic, nom, but, f }));
 
   // État complet à partir d'une progression { id: {best, attempts, date} }
   function etat(prog, jours = [], auj = jour(Date.now())) {
-    const e = { xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0 };
+    const e = { xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0, stages: 0, stageReel: 0 };
     const doms = new Set(), sdd = new Set(), val = {};
     for (const id in prog) {
       const c = byId(id), p = prog[id];
+      if (Hopital.estStage(id)) { e.xp += Hopital.xp(id, p); e.stages += p.attempts || 1; if (id.endsWith('~reel')) e.stageReel = Math.max(e.stageReel, p.best); continue; }
       if (Garde.estGarde(id)) { e.xp += Garde.xp(id, p); e.gardes += p.attempts || 1; e.gardeBest = Math.max(e.gardeBest, p.best); continue; }
       if (!c) continue;
       const station = !!STATION_BY_ID[id], ok = p.best >= VALIDE;

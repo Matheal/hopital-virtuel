@@ -77,6 +77,7 @@ function renderHome(keepScroll) {
         </div>
         ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
         ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Chambre 3D : ${Object.keys(ROOMS).length} patients.</b> Examine-les et dis toi-même ce que tu trouves, comme en stage →</button>` : ''}
+        <button class="banner room-banner" id="btn-hopital">🏥 <b>${stage ? 'Reprendre ta semaine d’interne.' : 'Hôpital vivant.'}</b> ${stage ? (stage.fini ? 'Ton bilan t’attend' : 'Tu en es à ' + HOPITAL.jourDe(stage.jour)) : 'Six patients à suivre du lundi au vendredi, avec les conséquences de tes choix'} →</button>
         <button class="banner room-banner" id="btn-garde">🌙 <b>${garde ? 'Reprendre ta garde.' : 'Mode garde.'}</b> ${garde ? 'Des patients t’attendent aux urgences' : 'Plusieurs patients aux urgences : qui vois-tu en premier ?'} →</button>
         <button class="banner room-banner" id="btn-ecoute">🎧 <b>Bruits d’auscultation.</b> Écoute chaque souffle et chaque bruit respiratoire, avec sa définition →</button>
       </div>
@@ -108,6 +109,7 @@ function renderHome(keepScroll) {
     </main>
   </div>`;
   document.getElementById('btn-carriere').onclick = renderCarriere;
+  document.getElementById('btn-hopital').onclick = renderHopital;
   document.getElementById('btn-garde').onclick = renderGarde;
   document.getElementById('btn-ecoute').onclick = renderEcoute;
   if (document.getElementById('btn-room')) document.getElementById('btn-room').onclick = renderChambres;
@@ -377,7 +379,7 @@ const TOOLS = [['main', '✋', 'Main'], ['stetho', '🩺', 'Stétho'], ['tensio'
 const ROOM_VIEWS = [['ensemble', 'Chambre'], ['visage', 'Visage'], ['thorax', 'Thorax'], ['dos', 'Dos'], ['ventre', 'Ventre'], ['bras', 'Bras'], ['jambes', 'Jambes']];
 
 function startStation(id, opts = {}) {
-  const c = byId(id), s = SVC[c.service];
+  const c = opts.cas || byId(id), s = SVC[c.service];
   const st = new Station(c, { timed: settings.timed,
     // IA de secours (Gemini via Supabase) quand les mots-clés ne comprennent pas : comptes connectés seulement.
     ai: (phrase, actions, ctx) => Cloud.understand(phrase, actions, ctx),
@@ -385,10 +387,10 @@ function startStation(id, opts = {}) {
   if (opts.vitals) Object.assign(st.v, opts.vitals); // garde : patient aggravé par l'attente
   const speakerLabel = c.speaker ? c.speaker.label : shortName(c);
   const noPatient = c.stationType === 'SANS';
-  const use3d = !noPatient && !c.appel && !c.geste && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && chambreDe(c.id))) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
+  const use3d = !noPatient && !c.appel && !c.geste && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && chambreDuCas(c))) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
   const hasMon = !!c.vitals;
   // Chambre 3D jouable (js/room3d.js) pour les stations d'examen (js/rooms.js) et les cas complets (js/rooms-garde.js) ; sinon affichage classique.
-  const room = !opts.classic && use3d && settings.room && chambreDe(c.id) || null;
+  const room = !opts.classic && use3d && settings.room && chambreDuCas(c) || null;
   if (room && room.v && !(room.garde && c.vitals)) Object.assign(st.v, room.v); // consultation sans constantes de départ : pouls et respiration du patient 3D
   $app.innerHTML = `
   <div class="station${use3d ? ' has3d' : ''}${room ? ' room' : ''}">
@@ -718,8 +720,8 @@ function startStation(id, opts = {}) {
     if (paused) push({ who: 'system', text: '⏸ Pause : le temps, le patient et les résultats d’examens sont suspendus. (Le jour de l’examen, pas de pause !)' });
     refresh();
   };
-  document.getElementById('finish').onclick = () => confirmModal(opts.garde ? 'Terminer la prise en charge de ce patient ? La correction t’attendra au bilan de garde.' : st.strict ? 'Veux-tu ajouter quelque chose à ton examen ? Sinon, on termine et tu vois la correction.' : 'Terminer la station maintenant et voir la correction ?', 'Terminer', () => { st.over = true; endStation(); });
-  document.getElementById('quit').onclick = () => opts.garde ? confirmModal('Sortir sans finir ? Ce patient restera en salle d’attente et le temps passé compte.', 'Sortir', () => { const t = st.t; stopStation(); opts.garde.quitter(t); }) : confirmModal('Quitter la station sans correction ?', 'Quitter', renderHome);
+  document.getElementById('finish').onclick = () => confirmModal(opts.garde ? opts.garde.hopital ? 'Finir la visite ? Tu pourras ensuite prescrire dans son dossier.' : 'Terminer la prise en charge de ce patient ? La correction t’attendra au bilan de garde.' : st.strict ? 'Veux-tu ajouter quelque chose à ton examen ? Sinon, on termine et tu vois la correction.' : 'Terminer la station maintenant et voir la correction ?', 'Terminer', () => { st.over = true; endStation(); });
+  document.getElementById('quit').onclick = () => opts.garde ? confirmModal(opts.garde.hopital ? 'Sortir sans finir ? La visite ne sera pas comptée.' : c.geste ? 'Sortir sans finir le geste ?' : 'Sortir sans finir ? Ce patient restera en salle d’attente et le temps passé compte.', 'Sortir', () => { const t = st.t; stopStation(); opts.garde.quitter(t); }) : confirmModal('Quitter la station sans correction ?', 'Quitter', renderHome);
   if (c.dx) document.getElementById('btn-dx').onclick = () => openDx(st);
   if (c.write) document.getElementById('btn-write').onclick = () => openWrite(st);
   document.getElementById('btn-vignette').onclick = () => {
@@ -802,6 +804,7 @@ function endStation() {
   const st = current.station, enGarde = current.garde;
   stopStation();
   const res = st.result();
+  if (enGarde && enGarde.hopital) return setTimeout(() => enGarde.fini(res, st.t), 400); // visite de l'hôpital vivant : notée dans la semaine, pas dans la progression
   const avant = maCarriere();
   const p = { ...(progress[st.c.id] || { best: 0, attempts: 0 }) };
   const isBest = !p.attempts || res.score20 >= p.best;
@@ -978,10 +981,10 @@ function renderChambres() {
   $app.querySelectorAll('.chambre').forEach(b => b.onclick = () => renderBrief(b.dataset.id));
   window.scrollTo(0, 0);
 }
-// Remise à zéro : scores, XP, grades, badges, série de jours, garde en cours. Les réglages, le compte et les groupes sont gardés.
-function effaceSuivi() { store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); delete settings.stetho; saveSettings(); }
+// Remise à zéro : scores, XP, grades, badges, série de jours, garde et semaine d'interne en cours. Les réglages, le compte et les groupes sont gardés.
+function effaceSuivi() { store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); stage = null; store.set('hopital', null); delete settings.stetho; saveSettings(); }
 function reinitialiser() {
-  const n = Object.keys(progress).length, quoi = `Tu repars de zéro : ${n ? `${n} score${n > 1 ? 's' : ''}, ` : 'scores, '}XP, grade, badges, série de jours et garde en cours seront effacés. C’est définitif. Tes réglages sont gardés. `;
+  const n = Object.keys(progress).length, quoi = `Tu repars de zéro : ${n ? `${n} score${n > 1 ? 's' : ''}, ` : 'scores, '}XP, grade, badges, série de jours, garde et semaine d’interne en cours seront effacés. C’est définitif. Tes réglages sont gardés. `;
   confirmModal(quoi + (Cloud.loggedIn ? 'Ça vaut aussi pour ton compte, donc pour tes autres appareils et ton classement entre amis.' : Cloud.enabled ? 'Tu n’es pas connecté·e : si tu as un compte, connecte-toi d’abord, sinon ses anciens scores reviendront à la prochaine connexion.' : ''), 'Tout effacer', async () => {
     if (Cloud.loggedIn) { try { store.set('zero', await Cloud.deleteMyResults()); } catch (e) { toast('Rien n’a été effacé sur cet appareil, le compte ne répond pas : ' + e.message + '. Réessaie dans un moment.'); return; } }
     progress = {}; store.set('progress', progress); effaceSuivi(); renderHome(); toast('C’est remis à zéro. Bon courage !');
@@ -1014,6 +1017,7 @@ function openSettings() {
 
 // ───────────────────────── Démarrage ─────────────────────────
 chargeGarde();
+chargeStage();
 renderHome();
 startCloud();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

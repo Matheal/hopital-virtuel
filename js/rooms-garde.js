@@ -389,3 +389,5 @@ const [ROOMS_GARDE, OUTILS_GARDE] = (() => {
 const chambreGarde = id => { const r = ROOMS_GARDE[id] || ROOMS_CAS[id] || ROOMS[id + '~examen']; return r ? { ...r, garde: true } : null; };
 // Chambre de n'importe quelle station : station d'examen (js/rooms.js) ou cas complet. null : écran classique.
 const chambreDe = id => ROOMS[id] || chambreGarde(id);
+// Visite de l'hôpital vivant : la chambre du patient, avec les signes du jour par-dessus
+const chambreDuCas = c => { if (!c.chambre) return chambreDe(c.id); const r = chambreGarde(c.chambre), s = c.salle || {}; return r && { ...r, ...s, percu: { ...r.percu, ...s.percu }, constats: { ...r.constats, ...s.constats } }; };

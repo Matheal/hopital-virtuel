@@ -38,6 +38,8 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/sounds.js` | Lecture des sons : auscultation, scope, matériel |
 | `js/carriere.js` | Carrière : XP, grades, services éclairés, badges, série de jours (tout est recalculé à partir des scores) |
 | `js/garde.js` | Mode garde : priorités de tri des patients (`TRI`), déroulé, salle d'attente et bilan |
+| `js/hopital-cas.js` | Hôpital vivant : les 6 patients de médecine interne, jour par jour (décisions attendues, erreurs, résultats, conséquences) |
+| `js/hopital.js` | Hôpital vivant : temps, ordres écrits librement, nuits, sauvegarde, note, et écrans (plan, dossier, soir, bilan) |
 | `js/rooms-garde.js` | Chambres 3D des cas complets, en garde ou lancés seuls (les autres patients reprennent `js/rooms.js`) |
 | `js/rooms-cas.js` | Chambres 3D des 85 autres cas complets avec un examen (les 43 cas sans examen physique noté restent en écran classique) |
 | `js/appels.js` | Les 31 stations d'appel téléphonique entre soignants (méthode SAED) : correspondant, éléments attendus, questions posées, consignes à redire, exemple d'appel, et déroulé de la conversation |
