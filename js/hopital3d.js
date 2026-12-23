@@ -9,6 +9,7 @@ import { batirUrgences, ENTREE as ENTREE_URG } from './urgences3d.js';
 import { batirBloc, ENTREE_BLOC } from './bloc3d.js';
 import { batirImagerie, ENTREE_IMG } from './imagerie3d.js';
 import { batirDechoc, ENTREE_DZ } from './dechoc3d.js';
+import { batirRea, ENTREE_REA } from './rea3d.js';
 import { batirSamu, entreeSamu, NUIT_SM } from './samu3d.js';
 import { batirMaternite, ENTREE_MAT } from './maternite3d.js';
 import { batirNuit, ENTREE_NUIT } from './nuit3d.js';
@@ -50,6 +51,7 @@ function mount(boite, opts = {}) {
   if (opts.bloc) Object.assign(C, { haut: '#e8f1f3', bas: '#9cc6d3', vert: '#4f93b0', ciel: '#b9dbe6' });
   if (opts.nuit) Object.assign(C, { haut: '#a9b4c9', bas: '#66779a', vert: '#4a5f8a', ciel: '#8fa3c4', trait: '#7f8dab' });
   if (opts.maternite) Object.assign(C, { haut: '#fbf1ee', bas: '#eec3cb', vert: '#c96f8a', ciel: '#f6dfe3' });
+  if (opts.rea) Object.assign(C, { haut: '#eef3f3', bas: '#a9c8c6', vert: '#17695f', ciel: '#bfdcdb' });
   if (opts.dechoc) Object.assign(C, { haut: '#f1f4f5', bas: '#b7c8ce', vert: '#b9362d', ciel: '#c3d6de' });
   if (opts.garde) Object.assign(C, { haut: '#eef3f6', bas: '#8fb3c7', vert: '#b9362d', ciel: '#bcd4e0' });
   const on = opts.on || {}, muets = opts.muets || new Set(), sons = opts.sons || null; let gens = opts.patients || [];
@@ -161,7 +163,7 @@ function mount(boite, opts = {}) {
       dans([0, 0.245, -0.62], [-0.25, 0, 0], () => { // visage tourné vers le plafond, un peu relevé
         met('dur', bille(0.108, 22), p.peau, [0, 0, 0], { s: [0.92, 1, 1.12] });
         if (p.cheveux) { met('dur', bille(0.116, 20), p.cheveux, [0, -0.026, -0.03], { s: [0.98, 0.98, 1.1] }); if (p.femme) for (const s of [-1, 1]) met('dur', bille(0.055, 12), p.cheveux, [s * 0.095, -0.05, 0.04], { s: [0.7, 0.8, 1.7] }); }
-        for (const s of [-1, 1]) { met('dur', bille(0.012, 10), '#2a2a2e', [s * 0.036, 0.1, 0]); met('dur', bille(0.02, 10), p.peau, [s * 0.1, 0.01, 0.005]); bloc(0.03, 0.006, 0.007, p.cheveux || '#8c8378', [s * 0.036, 0.1, -0.026]); }
+        for (const s of [-1, 1]) { if (p.dort) bloc(0.026, 0.006, 0.004, '#5a4036', [s * 0.036, 0.104, 0]); else met('dur', bille(0.012, 10), '#2a2a2e', [s * 0.036, 0.1, 0]); met('dur', bille(0.02, 10), p.peau, [s * 0.1, 0.01, 0.005]); bloc(0.03, 0.006, 0.007, p.cheveux || '#8c8378', [s * 0.036, 0.1, -0.026]); }
         met('dur', bille(0.017, 10), p.peau, [0, 0.108, 0.026], { s: [0.9, 1, 1.2] }); bloc(0.036, 0.006, 0.008, '#a8564e', [0, 0.099, 0.062]);
       });
     });
@@ -284,9 +286,9 @@ function mount(boite, opts = {}) {
       o(256, 132, 52, 44, col); o(256, 214, 27, 28, '#fff3e2'); if (nom === 'chouette') { for (const s of [-1, 1]) o(256 + s * 20, 128, 20, 20, '#fff'); g.fillStyle = '#f2a93c'; g.beginPath(); g.moveTo(248, 142); g.lineTo(264, 142); g.lineTo(256, 158); g.fill(); } else { o(256, 150, 24, 18, '#fff3e2'); o(256, 142, 6, 5, '#24363b'); } yeux(256, 127, 20, 7); }
   }); };
   // Mode garde : seulement les urgences (js/urgences3d.js)
-  const kit = opts.garde || opts.bloc || opts.imagerie || opts.dechoc || opts.maternite || opts.nuit || opts.samu ? { fond: c => { scene.background = new THREE.Color(c); }, C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, fenetre, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit, matr, dormeur, sous: (m, fn) => dans(m[0], m[1], fn), repere: () => M.clone() } : null;
+  const kit = opts.garde || opts.bloc || opts.imagerie || opts.dechoc || opts.maternite || opts.nuit || opts.samu || opts.rea ? { fond: c => { scene.background = new THREE.Color(c); }, C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, fenetre, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit, matr, dormeur, sous: (m, fn) => dans(m[0], m[1], fn), repere: () => M.clone() } : null;
   // Un lieu bâti à part (urgences, bloc) remplace le hall et l'étage
-  const urg = opts.garde ? batirUrgences(kit, gens, on, opts.garde.type === 'pedia') : opts.bloc ? batirBloc(kit, opts.bloc, on) : opts.imagerie ? batirImagerie(kit, opts.imagerie, on) : opts.dechoc ? batirDechoc(kit, opts.dechoc, on) : opts.maternite ? batirMaternite(kit, opts.maternite, on) : opts.nuit ? batirNuit(kit, opts.nuit, on) : opts.samu ? batirSamu(kit, opts.samu, on) : null, LIEU = opts.bloc ? 'bloc' : opts.imagerie ? 'imagerie' : opts.dechoc ? 'dechoc' : opts.maternite ? 'maternite' : opts.nuit ? 'nuit' : opts.samu ? 'samu' : 'urgences', ENTREE = opts.bloc ? ENTREE_BLOC : opts.imagerie ? ENTREE_IMG : opts.dechoc ? ENTREE_DZ : opts.maternite ? ENTREE_MAT : opts.nuit ? ENTREE_NUIT : opts.samu ? entreeSamu(opts.samu.lieu) : ENTREE_URG;
+  const urg = opts.garde ? batirUrgences(kit, gens, on, opts.garde.type === 'pedia') : opts.bloc ? batirBloc(kit, opts.bloc, on) : opts.imagerie ? batirImagerie(kit, opts.imagerie, on) : opts.dechoc ? batirDechoc(kit, opts.dechoc, on) : opts.maternite ? batirMaternite(kit, opts.maternite, on) : opts.nuit ? batirNuit(kit, opts.nuit, on) : opts.samu ? batirSamu(kit, opts.samu, on) : opts.rea ? batirRea(kit, opts.rea, on) : null, LIEU = opts.bloc ? 'bloc' : opts.imagerie ? 'imagerie' : opts.dechoc ? 'dechoc' : opts.maternite ? 'maternite' : opts.nuit ? 'nuit' : opts.samu ? 'samu' : opts.rea ? 'rea' : 'urgences', ENTREE = opts.bloc ? ENTREE_BLOC : opts.imagerie ? ENTREE_IMG : opts.dechoc ? ENTREE_DZ : opts.maternite ? ENTREE_MAT : opts.nuit ? ENTREE_NUIT : opts.samu ? entreeSamu(opts.samu.lieu) : opts.rea ? ENTREE_REA : ENTREE_URG;
   if (!urg) {
   // ───────── Étage du service ─────────
   const FIN = 29;

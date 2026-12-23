@@ -60,6 +60,9 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/samu-cas.js` | SAMU : gestes du terrain, sacs, questions et conseils de l'appel, les huit sorties |
 | `js/samu.js` | SAMU : appel, route, soins sur place, transport, bilan et écrans (avec le moteur du déchocage) |
 | `js/samu3d.js` | SAMU : la régulation, l'ambulance et les huit lieux en 3D |
+| `js/rea-cas.js` | Réanimation : ordres, réglages des machines, les huit patients et leurs familles |
+| `js/rea.js` | Réanimation : le corps qui réagit, le temps, les lits, les familles, bilan et écrans |
+| `js/rea3d.js` | Réanimation : le service en 3D (chambres vitrées, machines, salon des familles) |
 | `js/surprises.js` | Les événements surprises : contenu, fréquence (Aucune, Rares, Fréquentes) et affichage ; jamais pendant une station |
 | `js/maternite-cas.js` | Maternité : tracés du cœur fœtal, accouchements, nouveau-nés, suites de couches, sources |
 | `js/maternite.js` | Maternité : dessin des tracés, notation et écrans |

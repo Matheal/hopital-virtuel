@@ -769,3 +769,12 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 .dz.stop #sm-heure::after { content: ' ⏸'; } #dz-scope[hidden] { display: none; } .surp .b-col { display: grid; gap: 8px; margin-top: 14px; } .surp .b-col .btn { white-space: normal; text-align: left; justify-content: flex-start; } .sm-dest input[type=radio] { appearance: auto; width: 18px; height: 18px; margin-right: 6px; accent-color: var(--green); } .surp-pq { border-left: 4px solid var(--green); padding-left: 12px; }
 @media (max-width: 1000px) { .sm-etapes { top: calc(62px + var(--safe-t)); left: 14px; transform: none; } .sm .h3d-haut { z-index: 2; } .dz.sm #dz-scope { top: calc(104px + var(--safe-t)); } }
 @media (max-width: 760px) { .sm-etapes { left: 8px; } .dz.sm .h3d-agir { top: calc(104px + var(--safe-t)); } .sm-etapes li { font-size: .74rem; padding: 3px 8px; } .sm-sacs { padding: 10px; } .sm-sacs > div[role=group] { grid-template-columns: repeat(2, 1fr); } .sm-sacs [data-sac] small { display: none; } .sm-ind { flex-wrap: nowrap; overflow-x: auto; } .sm-ind .btn { flex: none; } .setting:has([data-surp]) { flex-wrap: wrap; } }
+
+/* Réanimation */
+.r-hero { background: linear-gradient(150deg, #0f3b3a, #2f8f86); }
+.r-scope { display: block; width: 100%; max-width: 560px; height: auto; border-radius: 12px; background: #071012; margin: 10px auto; }
+.r-regl label { display: block; margin: 14px 0; font-weight: 600; } .r-regl label span { display: flex; justify-content: space-between; gap: 12px; } .r-regl output { font-variant-numeric: tabular-nums; color: var(--teal); } .r-regl input[type=range] { width: 100%; min-height: 44px; margin: 0; accent-color: #17695f; }
+.r-fait { padding: 8px 12px; border-radius: 10px; background: var(--amber-soft); border: 1px solid var(--amber-line); } .r-autres { margin: 0 0 10px; }
+.r-lit small { display: block; } .r-lit.sonne { outline: 2px solid var(--red); }
+.r-courbe { margin: 10px 0; max-width: 520px; } .r-courbe svg { width: 100%; height: auto; } .r-courbe path { fill: none; stroke-width: 2; } .r-courbe path.sat { stroke: #2f7fd0; } .r-courbe path.pam { stroke: #d1553f; } .r-courbe path.cible { stroke: var(--muted, #888); stroke-width: 1; stroke-dasharray: 4 4; } .r-courbe text { font-size: 9px; fill: var(--muted, #777); } .r-courbe figcaption span { margin-right: 14px; font-weight: 600; } .r-courbe figcaption .sat { color: #2f7fd0; } .r-courbe figcaption .pam { color: #d1553f; }
+@media (max-width: 480px) { .r-long { display: none; } .h3d-haut .btn { white-space: nowrap; } }
