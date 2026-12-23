@@ -374,5 +374,5 @@ const HOPITAL = (() => {
     ['Poussée de BPCO', 'SPLF 2017'],
     ['Prévention de la phlébite', 'Notice de l’énoxaparine (ANSM)'],
   ];
-  return { interne: { nom: 'Médecine interne', ic: '🏥', patients: { lemaire, roux, vidal, robin, gauthier, lambert } }, SOURCES, jourDe };
+  return { interne: { nom: 'Médecine interne', ic: '🩸', etage: '3', loc: 'médecine interne', patients: { lemaire, roux, vidal, robin, gauthier, lambert }, sources: SOURCES }, jourDe, outils: { V, fait, c0, K, R, NORMAL } }; // outils : repris par js/hopital-cardio.js
 })();

@@ -3,7 +3,7 @@
 const Hopital = (() => {
   const OUVERTURE = 8 * 60 + 30, FIN = 600, JOURS = 5; // la journée va de 8 h 30 à 18 h 30
   const MODES = { reel: { nom: 'Réel', ic: '🏥' }, entrainement: { nom: 'Entraînement', ic: '🎓' } };
-  const SERVICES_H = { interne: HOPITAL.interne };
+  const SERVICES_H = { interne: HOPITAL.interne, cardio: HOPITAL.cardio };
   const idScore = S => `hopital~${S.service}~${S.mode}`, estStage = id => id.startsWith('hopital~');
   const xp = (id, p) => Math.round(p.best * 15) + (p.best >= 10 ? 30 * Math.min(5, (p.attempts || 1) - 1) : 0);
 
@@ -69,7 +69,7 @@ const Hopital = (() => {
     const bruts = t.split(/[.;:!?\n,+]|\s-\s|\bet\b|\bpuis\b|\bainsi que\b|\bmais\b/i).map(x => NLP.normalize(x)).filter(Boolean);
     let mode = null;
     const l = bruts.map(n => {
-      const propre = NE_PAS_ARRETER.test(n) ? 'go' : STOP.test(n.replace(/\bsans (sel|attendre|delai|urgence|tarder)\b|\bpas (a pas|plus)\b/g, '')) ? 'stop' : MOINS.test(n) ? 'moins' : GO.test(n) ? 'go' : null;
+      const propre = NE_PAS_ARRETER.test(n) ? 'go' : STOP.test(n.replace(/\bsans (sel|attendre|delai|urgence|tarder|injection|contraste|iode|produit de contraste)\b|\bpas (a pas|plus)\b/g, '')) ? 'stop' : MOINS.test(n) ? 'moins' : GO.test(n) ? 'go' : null;
       if (propre) mode = propre;
       return { n, mode: propre || mode, propre: !!propre };
     });
@@ -79,7 +79,7 @@ const Hopital = (() => {
   }
   const test = (re, n) => new RegExp(re).test(n);
   const CURATIF = /\b(curati\w*|efficace|100 ui|175 ui|therapeutique)\b/;
-  const convient = (o, m) => o.stop ? m === 'stop' || (o.baisse && m === 'moins') : m === 'go' || (o.baisse && m === 'moins');
+  const convient = (o, m) => o.libre ? true : o.stop ? m === 'stop' || (o.baisse && m === 'moins') : m === 'go' || (o.baisse && m === 'moins');
   const EX_COMMUNS = [['NFS', '\\b(nfs|hemogramme|numeration)\\b'], ['CRP', '\\bcrp\\b'], ['ECG', '\\b(ecg|electrocardio\\w*)\\b'], ['Radiographie', '\\b(radio\\w*|rx)\\b'], ['Hémocultures', '\\bhemoc\\w*\\b'], ['Gaz du sang', '\\b(gds|gaz du sang|gazometrie)\\b'], ['Ionogramme et créatinine', '\\b(iono\\w*|kaliemie|creat\\w*|bilan|bio|prise de sang)\\b'], ['Troponine', '\\btropo\\w*\\b'], ['BNP', '\\b(nt pro ?)?bnp\\b'], ['Bilan hépatique', '\\b(hepatique|transaminases|asat|alat|bilirubine)\\b'], ['Coagulation', '\\b(inr|tp|tca|coagulation|hemostase)\\b'], ['ECBU', '\\b(ecbu|bandelette)\\b'], ['Échographie', '\\becho\\w*\\b'], ['Scanner', '\\b(scanner|tdm)\\b'], ['IRM', '\\birm\\b']];
   const NEUTRE = /\b(paracetamol|doliprane|dafalgan|antalgi\w*|surveill\w*|constantes|scop\w*|perfusion|voie veineuse|vvp|repos|repas|regime|glycemie|bas de contention|bain de bouche|soins|hydratation|boire|position|demi assise|assise|o2|oxygene|consult\w*|avis|appel\w*|famille|traitement|continu\w*|poursui\w*|maintien\w*|laxati\w*|vitamin\w*|senior)\b/;
 
@@ -106,7 +106,7 @@ const Hopital = (() => {
     let repEv = null;
     if (ev && !force) {
       if (/^(oui|ok|d['’ ]?accord|vas[- ]y|allez[- ]y)\b/.test(brut) && !/\b(mais|non|pas)\b/.test(brut)) { if (ev.id) { erre(d.erreurs.find(x => x.id === ev.id)); repEv = 0; } else return { dit: ['Oui, mais je lui donne quoi exactement ?'], compris: true }; }
-      else if (/^(non|surtout pas|refus)/.test(brut) && /stop/.test(ev.ok)) { repEv = 1; dit.push('D’accord, je ne lui donne pas.'); }
+      else if (/^(non|surtout pas|refus)/.test(brut) && (ev.garde || /stop/.test(ev.ok))) { repEv = 1; dit.push(ev.garde || 'D’accord, je ne lui donne pas.'); }
     }
     if (force) {
       const o = d.ordres.concat(d.extra || []).find(x => x.id === force && dispo(x)), x = d.examens.find(y => y.id === force && (!y.si || y.si(p, j))), e = d.erreurs.find(y => y.id === force && (!y.si || y.si(p, j)));
@@ -117,7 +117,7 @@ const Hopital = (() => {
       for (const cl of L) {
         const passe = (m, n) => {
           let ok = false;
-          for (const x of d.erreurs) if (!!x.stop === (m === 'stop') && m !== 'moins' && (!x.si || x.si(p, j)) && test(x.re, n) && !(tout && test(tout.re, entier) && x.stop)) { erre(x); ok = true; }
+          if (repEv !== 1 || cl.propre) for (const x of d.erreurs) if (!!x.stop === (m === 'stop') && m !== 'moins' && (!x.si || x.si(p, j)) && test(x.re, n) && !(tout && test(tout.re, entier) && x.stop)) { erre(x); ok = true; }
           if (ok) return true;
           const l = d.ordres.concat(d.extra || []).filter(o => dispo(o) && !o.tout && convient(o, m) && test(o.re, n) && !(o.id === 'prev' && CURATIF.test(n))), seul = l.find(o => o.seul);
           (seul ? [seul] : l).forEach(o => { fais(o, n); ok = true; });
@@ -136,6 +136,8 @@ const Hopital = (() => {
       if (ev && repEv === null) {
         const arrete = L.some(c => c.mode === 'stop');
         if (ev.id && p.e[ev.id] && p.e[ev.id].j === j) repEv = 0;
+        else if (ev.garde && NE_PAS_ARRETER.test(entier)) { repEv = 1; if (!faits.length) dit.push(ev.garde); }
+        else if (ev.garde && arrete && !faits.length) { erre(d.erreurs.find(x => x.id === ev.id)); repEv = 0; }
         else if ((/stop/.test(ev.ok) && arrete) || test(`\\b(${ev.ok.replace('|stop', '')})\\w*`, entier)) { repEv = 1; if (!faits.length) dit.push('D’accord, je fais ça.'); }
       }
       // Un traitement du dossier que rien n'attendait de changer : l'ordre est suivi, sans effet sur l'histoire
@@ -160,7 +162,7 @@ const Hopital = (() => {
     const j1 = S.jour === 1 && !Object.keys(p.v).length;
     return Object.assign(c, {
       id: `hopital~${S.service}~${k}~${S.jour}`, chambre: d.base, salle: x.salle || {}, look: { ...base.look, sweat: x.alerte ? 0.5 : 0 }, title: d.motif, short: `Chambre ${d.ch}`,
-      context: `Vous êtes interne en médecine interne, ${HOPITAL.jourDe(S.jour)} matin. ${base.patient.sex === 'F' ? 'Mme' : 'M.'} ${base.patient.name.split(' ').slice(-1)[0]}, ${base.patient.age} ans, chambre ${d.ch} : ${d.motif.toLowerCase()}.<br><b>L’infirmier·e :</b> « ${x.tr} »`,
+      context: `Vous êtes interne en ${SERVICES_H[S.service].loc}, ${HOPITAL.jourDe(S.jour)} matin. ${base.patient.sex === 'F' ? 'Mme' : 'M.'} ${base.patient.name.split(' ').slice(-1)[0]}, ${base.patient.age} ans, chambre ${d.ch} : ${d.motif.toLowerCase()}.<br><b>L’infirmier·e :</b> « ${x.tr} »`,
       tasks: ['Interrogez et examinez le patient.', 'Dites ce que vous trouvez.', 'Expliquez-lui la suite. Les prescriptions se font ensuite, dans son dossier.'],
       vitals: { ...x.v }, answers: { ...base.answers, ...x.a }, duration: 300, docs: [], media: {}, fx: {}, dx: null, format: 'clinique', sdd: base.sdd || [], domain: undefined, stationType: undefined,
       extraIntents: [], allowCats: ['com', 'interro', 'exam'], horsTxt: '📋 Ça se fait dans son dossier : tu pourras le demander en sortant de la chambre.',
@@ -222,10 +224,12 @@ const Hopital = (() => {
 
 // ───────── Écrans ─────────
 let stage = null; // semaine en cours, relue au démarrage
+let autresStages = {}; // semaines en pause dans les autres services { service: semaine }
 const sauveStage = () => { try { store.set('hopital', stage); } catch { toast('Mémoire du navigateur pleine : la semaine n’a pas pu être enregistrée.'); } };
 function chargeStage() {
-  const S = store.get('hopital', null), svc = S && Hopital.SERVICES[S.service];
-  stage = svc && S.p && Object.keys(svc.patients).every(k => S.p[k] && byIdSafe(svc.patients[k].base)) ? Hopital.relie(S) : null;
+  const lis = S => { const svc = S && Hopital.SERVICES[S.service]; return svc && S.p && Object.keys(svc.patients).every(k => S.p[k] && byIdSafe(svc.patients[k].base)) ? Hopital.relie(S) : null; };
+  stage = lis(store.get('hopital', null)); autresStages = {};
+  for (const [s, x] of Object.entries(store.get('hopitalAutres', null) || {})) { const S = lis(x); if (S && S.service === s && !(stage && stage.service === s)) autresStages[s] = S; }
 }
 const casH = k => byIdSafe(Hopital.D(stage, k).base);
 const nomH = k => esc(shortName(casH(k)));
@@ -237,22 +241,36 @@ const etatH = k => { const p = stage.p[k], F = Hopital.sexe(stage, k) === 'F'; r
 function renderHopital() {
   stopStation();
   if (stage) return stage.fini ? renderFinStage() : stage.soir ? renderSoir() : renderService();
-  const best = m => { const p = progress[`hopital~interne~${m}`]; return p ? `Meilleure semaine : ${p.best.toFixed(1).replace('.', ',')}/20` : 'Pas encore faite'; };
-  const AUTRES = [['❤️', 'Cardiologie'], ['🫁', 'Pneumologie'], ['🧸', 'Pédiatrie'], ['🧠', 'Neurologie']];
+  renderChoixService();
+}
+// Met la semaine en cours en pause et ouvre celle d'un autre service (mode : pour en commencer une nouvelle)
+function vaService(svc, mode) {
+  if (stage && stage.service !== svc) autresStages[stage.service] = stage;
+  if (mode) { stage = Hopital.nouveau(svc, mode); stage.jours0 = joursJoues(); } else if (!stage || stage.service !== svc) stage = autresStages[svc];
+  delete autresStages[svc]; pose3d = {}; store.set('hopitalAutres', autresStages); sauveStage(); renderHopital();
+}
+const semaineDe = svc => (stage && stage.service === svc ? stage : autresStages[svc] || null);
+// Étages de l'hôpital, avec les services ouverts
+const ETAGES = [['5', 'Pédiatrie'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie'], ['1', 'Neurologie'], ['0', 'Hall', 'hall']];
+function renderChoixService(svc = 'interne') {
+  stopStation();
+  const best = m => { const p = progress[`hopital~${svc}~${m}`]; return p ? `Meilleure semaine : ${p.best.toFixed(1).replace('.', ',')}/20` : 'Pas encore faite'; };
+  const AUTRES = [['🫁', 'Pneumologie'], ['🧸', 'Pédiatrie'], ['🧠', 'Neurologie']];
   let mode = 'entrainement';
   $app.innerHTML = `<div class="debrief garde hv"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
     <section class="h-hero"><h2>Ta semaine d’interne</h2><p>Du lundi au vendredi, tu suis six patients. Ce que tu fais ou oublies un jour change les jours suivants.</p></section>
     <h3>Le service</h3>
-    <div class="h-services"><button class="card h-serv on" aria-pressed="true"><span>🩸</span><b>Médecine interne</b><small>6 patients</small></button>${AUTRES.map(([i, n]) => `<div class="card h-serv bientot"><span>${i}</span><b>${n}</b><small>Bientôt</small></div>`).join('')}</div>
-    <h3>La difficulté</h3>
-    <div class="g-choix">${[['entrainement', '🎓', 'Entraînement', 'Chaque soir, on te dit ce que tu as oublié. Tu peux revenir au matin d’un jour déjà joué.'], ['reel', '🏥', 'Réel', 'Aucun retour en arrière. Les oublis ne te sont dits qu’à la fin. Un patient peut mourir.']].map(([m, i, n, t]) => `<button class="card g-type" data-mode="${m}"><span>${i}</span><b>${n}</b><span class="h-desc">${t}</span><small>${best(m)}</small></button>`).join('')}</div>
-    <button class="btn primary big h-go" id="h-go">Commencer lundi matin</button>
-    <p class="small muted">Tu peux t’arrêter quand tu veux, tout est enregistré sur cet appareil. Une journée prend environ 20 à 30 minutes.</p>
+    <div class="h-services">${Object.entries(Hopital.SERVICES).map(([s, x]) => { const w = semaineDe(s); return `<button class="card h-serv" data-svc="${s}"><span>${x.ic}</span><b>${x.nom}</b><small>${w ? (w.fini ? 'Bilan à lire' : `En cours : ${HOPITAL.jourDe(w.jour)}`) : `${Object.keys(x.patients).length} patients`}</small></button>`; }).join('')}${AUTRES.map(([i, n]) => `<div class="card h-serv bientot"><span>${i}</span><b>${n}</b><small>Bientôt</small></div>`).join('')}</div>
+    <div id="h-diff"><h3>La difficulté</h3>
+    <div class="g-choix">${[['entrainement', '🎓', 'Entraînement', 'Chaque soir, on te dit ce que tu as oublié. Tu peux revenir au matin d’un jour déjà joué.'], ['reel', '🏥', 'Réel', 'Aucun retour en arrière. Les oublis ne te sont dits qu’à la fin. Un patient peut mourir.']].map(([m, i, n, t]) => `<button class="card g-type" data-mode="${m}"><span>${i}</span><b>${n}</b><span class="h-desc">${t}</span><small data-best="${m}"></small></button>`).join('')}</div></div>
+    <button class="btn primary big h-go" id="h-go"></button>
+    <p class="small muted">Tu peux t’arrêter quand tu veux, tout est enregistré sur cet appareil. Chaque service garde sa propre semaine. Une journée prend environ 20 à 30 minutes.</p>
     <p class="small muted">Patients écrits par une IA à partir des recommandations, et simplifiés : dans la vraie vie, un oubli augmente un risque, il ne provoque pas toujours une complication. Vérifie avec tes cours.</p></div>`;
-  const ui = () => $app.querySelectorAll('[data-mode]').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const ui = () => { $app.querySelectorAll('[data-mode]').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $app.querySelectorAll('[data-svc]').forEach(b => { const on = b.dataset.svc === svc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $app.querySelectorAll('[data-best]').forEach(b => { b.textContent = best(b.dataset.best); }); const w = semaineDe(svc); document.getElementById('h-diff').hidden = !!w; document.getElementById('h-go').textContent = w ? (w.fini ? 'Voir le bilan' : `Reprendre ${HOPITAL.jourDe(w.jour)} (mode ${Hopital.MODES[w.mode].nom})`) : 'Commencer lundi matin'; };
+  $app.querySelectorAll('[data-svc]').forEach(b => b.onclick = () => { svc = b.dataset.svc; ui(); });
   $app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; ui(); }); ui();
   document.getElementById('home').onclick = () => renderHome();
-  document.getElementById('h-go').onclick = () => { pose3d = {}; stage = Hopital.nouveau('interne', mode); stage.jours0 = joursJoues(); sauveStage(); renderService(); };
+  document.getElementById('h-go').onclick = () => vaService(svc, semaineDe(svc) ? null : mode);
   window.scrollTo(0, 0);
 }
 
@@ -274,11 +292,12 @@ function renderPlan(infos = []) {
     ${infos.length ? `<div class="g-infos" role="status">${infos.map(i => `<p>${i}</p>`).join('')}</div>` : ''}
     ${peut3d() ? '<button class="btn h-vers3d" id="h-3d">🚶 Se balader dans l’hôpital en 3D</button>' : ''}
     <div class="h-plan"><div class="h-rang">${ks.slice(0, 3).map(chambre).join('')}</div>
-      <div class="h-couloir"><span>Médecine interne</span></div>
+      <div class="h-couloir"><span>${Hopital.SERVICES[S.service].nom}</span></div>
       <div class="h-rang">${ks.slice(3).map(chambre).join('')}</div>
       <div class="h-salles"><button data-salle="trans"><span>🗣️</span><b>Transmissions</b><small>L’infirmier·e du matin</small></button><button data-salle="bureau"><span>🧪</span><b>Bureau</b><small>${nTot ? `${nTot} résultat${nTot > 1 ? 's' : ''} à lire` : 'Résultats'}</small></button><button data-salle="attendre" ${tard ? 'disabled' : ''}><span>☕</span><b>Attendre 1 h</b><small>Le temps des résultats</small></button><button data-salle="fin" class="fin"><span>🌙</span><b>Finir la journée</b><small>${tard ? 'Il est 18 h 30' : 'Transmissions du soir'}</small></button></div></div>
-    <p class="small muted h-bas">${tard ? 'La journée est finie : tu peux encore écrire dans les dossiers, puis passer aux transmissions du soir.' : 'Touche une chambre pour ouvrir le dossier, voir le patient et prescrire.'} <button class="lien" id="h-stop">Abandonner cette semaine</button></p></div>`;
+    <p class="small muted h-bas">${tard ? 'La journée est finie : tu peux encore écrire dans les dossiers, puis passer aux transmissions du soir.' : 'Touche une chambre pour ouvrir le dossier, voir le patient et prescrire.'} <button class="lien" id="h-autre">Changer de service</button> · <button class="lien" id="h-stop">Abandonner cette semaine</button></p></div>`;
   document.getElementById('h-ret').onclick = () => renderHome();
+  document.getElementById('h-autre').onclick = () => renderChoixService(S.service);
   document.getElementById('h-stop').onclick = () => confirmModal('Abandonner cette semaine ? Elle sera effacée et ne sera pas notée.', 'Abandonner', () => { stage = null; sauveStage(); renderHopital(); });
   $app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (peut3d()) pose3d = window.Hopital3D.placeLit(ks.indexOf(b.dataset.k)); renderDossier(b.dataset.k); });
   $app.querySelectorAll('[data-salle]').forEach(b => b.onclick = () => {
@@ -321,7 +340,7 @@ function renderService(infos = []) {
     <div class="h3d-aide">${tactile ? 'Pouce gauche : marcher. Pouce droit : regarder.' : 'Flèches ou ZQSD : marcher. Glisser : regarder. Maj : courir. <button class="lien" id="h3d-viser">Regarder sans cliquer</button>'}</div></div>`;
   const heure = () => { document.getElementById('h3d-heure').textContent = `${majus(HOPITAL.jourDe(S.jour))} ${Hopital.heure(S.t)}`; };
   const dire = l => { const $i = document.getElementById('h3d-infos'); if (!$i || !l.length) return; $i.innerHTML = `${l.map(i => `<p>${i}</p>`).join('')}<button class="btn" id="h3d-ok">Fermer</button>`; $i.hidden = false; document.getElementById('h3d-ok').onclick = () => { $i.hidden = true; }; };
-  h3d = window.Hopital3D.mount(document.getElementById('h3d-vue'), { patients: gens3d(), pose: pose3d, muets: muets3d, sons: (sons3d = Sons3D.creer(store.get('hopital3dSons', settings.sfx))), pause: () => !$modal.hidden || !!document.querySelector('.h3d-parle'), on: {
+  h3d = window.Hopital3D.mount(document.getElementById('h3d-vue'), { patients: gens3d(), service: { ...Hopital.SERVICES[S.service], id: S.service, etages: ETAGES, equipe: Collegues.equipe(S) }, pose: pose3d, muets: muets3d, sons: (sons3d = Sons3D.creer(store.get('hopital3dSons', settings.sfx))), pause: () => !$modal.hidden || !!document.querySelector('.h3d-parle'), on: {
     parler: ouvreDiscussion, telephone: ouvreTelephone, ordinateur: ouvreOrdinateur, chariot: ouvreChariot,
     lit: k => (S.t >= Hopital.FIN || !Hopital.present(S.p[k]) ? renderDossier(k) : visiter(k)), dossier: k => renderDossier(k),
     transmissions: openTransmissions, nResultats: () => Object.keys(S.p).reduce((a, k) => a + (Hopital.present(S.p[k]) ? Hopital.nonLus(S, k).length : 0), 0),
@@ -345,7 +364,7 @@ function majVue(nv = []) {
   if (h3d) h3d.maj(gens3d()); return nv;
 }
 function ouvreDiscussion(qui) {
-  const S = stage, tel = Collegues.TEL[qui], Q = tel ? { nom: tel.nom, role: 'Au téléphone', ic: '☎️', voix: 'f', accueil: tel.dit, ex: 'Présente-toi, puis dis pour qui et pourquoi.' } : Collegues.QUI[qui], M = memoDe(qui), $h = document.querySelector('.h3d'); if (!$h) return;
+  const S = stage, tel = Collegues.TEL[qui], Q = tel ? { nom: tel.nom, role: 'Au téléphone', ic: '☎️', voix: 'f', accueil: tel.dit, ex: 'Présente-toi, puis dis pour qui et pourquoi.' } : Collegues.equipe(S)[qui], M = memoDe(qui), $h = document.querySelector('.h3d'); if (!$h) return;
   document.querySelector('.h3d-parle')?.remove();
   const $p = document.createElement('section'); $p.className = 'h3d-parle'; $p.setAttribute('aria-label', `Discussion : ${Q.nom}`);
   $p.innerHTML = `<header><div><b>${Q.ic} ${esc(Q.nom)}</b><small>${esc(Q.role)}</small></div><button class="btn" id="p-fin">${tel ? 'Raccrocher' : 'Partir'}</button></header><div class="p-log" aria-live="polite"></div>
@@ -374,7 +393,7 @@ function ouvreDiscussion(qui) {
   if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => $t.focus(), 60); // après la touche E, pour ne pas l'écrire dans le champ
 }
 function ouvreTelephone() {
-  openModal(`<h3>☎️ Qui appelles-tu ?</h3><div class="h3d-etages">${Object.entries(Collegues.TEL).map(([id, t]) => `<button class="btn" data-tel="${id}">${esc(t.nom)}</button>`).join('')}</div><p class="small muted">Prépare ton appel : qui tu es, quel patient, ce qui se passe, ce que tu attends.</p><div class="row"><button class="btn" id="m-close">Reposer le combiné</button></div>`);
+  openModal(`<h3>☎️ Qui appelles-tu ?</h3><div class="h3d-etages">${Object.entries(Collegues.numeros(stage)).map(([id, t]) => `<button class="btn" data-tel="${id}">${esc(t.nom)}</button>`).join('')}</div><p class="small muted">Prépare ton appel : qui tu es, quel patient, ce qui se passe, ce que tu attends.</p><div class="row"><button class="btn" id="m-close">Reposer le combiné</button></div>`);
   document.getElementById('m-close').onclick = closeModal;
   document.querySelectorAll('[data-tel]').forEach(b => b.onclick = () => { closeModal(); ouvreDiscussion(b.dataset.tel); });
 }
@@ -387,15 +406,16 @@ function ouvreOrdinateur() {
 const gestesPrets = (S, k) => { const p = S.p[k]; return Hopital.present(p) ? Hopital.D(S, k).ordres.filter(o => o.geste && p.f[o.id] && p.f[o.id].j === S.jour && !(p.g || {})[o.id] && STATION_BY_ID[o.geste]) : []; };
 function ouvreChariot() {
   const S = stage, l = S.t >= Hopital.FIN ? [] : Object.keys(S.p).flatMap(k => gestesPrets(S, k).map(o => ({ k, o })));
-  openModal(`<h3>🧤 Chariot de soins</h3>${l.length ? `<p>Pour quel geste prépares-tu le matériel ?</p><div class="h3d-etages">${l.map(({ k, o }, i) => `<button class="btn" data-g="${i}">${esc(o.l)} <small>${nomH(k)}, chambre ${Hopital.D(S, k).ch}</small></button>`).join('')}</div>` : '<p>Aucun geste à faire pour l’instant. Prescris-le d’abord, dans le dossier ou auprès de Camille : il apparaîtra ici le jour même.</p>'}<div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
+  openModal(`<h3>🧤 Chariot de soins</h3>${l.length ? `<p>Pour quel geste prépares-tu le matériel ?</p><div class="h3d-etages">${l.map(({ k, o }, i) => `<button class="btn" data-g="${i}">${esc(o.l)} <small>${nomH(k)}, chambre ${Hopital.D(S, k).ch}</small></button>`).join('')}</div>` : '<p>Aucun geste à faire pour l’instant. Prescris-le d’abord, dans le dossier ou auprès de ${Collegues.equipe(S).infirmier.nom} : il apparaîtra ici le jour même.</p>'}<div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
   document.getElementById('m-close').onclick = closeModal;
   document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { closeModal(); const { k, o } = l[+b.dataset.g]; gesteH(k, o.id); });
 }
 function choixEtage(ici) {
-  const E = [['5', 'Pédiatrie'], ['4', 'Cardiologie'], ['3', 'Médecine interne', 'etage'], ['2', 'Pneumologie'], ['1', 'Neurologie'], ['0', 'Hall', 'hall']];
-  openModal(`<h3>Ascenseur</h3><div class="h3d-etages">${E.map(([n, t, id]) => `<button class="btn ${id === 'etage' ? 'primary' : ''}" ${id && id !== ici ? `data-etage="${id}"` : 'disabled'}><b>${n}</b> ${t}${id ? (id === ici ? ' <small>tu es ici</small>' : '') : ' <small>bientôt</small>'}</button>`).join('')}</div><div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
+  const E = ETAGES.map(([n, t, id]) => [n, t, id === stage.service ? 'etage' : id]);
+  openModal(`<h3>Ascenseur</h3><div class="h3d-etages">${E.map(([n, t, id]) => `<button class="btn ${id === 'etage' ? 'primary' : ''}" ${!id || id === ici ? 'disabled' : id === 'etage' || id === 'hall' ? `data-etage="${id}"` : `data-svc="${id}"`}><b>${n}</b> ${t}${id ? (id === ici ? ' <small>tu es ici</small>' : id === 'etage' || id === 'hall' ? '' : ` <small>${semaineDe(id) ? 'semaine en pause' : 'autre semaine'}</small>`) : ' <small>bientôt</small>'}</button>`).join('')}</div><div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
   document.getElementById('m-close').onclick = closeModal;
   document.querySelectorAll('[data-etage]').forEach(b => b.onclick = () => { closeModal(); if (h3d) h3d.aller(b.dataset.etage); });
+  document.querySelectorAll('.h3d-etages [data-svc]').forEach(b => b.onclick = () => { closeModal(); const s = b.dataset.svc; if (semaineDe(s)) return vaService(s); renderChoixService(s); });
 }
 function openTransmissions() {
   const S = stage;
@@ -507,17 +527,17 @@ function renderFinStage() {
   const morts = ks.filter(k => S.p[k].etat === 'mort').length;
   $app.innerHTML = `<div class="debrief garde hv"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
     <div class="card"><div class="score-hero"><div class="score-ring" style="--p:${Math.round(s.total * 5)};--sc:${s.total >= 14 ? 'var(--green)' : s.total >= 10 ? 'var(--amber)' : 'var(--red)'}"><div><b>${s.total.toFixed(1)}</b><span>/ 20</span></div></div>
-      <div><div class="small muted">${Hopital.MODES[S.mode].ic} Médecine interne, mode ${Hopital.MODES[S.mode].nom}</div><div class="verdict">${morts ? `Semaine terminée, ${morts} décès` : s.total >= 16 ? 'Semaine maîtrisée 👏' : s.total >= 12 ? 'Bonne semaine' : s.total >= 10 ? 'Semaine difficile' : 'Semaine à refaire'}</div></div></div>
+      <div><div class="small muted">${Hopital.MODES[S.mode].ic} ${Hopital.SERVICES[S.service].nom}, mode ${Hopital.MODES[S.mode].nom}</div><div class="verdict">${morts ? `Semaine terminée, ${morts} décès` : s.total >= 16 ? 'Semaine maîtrisée 👏' : s.total >= 12 ? 'Bonne semaine' : s.total >= 10 ? 'Semaine difficile' : 'Semaine à refaire'}</div></div></div>
       <div class="bars">${[['Décisions', s.decision], ['Visites', s.visites], ['Appels', s.appels]].map(([a, b]) => `<div class="bar-row"><span>${a}</span><div class="bar"><i style="width:${b * 5}%"></i></div><span class="pts">${n(b)}/20</span></div>`).join('')}</div></div>
     ${carteGains(Carriere.etat(av, S.jours0 || []), maCarriere())}
     ${ks.map(k => { const p = S.p[k], er = Hopital.erreurs(S, k); return `<article class="card h-soir"><h3>${nomH(k)} <small>${n(Hopital.notePatient(S, k))}/20</small></h3><p><b>${p.etat === 'la' ? (p.fin ? esc(p.fin) : 'Toujours dans le service') : etatH(k) + (p.etat === 'sorti' ? '' : ' : ' + esc(p.fin))}</b></p>
       ${p.hist.length ? `<h4>Ce qui s’est passé</h4><ul class="g-ch h-dec">${p.hist.map(h => `<li>${h.cause ? '⚠️' : '➡️'} <b>${h.j > 5 ? 'Vendredi soir' : majus(HOPITAL.jourDe(h.j))}</b> : ${esc(h.txt)}</li>`).join('')}</ul>` : ''}
       <details><summary>Tes décisions, une par une</summary><ul class="g-ch h-dec">${Hopital.decisions(S, k).map(ligneDec).join('')}${er.map(x => `<li>⛔ <b>${esc(x.l)}</b>, ${HOPITAL.jourDe(x.j)}<span class="note">${esc(x.pq)}</span></li>`).join('')}</ul></details>
       ${Object.keys(p.cr || {}).length ? `<div class="h-crs">${Object.keys(p.cr).map(j => `<button class="btn small" data-cr="${k}" data-j="${j}">Visite de ${HOPITAL.jourDe(+j)} : ${n(p.v[j])}</button>`).join('')}</div>` : ''}</article>`; }).join('')}
-    <div class="card"><h3>Sources</h3><ul>${HOPITAL.SOURCES.map(([a, b]) => `<li><b>${a}</b> : ${b}</li>`).join('')}</ul><p class="small muted">Écrit par une IA à partir de ces textes et simplifié pour le jeu. Tes cours et les recommandations en vigueur font foi.</p></div>
+    <div class="card"><h3>Sources</h3><ul>${Hopital.SERVICES[S.service].sources.map(([a, b]) => `<li><b>${a}</b> : ${b}</li>`).join('')}</ul><p class="small muted">Écrit par une IA à partir de ces textes et simplifié pour le jeu. Tes cours et les recommandations en vigueur font foi.</p></div>
     <div class="actions-row"><button class="btn primary big" id="h-new">Nouvelle semaine</button>${S.mode === 'entrainement' ? '<button class="btn big" id="h-back">↩️ Revenir en arrière</button>' : ''}<button class="btn big" id="home2">🏥 Retour à l'hôpital</button></div></div>`;
   document.getElementById('home').onclick = document.getElementById('home2').onclick = () => renderHome();
-  document.getElementById('h-new').onclick = () => { stage = null; sauveStage(); renderHopital(); };
+  document.getElementById('h-new').onclick = () => { const s = S.service; stage = null; sauveStage(); renderChoixService(s); };
   if (document.getElementById('h-back')) document.getElementById('h-back').onclick = ouvreRetour;
   document.getElementById('voir-carriere').onclick = renderCarriere;
   $app.querySelectorAll('[data-cr]').forEach(b => b.onclick = () => correctionVisite(b.dataset.cr, +b.dataset.j, renderFinStage));

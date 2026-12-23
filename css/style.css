@@ -695,3 +695,5 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 
 .h3d-haut .h3d-dr { display: flex; gap: 8px; background: none; box-shadow: none; } .h3d-dr .btn { background: var(--panel); color: var(--ink); box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
 @media (max-width: 760px) { .h3d-haut { left: 8px; right: 8px; gap: 6px; } .h3d-haut .btn { padding-inline: 11px; } .h3d-haut .g-heure { padding-inline: 10px; font-size: .92rem; } }
+
+#h-diff h3 { margin-top: 18px; }

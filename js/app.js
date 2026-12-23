@@ -77,7 +77,7 @@ function renderHome(keepScroll) {
         </div>
         ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
         ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Chambre 3D : ${Object.keys(ROOMS).length} patients.</b> Examine-les et dis toi-même ce que tu trouves, comme en stage →</button>` : ''}
-        <button class="banner room-banner" id="btn-hopital">🏥 <b>${stage ? 'Reprendre ta semaine d’interne.' : 'Hôpital vivant.'}</b> ${stage ? (stage.fini ? 'Ton bilan t’attend' : 'Tu en es à ' + HOPITAL.jourDe(stage.jour)) : 'Six patients à suivre du lundi au vendredi, avec les conséquences de tes choix'} →</button>
+        <button class="banner room-banner" id="btn-hopital">🏥 <b>${stage ? 'Reprendre ta semaine d’interne.' : 'Hôpital vivant.'}</b> ${stage ? (stage.fini ? 'Ton bilan t’attend' : 'Tu en es à ' + HOPITAL.jourDe(stage.jour)) : 'Médecine interne ou cardiologie : six patients à suivre du lundi au vendredi, avec les conséquences de tes choix'} →</button>
         <button class="banner room-banner" id="btn-garde">🌙 <b>${garde ? 'Reprendre ta garde.' : 'Mode garde.'}</b> ${garde ? 'Des patients t’attendent aux urgences' : 'Plusieurs patients aux urgences : qui vois-tu en premier ?'} →</button>
         <button class="banner room-banner" id="btn-ecoute">🎧 <b>Bruits d’auscultation.</b> Écoute chaque souffle et chaque bruit respiratoire, avec sa définition →</button>
       </div>
@@ -982,7 +982,7 @@ function renderChambres() {
   window.scrollTo(0, 0);
 }
 // Remise à zéro : scores, XP, grades, badges, série de jours, garde et semaine d'interne en cours. Les réglages, le compte et les groupes sont gardés.
-function effaceSuivi() { store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); stage = null; store.set('hopital', null); delete settings.stetho; saveSettings(); }
+function effaceSuivi() { store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); stage = null; store.set('hopital', null); autresStages = {}; store.set('hopitalAutres', null); delete settings.stetho; saveSettings(); }
 function reinitialiser() {
   const n = Object.keys(progress).length, quoi = `Tu repars de zéro : ${n ? `${n} score${n > 1 ? 's' : ''}, ` : 'scores, '}XP, grade, badges, série de jours, garde et semaine d’interne en cours seront effacés. C’est définitif. Tes réglages sont gardés. `;
   confirmModal(quoi + (Cloud.loggedIn ? 'Ça vaut aussi pour ton compte, donc pour tes autres appareils et ton classement entre amis.' : Cloud.enabled ? 'Tu n’es pas connecté·e : si tu as un compte, connecte-toi d’abord, sinon ses anciens scores reviendront à la prochaine connexion.' : ''), 'Tout effacer', async () => {

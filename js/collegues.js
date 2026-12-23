@@ -6,18 +6,29 @@ const Collegues = (() => {
     senior: { nom: 'Dr Morel', role: 'Senior du service', ic: '🩺', voix: 'm', accueil: 'Entre. De quel patient veux-tu me parler ? Dis-moi ce que tu proposes, on en discute.', ex: 'Ex. : pour M. Vidal, je propose de…' },
     accueil: { nom: 'Sacha', role: 'Accueil', ic: '🛎️', voix: 'f', accueil: 'Bonjour, bienvenue à l’Hôpital Virtuel. Je peux t’aider ?', ex: 'Ex. : où est la médecine interne ?' },
   };
-  // Correspondants au téléphone. avis : décision que l'appel déclenche, par patient (la première par défaut, les autres si le texte en parle)
+  // L'équipe change selon le service ; l'accueil est commun
+  const PAR_SERVICE = {
+    cardio: { infirmier: { nom: 'Nour', voix: 'm', ex: 'Ex. : comment va M. Rousseau ? / Pour Mme Blanc, je voudrais…' }, senior: { nom: 'Dr Keller', voix: 'f', ex: 'Ex. : pour M. Dumont, je propose de…' }, accueil: { ex: 'Ex. : où est la cardiologie ?' } },
+  };
+  const equipe = S => { const E = PAR_SERVICE[S.service] || {}, l = {}; for (const q in QUI) l[q] = { ...QUI[q], ...E[q] }; return l; };
+  // Correspondants au téléphone. svc : service d'où on peut les appeler (partout si absent). avis : décision que l'appel déclenche, par patient (la première par défaut, les autres si le texte en parle)
   const TEL = {
-    cardio: { nom: 'Cardiologie', dit: 'Cardiologie, j’écoute.', avis: { lemaire: ['rdv'] } },
-    chircar: { nom: 'Chirurgie cardiaque', dit: 'Chirurgie cardiaque, bonjour.', avis: { vidal: ['chir'] } },
-    hepato: { nom: 'Hépatologie', dit: 'Hépatologie, je t’écoute.', avis: { roux: ['hepato'] } },
-    pneumo: { nom: 'Pneumologie', dit: 'Pneumologie, bonjour.', avis: { gauthier: ['pneumo', 'thoraco'], lambert: ['rehab'] } },
-    rea: { nom: 'Réanimation', dit: 'Réanimation, dis-moi tout.', avis: { roux: ['reachoc'], lambert: ['vni'] } },
+    cardio: { nom: 'Cardiologie', svc: 'interne', dit: 'Cardiologie, j’écoute.', avis: { lemaire: ['rdv'] } },
+    chircar: { nom: 'Chirurgie cardiaque', dit: 'Chirurgie cardiaque, bonjour.', avis: { vidal: ['chir'], fournier: ['valve'], belkacem: ['drain'] } },
+    rythmo: { nom: 'Rythmologie', svc: 'cardio', dit: 'Rythmologie, j’écoute.', avis: { rousseau: ['rythmo', 'sonde', 'pm'], dumont: ['dai'], blanc: ['rdv'] } },
+    interv: { nom: 'Salle de coronarographie', svc: 'cardio', dit: 'Salle de coro, bonjour.', avis: { perrin: ['coro'], dumont: ['coro'], fournier: ['coro'] } },
+    neuro: { nom: 'Neurologie vasculaire', svc: 'cardio', dit: 'Neurovasculaire, vite, dis-moi tout.', avis: { blanc: ['avc'] } },
+    geri: { nom: 'Gériatrie', svc: 'cardio', dit: 'Équipe mobile de gériatrie, bonjour.', avis: { fournier: ['geri'] } },
+    ophta: { nom: 'Ophtalmologie', svc: 'cardio', dit: 'Ophtalmologie, bonjour.', avis: { rousseau: ['ophta'] } },
+    hepato: { nom: 'Hépatologie', svc: 'interne', dit: 'Hépatologie, je t’écoute.', avis: { roux: ['hepato'] } },
+    pneumo: { nom: 'Pneumologie', svc: 'interne', dit: 'Pneumologie, bonjour.', avis: { gauthier: ['pneumo', 'thoraco'], lambert: ['rehab'] } },
+    rea: { nom: 'Réanimation', dit: 'Réanimation, dis-moi tout.', avis: { roux: ['reachoc'], lambert: ['vni'], rousseau: ['sonde'], fournier: ['oapttt'], belkacem: ['drain'], dumont: ['choc'] } },
     social: { nom: 'Assistante sociale', dit: 'Service social, bonjour.', avis: { robin: ['aides'], gauthier: ['pro'] } },
     labo: { nom: 'Laboratoire', dit: 'Laboratoire, bonjour. Tu cherches quel résultat ?' },
     imagerie: { nom: 'Imagerie', dit: 'Imagerie, bonjour. Quel patient, quel examen ?' },
   };
-  const ALIAS = { roux: 'roux|roue?s?|rou', lemaire: 'lemaire|le maire|lemere', gauthier: 'gauthier|gautier|gotier|gauthiez', lambert: 'lambert|lamber', vidal: 'vidal|vidale', robin: 'robin|robins' };
+  const numeros = S => Object.fromEntries(Object.entries(TEL).filter(([, t]) => !t.svc || t.svc === S.service));
+  const ALIAS = { perrin: 'perrin|perin|perain', rousseau: 'rousseau|rousso|rouseau', blanc: 'blanc|blanche?', fournier: 'fournier|fourni[ée]|fournie', belkacem: 'belkacem|belkasem|belkassem|belcacem', dumont: 'dumont|dumon', roux: 'roux|roue?s?|rou', lemaire: 'lemaire|le maire|lemere', gauthier: 'gauthier|gautier|gotier|gauthiez', lambert: 'lambert|lamber', vidal: 'vidal|vidale', robin: 'robin|robins' };
   const IMAGES = /scanner|radio|echo|imagerie|irm/, N = x => NLP.normalize(x);
   const nom = (S, k) => shortName(byIdSafe(Hopital.D(S, k).base)), F = (S, k) => Hopital.sexe(S, k) === 'F', il = (S, k) => (F(S, k) ? 'elle' : 'il'), Il = (S, k) => (F(S, k) ? 'Elle' : 'Il');
 
@@ -32,7 +43,7 @@ const Collegues = (() => {
     const ch = Hopital.D(S, k).ch, noms = (ALIAS[k] || k).split('|').sort((a, b) => b.length - a.length).join('|');
     return String(texte).replace(new RegExp(`(^|[\\s,;:(])((pour|de|à|a|chez|concernant|au sujet de)\\s+)?((m|mr|mme)\\.?|monsieur|madame)?\\s*\\b(${noms})\\b\\s*[,:]?`, 'gi'), '$1 ').replace(new RegExp(`((pour|dans|de|à)\\s+)?(la |le |au )?(chambre|lit)\\s+${ch}\\b\\s*[,:]?`, 'gi'), ' ').replace(/\s+/g, ' ').replace(/^[\s,;:.]+/, '').trim();
   }
-  const POLI = /\b(bonjour|salut|bonsoir|coucou|hello|s il te plait|s il vous plait|stp|svp|merci( beaucoup| bien)?|camille|docteur|morel|sacha)\b/g;
+  const POLI = /\b(bonjour|salut|bonsoir|coucou|hello|s il te plait|s il vous plait|stp|svp|merci( beaucoup| bien)?|camille|nour|docteur|morel|keller|sacha)\b/g;
   const DEMANDE = /^(et |alors |dis moi |tu sais |donne moi |rappelle moi |je voudrais savoir |je veux savoir )*(quels?|quelles?|combien|est ce|comment|c est quoi|qu est ce|qui|ou|quand|pourquoi|a t|as tu|tu as|y a t|il a|elle a|il est|elle est|les?|la|ses?|sa|des nouvelles|donne moi|dis moi|rappelle)\b/;
   const AGIR = /\b(surveill\w*|control\w*|prend(s|re)?|pren\w*|met\w*|mets|objectif\w*|baiss\w*|augment\w*|donn(e|er|es|ez) (lui|du|de|un|une)|prescri\w*|arret\w*|demand\w*|fai(s|re)|commenc\w*|debut\w*|introdui\w*)\b/;
   const constantes = v => `tension ${Math.round(v.pas / 10)}/${Math.round(v.pad / 10)}, pouls ${v.fc}, saturation ${v.spo2} %, fréquence respiratoire ${v.fr}, température ${String(v.temp).replace('.', ',')}${v.gcs < 15 ? `, Glasgow ${v.gcs}` : ''}`;
@@ -79,7 +90,7 @@ const Collegues = (() => {
     if (!r || /^(pour|c est pour|c est|de|a) ?(elle|lui)?$/.test(r)) { if (memo.attente) { const t = memo.attente; memo.attente = null; return donne(S, k, t); } return R(`Oui, ${nom(S, k)}. Tu veux ses nouvelles, ou que je lui fasse quelque chose ?`); }
     memo.attente = null;
     const x = d.jour(p, S.jour), question = DEMANDE.test(r) || /\?\s*$/.test(texte), ordre = AGIR.test(r);
-    if (/\b(que faire|quoi faire|je fais quoi|qu est ce que je (fais|dois)|tu en penses quoi|ton avis|quel (est le )?diagnostic|tu ferais quoi|qu est ce qu (il|elle) a\b)/.test(r)) return R('Ça, c’est à toi de voir. Le Dr Morel est dans le bureau des médecins si tu veux en discuter.');
+    if (/\b(que faire|quoi faire|je fais quoi|qu est ce que je (fais|dois)|tu en penses quoi|ton avis|quel (est le )?diagnostic|tu ferais quoi|qu est ce qu (il|elle) a\b)/.test(r)) return R(`Ça, c’est à toi de voir. ${S.service === 'cardio' ? 'La' : 'Le'} ${equipe(S).senior.nom} est dans le bureau des médecins si tu veux en discuter.`);
     if (/\b(pourquoi|tu)\b.*\bappel\w*/.test(r) && question) return R(Hopital.appel(S, k) ? `« ${Hopital.appel(S, k).txt} »` : `Je ne t’ai pas appelé·e pour ${F(S, k) ? 'elle' : 'lui'}.`);
     if (!ordre && /\b(constantes|parametres|tension|pouls|frequence|saturation|satur\w*|temperature|fievre|glasgow|scope)\b/.test(r) && (question || r.split(' ').length <= 3)) return R(`Ce matin : ${constantes(x.v)}.`);
     if (question && FAIT.test(r)) return R(examens(S, k), faits(S, k));
@@ -133,15 +144,16 @@ const Collegues = (() => {
       const s = z.dit.map(q => (q.match(/^Le senior : « (.+) »$/) || [])[1]).filter(Boolean), deja = z.dit.filter(q => /déjà/.test(q));
       if (s.length) dit.push(...s); else if (deja.length) dit.push('C’est déjà fait, très bien. Et ensuite ?'); else if (z.ex > 0) dit.push('Tu peux le demander. Dis-moi surtout ce que tu en attends.');
       else dit.push('D’accord. Et concrètement, qu’est-ce que tu proposes aujourd’hui : un examen, un traitement, quelque chose à arrêter ?');
-    } else if (bons.length) dit.push('Rien n’est encore prescrit : écris-le dans le dossier ou dis-le à Camille.');
+    } else if (bons.length) dit.push('Rien n’est encore prescrit : écris-le dans le dossier ou dis-le à ' + equipe(S).infirmier.nom + '.');
     return { dit, min, k };
   }
 
   function accueil(S, texte) {
     const n = N(texte), l = cites(S, texte), R = (...dit) => ({ dit });
-    if (l.length) { const k = l[0]; return R(Hopital.present(S.p[k]) ? `${nom(S, k)} : médecine interne, 3e étage, chambre ${Hopital.D(S, k).ch}.` : 'Cette personne n’est plus dans le service.'); }
-    if (/\b(medecine interne|service|mes patients|ou (est|sont|je|dois)|etage|ascenseur|bureau|aller|perdue?)\b/.test(n)) return R('La médecine interne est au 3e étage. L’ascenseur est au fond du hall. En sortant, le poste infirmier est tout de suite à droite, et le bureau des médecins au bout du couloir, à gauche.');
-    if (/\b(cardio\w*|pediatrie|neuro\w*|pneumo\w*|urgences?)\b/.test(n)) return R('Ces services ne sont pas encore ouverts.');
+    if (l.length) { const k = l[0]; return R(Hopital.present(S.p[k]) ? `${nom(S, k)} : ${Hopital.SERVICES[S.service].loc}, ${Hopital.SERVICES[S.service].etage}e étage, chambre ${Hopital.D(S, k).ch}.` : 'Cette personne n’est plus dans le service.'); }
+    const autre = Object.entries(Hopital.SERVICES).find(([s, x]) => s !== S.service && n.includes(s === 'cardio' ? 'cardio' : N(x.nom))); if (autre) return R(`La ${autre[1].loc} est au ${autre[1].etage}e étage, mais cette semaine tu es en ${Hopital.SERVICES[S.service].loc}. L’ascenseur te propose de changer : ta semaine ici sera gardée.`);
+    if (/\b(pediatrie|neuro\w*|pneumo\w*|urgences?)\b/.test(n)) return R('Ces services ne sont pas encore ouverts.');
+    if (/\b(medecine interne|cardio\w*|service|mes patients|ou (est|sont|je|dois)|etage|ascenseur|bureau|aller|perdue?)\b/.test(n)) return R(`La ${Hopital.SERVICES[S.service].loc} est au ${Hopital.SERVICES[S.service].etage}e étage. L’ascenseur est au fond du hall. En sortant, le poste infirmier est tout de suite à droite, et le bureau des médecins au bout du couloir, à gauche.`);
     if (/\b(sortie|sortir|rentrer|partir|fini\w*)\b/.test(n)) return R('La sortie est juste derrière toi. Ta journée se termine quand tu passes les portes.');
     if (/\b(cafe|manger|distributeur|pause|toilettes?)\b/.test(n)) return R('Il y a un distributeur dans le hall, et une machine à café dans le bureau des médecins.');
     if (/\b(merci|au revoir|bonne journ|a plus)/i.test(texte)) return { dit: ['Bonne journée !'], fin: true };
@@ -163,7 +175,7 @@ const Collegues = (() => {
       const a = attendus(S, k).filter(r => IMAGES.test(N(r.l))); return a.length ? { dit: [`J’ai ${a.map(r => `${r.l.toLowerCase()}, ${quand(S, r)}`).join(' ; ')}.`], min: 2 } : R('Quel examen veux-tu pour ce patient, et pour chercher quoi ?');
     }
     // Un avis se demande avec un contexte : qui, ce qui se passe, ce qu'on attend
-    const mots = nt.split(/\s+/).filter(w => w.length > 3 && !/^(pour|patient\w*|avis|bonjour|suis|interne|medecine|appelle|voudrais|veux|avoir|cest|chambre)$/.test(w));
+    const mots = nt.split(/\s+/).filter(w => w.length > 3 && !/^(pour|patient\w*|avis|bonjour|suis|interne|medecine|cardiologie|rythmologie|appelle|voudrais|veux|avoir|cest|chambre)$/.test(w));
     if (mots.length < 3) return R('Donne-moi le contexte : qui est ce patient, ce qui se passe, et ce que tu attends de moi.');
     const ids = (T.avis || {})[k] || [], dit = []; let ok = false;
     ids.forEach((id, i) => { const o = d.ordres.concat(d.extra || []).find(q => q.id === id); if (!o || S.p[k].f[id]) { if (o && !i) dit.push('Oui, je suis déjà au courant pour ce patient.'); return; } if (i && !new RegExp(o.re).test(nt)) return; if ((o.de || 1) > S.jour || (o.si && !o.si(S.p[k], S.jour))) return; const r = Hopital.ordre(S, k, `Appel, ${T.nom.toLowerCase()} : ${t}`, id); if (r.compris) { ok = true; dit.push(...r.dit); } });
@@ -173,5 +185,5 @@ const Collegues = (() => {
   }
 
   const repond = (S, qui, texte, memo = {}) => (TEL[qui] ? telephone(S, qui, texte, memo) : { infirmier, senior, accueil }[qui](S, texte, memo));
-  return { QUI, TEL, repond, donne, cites, sansNom, manque };
+  return { QUI, TEL, equipe, numeros, repond, donne, cites, sansNom, manque };
 })();
