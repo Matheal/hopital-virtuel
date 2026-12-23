@@ -17,6 +17,7 @@ const DOMAINS = {
 const STATION_TYPES = {
   PS: 'Il s’agit d’une station AVEC PS (patient, parent ou proche).',
   PSS: 'Il s’agit d’une station AVEC PSS (personnel de santé : infirmier·e).',
+  GES: 'Il s’agit d’une station de PROCÉDURE : dites à voix haute chaque étape de votre geste.',
   TEL: 'Il s’agit d’une station AVEC PSS, au téléphone.',
   SANS: 'Il s’agit d’une station SANS PS ni PSS : exprimez à voix haute votre raisonnement.',
 };
@@ -187,7 +188,8 @@ const STATIONS_OF = {}; // id du cas → ses stations
       const vt = (list.find(s => s.vitalsText) || {}).vitalsText || constantesTexte(c);
       list.push(make(c, 'interpro', [], { ...Appel.station(c), vitalsText: vt }));
     }
-    for (const s of list) { if (s.domain !== 'interpro') for (const n of s.sdd) used[n] = (used[n] || 0) + 1; STATIONS.push(s); STATION_BY_ID[s.id] = s; }
+    if (GESTES[c.id]) list.push(make(c, 'procedure', [], Geste.station(c))); // geste technique (js/gestes.js)
+    for (const s of list) { if (s.domain !== 'interpro' && s.domain !== 'procedure') for (const n of s.sdd) used[n] = (used[n] || 0) + 1; STATIONS.push(s); STATION_BY_ID[s.id] = s; }
     STATIONS_OF[c.id] = list;
   }
 })();

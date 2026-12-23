@@ -342,13 +342,13 @@ function renderBrief(id) {
         <div class="door-meta">
           <span class="badge ${c.level}">${LEVELS[c.level]}</span>
           <span class="chip">⏱️ ${Math.round(c.duration / 60)} min</span>
-          ${d ? `<span class="chip">${c.stationType === 'SANS' ? '🗒️ Sans patient' : c.appel ? '📞 Au téléphone' : c.stationType === 'PSS' ? '👩‍⚕️ Avec infirmier·e' : '🧑 Avec patient'}</span>` : ''}
+          ${d ? `<span class="chip">${c.stationType === 'SANS' ? '🗒️ Sans patient' : c.appel ? '📞 Au téléphone' : c.geste ? '🧤 Geste technique' : c.stationType === 'PSS' ? '👩‍⚕️ Avec infirmier·e' : '🧑 Avec patient'}</span>` : ''}
           ${c.course || c.events ? '<span class="chip">⚠️ Patient instable possible</span>' : ''}
           ${p ? `<span class="chip">Meilleur score : ${p.best.toFixed(1)}/20 (${p.attempts} essai${p.attempts > 1 ? 's' : ''})</span>` : ''}
         </div>
         ${c.sdd.length ? `<div class="sdd-chips">${c.sdd.map(n => `<span class="chip sdd">${esc(sddLabel(n))}</span>`).join('')}</div>` : ''}
         <div class="vignette">${vignetteHtml(c)}</div>
-        <div class="tips">💬 Parle ou écris comme en vrai${c.appel ? ' : présente-toi, dis pourquoi tu appelles, puis déroule. Ton correspondant te posera des questions sur ce qui manque' : c.stationType === 'SANS' ? ' : énonce à voix haute ton raisonnement (« je demande un ECG pour… », « je mets en place… »)' : ' : interroge, examine (« j\'ausculte… »), explique'}. Rien n'est proposé, comme le jour J.
+        <div class="tips">💬 Parle ou écris comme en vrai${c.geste ? ` : ${c.geste.mat.length ? 'prépare ton matériel sur le chariot, ' : ''}dis chaque étape dans l’ordre (« je me frictionne les mains », « je pose le garrot »…), puis touche « J’ai terminé »` : c.appel ? ' : présente-toi, dis pourquoi tu appelles, puis déroule. Ton correspondant te posera des questions sur ce qui manque' : c.stationType === 'SANS' ? ' : énonce à voix haute ton raisonnement (« je demande un ECG pour… », « je mets en place… »)' : ' : interroge, examine (« j\'ausculte… »), explique'}. Rien n'est proposé, comme le jour J.
           ${Voice.canListen() ? '' : '<br>🎤 La dictée vocale n’est pas disponible dans ce navigateur (utilise Safari ou Chrome).'}</div>
       </div>
       ${choix ? `<div class="door-mode"><div class="seg" role="group" aria-label="Façon de jouer"><button data-rapide="">🎮 Chambre 3D</button><button data-rapide="1">⚡ Rapide</button></div><span class="small muted" id="mode-txt"></span></div>` : ''}
@@ -385,7 +385,7 @@ function startStation(id, opts = {}) {
   if (opts.vitals) Object.assign(st.v, opts.vitals); // garde : patient aggravé par l'attente
   const speakerLabel = c.speaker ? c.speaker.label : shortName(c);
   const noPatient = c.stationType === 'SANS';
-  const use3d = !noPatient && !c.appel && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && chambreDe(c.id))) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
+  const use3d = !noPatient && !c.appel && !c.geste && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && chambreDe(c.id))) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
   const hasMon = !!c.vitals;
   // Chambre 3D jouable (js/room3d.js) pour les stations d'examen (js/rooms.js) et les cas complets (js/rooms-garde.js) ; sinon affichage classique.
   const room = !opts.classic && use3d && settings.room && chambreDe(c.id) || null;
@@ -419,16 +419,17 @@ function startStation(id, opts = {}) {
       <main class="st-main">
         <div class="log" id="log"></div>
         <div class="pending" id="pending" hidden></div>
-        <div class="help" id="help" ${settings.help && !c.appel ? '' : 'hidden'}></div>
+        <div class="help" id="help" ${settings.help && !c.appel && !c.geste ? '' : 'hidden'}></div>
         <div class="composer-wrap">
           <form class="composer" id="composer" autocomplete="off">
             <button type="button" class="mic" id="mic" title="Parler" ${Voice.canListen() ? '' : 'disabled'}>🎤</button>
-            <input id="input" type="text" placeholder="${c.appel ? 'Parlez ou écrivez… (ex. « Bonjour, je suis… »)' : 'Parlez ou écrivez… (ex. « Depuis quand avez-vous mal ? »)'}" enterkeyhint="send">
+            <input id="input" type="text" placeholder="${c.geste ? 'Dites chaque étape… (ex. « Je me présente »)' : c.appel ? 'Parlez ou écrivez… (ex. « Bonjour, je suis… »)' : 'Parlez ou écrivez… (ex. « Depuis quand avez-vous mal ? »)'}" enterkeyhint="send">
             <button class="btn primary send" type="submit">➤</button>
           </form>
           <div class="st-actions">
             ${c.write ? `<button class="btn primary" id="btn-write">📝 ${esc(c.write.label)}</button>` : ''}
             ${c.dx ? '<button class="btn" id="btn-dx">🧠 <span class="hide-mobile">Annoncer mon</span> diagnostic</button>' : ''}
+            ${c.geste ? `${c.geste.mat.length ? '<button class="btn primary" id="btn-chariot">🧰 Chariot</button>' : ''}<button class="btn" id="btn-fini">✅ J’ai terminé</button>` : ''}
             ${c.appel ? '<button class="btn" id="btn-avous">📞 Qu’en pensez-vous ?</button>' : ''}
             <button class="btn" id="btn-vignette">📋 Vignette</button>
             <button class="btn" id="btn-help">💡 ${settings.help ? 'Masquer l’aide' : 'Aide'}</button>
@@ -534,7 +535,7 @@ function startStation(id, opts = {}) {
     if (m.mid) el.dataset.mid = m.mid;
     const cls = m.who + (m.alert ? ' alert' : '');
     el.className = 'msg ' + cls;
-    const label = { you: 'Vous', patient: speakerLabel, companion: speakerLabel, nurse: 'Infirmier·e', result: '📋 Résultat' + (m.title ? ' — ' + m.title : '') }[m.who];
+    const label = { you: 'Vous', patient: speakerLabel, companion: c.geste ? c.geste.accomp : speakerLabel, nurse: 'Infirmier·e', result: '📋 Résultat' + (m.title ? ' — ' + m.title : '') }[m.who];
     el.innerHTML = (label ? `<span class="who">${esc(label)}<span class="time">${fmt(st.t)}</span></span>` : '') + (m.media
       ? `<button class="btn primary media-btn">${m.media.ecg ? '📈 Ouvrir l’ECG' : '🩻 Ouvrir l’image'}</button><details class="reading"><summary>Lecture (après la tienne)</summary>${esc(m.text)}</details>`
       : esc(m.text));
@@ -573,7 +574,7 @@ function startStation(id, opts = {}) {
   st.on(msgs => { msgs.forEach(push); refresh(); if (st.over) endStation(); });
 
   const subj = c.patient.age < 15 ? "L'enfant" : c.patient.sex === 'F' ? 'La patiente' : 'Le patient';
-  push({ who: 'narrator', text: c.appel ? '📞 Ça sonne… Votre correspondant décroche.' : c.format === 'interpretation'
+  push({ who: 'narrator', text: c.appel ? '📞 Ça sonne… Votre correspondant décroche.' : c.geste ? `🧤 ${c.geste.t}. Dites chaque étape à voix haute, dans l’ordre.${c.geste.mat.length ? ' ' + (c.geste.matMot || 'Votre matériel est à choisir sur le chariot 🧰, avant de commencer le geste.') : ''}` : c.format === 'interpretation'
     ? '🔬 Station d’interprétation : le document est dans le panneau « 📄 Documents ». Analysez-le à voix haute, l’examinateur vous écoute.'
     : noPatient ? '🗒️ Station sans patient : les examinateurs vous écoutent sans répondre. Exprimez votre raisonnement à voix haute ; les données sont sur la vignette (📋).'
     : c.stationType === 'PSS' ? `Vous entrez dans le box. ${subj} est là, une infirmière vous assiste : donnez-lui vos consignes.`
@@ -583,6 +584,22 @@ function startStation(id, opts = {}) {
     push({ who: 'companion', text: c.appel.allo });
     st.occupe = () => !!$input.value.trim() || Voice.isSpeaking() || !$modal.hidden;
     document.getElementById('btn-avous').onclick = () => { if (st.over) return; push({ who: 'you', text: 'Qu’en pensez-vous ?' }); st.input('Qu’en pensez-vous ?'); };
+  }
+
+  if (c.geste) {
+    const G = c.geste, choix = new Set(), ordre = G.mat.concat(G.leurres).sort(() => Math.random() - .5), $c = document.getElementById('btn-chariot');
+    document.getElementById('btn-fini').onclick = () => { if (!st.over) Geste.finir(st); };
+    if ($c) $c.onclick = () => {
+      if (st.over) return;
+      openModal(`<h2>🧰 Le chariot</h2><p class="muted small">${st.ge && st.ge.plateau ? 'Votre plateau est posé.' : 'Touchez ce que vous mettez sur votre plateau. Il y a des intrus.'}</p>
+        <div class="chariot">${ordre.map(k => { const [i, l] = G.M(k); return `<button data-mat="${k}" aria-pressed="${choix.has(k)}" ${st.ge && st.ge.plateau ? 'disabled' : ''}><span>${i}</span>${esc(l)}</button>`; }).join('')}</div>
+        <div class="row">${st.ge && st.ge.plateau ? '' : '<button class="btn primary" id="m-plateau">Poser mon plateau</button>'}<button class="btn" id="m-close">Fermer</button></div>`);
+      document.getElementById('m-close').onclick = closeModal;
+      const n = document.getElementById('m-plateau'), maj = () => { if (n) { n.disabled = !choix.size; n.textContent = `Poser mon plateau (${choix.size})`; } };
+      maj();
+      document.querySelectorAll('.chariot [data-mat]').forEach(b => b.onclick = () => { const k = b.dataset.mat; choix.has(k) ? choix.delete(k) : choix.add(k); b.setAttribute('aria-pressed', choix.has(k)); maj(); });
+      if (n) n.onclick = () => { closeModal(); Geste.plateau(st, choix); $c.classList.remove('primary'); };
+    };
   }
 
   // Moniteur (seulement si le patient a des constantes)
@@ -709,7 +726,7 @@ function startStation(id, opts = {}) {
     openModal(`<div class="vignette">${vignetteHtml(c)}</div><div class="row"><button class="btn primary" id="m-close">Fermer</button></div>`);
     document.getElementById('m-close').onclick = closeModal;
   };
-  if (c.appel) document.getElementById('btn-help').remove(); // la liste dirait ce qu'il faut transmettre
+  if (c.appel || c.geste) document.getElementById('btn-help').remove(); // la liste donnerait les réponses
   else document.getElementById('btn-help').onclick = e => {
     settings.help = !settings.help; saveSettings();
     const h = document.getElementById('help'); h.hidden = !settings.help;
@@ -721,7 +738,7 @@ function startStation(id, opts = {}) {
     settings.tts = !settings.tts; saveSettings(); if (!settings.tts) Voice.hush();
     e.currentTarget.textContent = (settings.tts ? '🔊' : '🔇') + ' Voix';
   };
-  if (settings.help && !c.appel) renderHelp(document.getElementById('help'), st);
+  if (settings.help && !c.appel && !c.geste) renderHelp(document.getElementById('help'), st);
   if (matchMedia('(pointer: fine)').matches) $input.focus();
 }
 
@@ -803,7 +820,7 @@ function renderDebrief(c, r, gains = '') {
   const pct = Math.round(r.score20 * 5);
   const color = r.score20 >= 14 ? 'var(--green)' : r.score20 >= 10 ? 'var(--amber)' : 'var(--red)';
   const verdict = r.dead ? 'Patient décédé' : r.score20 >= 16 ? 'Excellent 👏' : r.score20 >= 12 ? 'Station validée' : r.score20 >= 10 ? 'Juste' : 'À retravailler';
-  const order = ['saed_s', 'saed_a', 'saed_e', 'saed_d', 'com', 'interro', 'exam', 'para', 'raison', 'ttt', 'ecrit'];
+  const order = ['saed_s', 'saed_a', 'saed_e', 'saed_d', 'pr_avant', 'pr_mat', 'pr_geste', 'pr_apres', 'com', 'interro', 'exam', 'para', 'raison', 'ttt', 'ecrit'];
   const rows = order.filter(k => r.cats[k]).map(k => {
     const items = r.items.filter(i => i.cat === k);
     return `<tr class="cat"><td colspan="2">${CATS[k].icon} ${CATS[k].label}</td><td class="pts">${fmtPts(r.cats[k].earned)}/${fmtPts(r.cats[k].max)}</td></tr>` +
