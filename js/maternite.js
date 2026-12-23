@@ -176,7 +176,7 @@ function renderMat3d(infos) {
   window.scrollTo(0, 0); return true;
 }
 function majM() { const $h = document.getElementById('m-heure'), $b = document.getElementById('m-but'); if ($h) $h.textContent = '🤰 ' + Maternite.heure(maternite); if ($b) $b.textContent = objectifM(maternite); if (m3d) m3d.maj(); }
-function sortM(infos = []) { closeModal(); sauveMat(); if (document.getElementById('m-but') && m3d) { majM(); direI(infos); } else renderMatListe(infos); }
+function sortM(infos = []) { closeModal(); sauveMat(); if (document.getElementById('m-but') && m3d) { majM(); document.getElementById('h3d-infos').hidden = true; direI(infos); } else renderMatListe(infos); }
 const pageM = (titre, html, o = {}) => pageI(titre, html, { quit: () => sortM(), ...o });
 const verM = x => `<div class="b-ver ${x.f >= 0.99 ? 'ok' : x.f > 0 ? 'mi' : 'non'}"><b>${x.f >= 0.99 ? '✅' : x.f > 0 ? '🟠' : '❌'} ${esc(x.t)}</b>${x.rep ? `<p>${esc(x.rep)}</p>` : ''}</div>`;
 const corrigeM = (l, suite, avant = '') => { if (maternite.mode === 'reel') return suite(); pageM('Correction', `${avant}${l.map(verM).join('')}<div class="row"><button class="btn primary" id="b-ok">Continuer</button></div>`, { quit: suite, large: !!avant }); document.getElementById('b-ok').onclick = suite; };

@@ -10,6 +10,7 @@ import { batirBloc, ENTREE_BLOC } from './bloc3d.js';
 import { batirImagerie, ENTREE_IMG } from './imagerie3d.js';
 import { batirDechoc, ENTREE_DZ } from './dechoc3d.js';
 import { batirMaternite, ENTREE_MAT } from './maternite3d.js';
+import { batirNuit, ENTREE_NUIT } from './nuit3d.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -46,6 +47,7 @@ function mount(boite, opts = {}) {
   const TON = cardio ? '#1f4f86' : pneumo ? '#4b3684' : neuro ? '#8a4313' : pedia ? '#8d2a55' : '#17695f', TEINTES = { ...C }; if (cardio) Object.assign(C, { haut: '#e1ecf7', bas: '#8db7dd', vert: '#2f6fb3', ciel: '#a9cbe8' }); if (pneumo) Object.assign(C, { haut: '#ece8f5', bas: '#b2a2d8', vert: '#6a4fae', ciel: '#cdc0ea' }); if (neuro) Object.assign(C, { haut: '#faeee0', bas: '#e6b98c', vert: '#b8611f', ciel: '#f2d2ae' }); if (pedia) Object.assign(C, { haut: '#fff7df', bas: '#f7d57e', vert: '#c23a6e', ciel: '#f7bfcf' }); // chaque étage a sa couleur ; le hall garde celle de l'hôpital
   if (opts.imagerie) Object.assign(C, { haut: '#eceff7', bas: '#a9b5d6', vert: '#5b6fa8', ciel: '#c5cfe8' });
   if (opts.bloc) Object.assign(C, { haut: '#e8f1f3', bas: '#9cc6d3', vert: '#4f93b0', ciel: '#b9dbe6' });
+  if (opts.nuit) Object.assign(C, { haut: '#a9b4c9', bas: '#66779a', vert: '#4a5f8a', ciel: '#8fa3c4', trait: '#7f8dab' });
   if (opts.maternite) Object.assign(C, { haut: '#fbf1ee', bas: '#eec3cb', vert: '#c96f8a', ciel: '#f6dfe3' });
   if (opts.dechoc) Object.assign(C, { haut: '#f1f4f5', bas: '#b7c8ce', vert: '#b9362d', ciel: '#c3d6de' });
   if (opts.garde) Object.assign(C, { haut: '#eef3f6', bas: '#8fb3c7', vert: '#b9362d', ciel: '#bcd4e0' });
@@ -57,8 +59,8 @@ function mount(boite, opts = {}) {
   const dom = rendu.domElement; dom.style.touchAction = 'none'; dom.className = 'h3d-toile'; boite.appendChild(dom);
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe8ee');
   const pm = new THREE.PMREMGenerator(rendu); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45;
-  scene.add(new THREE.HemisphereLight('#fff6e6', '#d9e6df', 1.35));
-  const l1 = new THREE.DirectionalLight('#fff0d6', 1.15); l1.position.set(0.5, 1, 0.75); const l2 = new THREE.DirectionalLight('#d6ecff', 0.55); l2.position.set(-0.8, 0.5, -0.6); scene.add(l1, l2);
+  scene.add(opts.nuit ? new THREE.HemisphereLight('#93a9dd', '#3b4668', 0.95) : new THREE.HemisphereLight('#fff6e6', '#d9e6df', 1.35));
+  const l1 = new THREE.DirectionalLight('#fff0d6', opts.nuit ? 0.5 : 1.15); l1.position.set(0.5, 1, 0.75); const l2 = new THREE.DirectionalLight('#d6ecff', opts.nuit ? 0.25 : 0.55); l2.position.set(-0.8, 0.5, -0.6); scene.add(l1, l2);
   const cam = new THREE.PerspectiveCamera(62, 1, 0.06, 60); cam.rotation.order = 'YXZ';
 
   // ───────── Assemblage : tout ce qui ne bouge pas est fondu en un seul objet par étage ─────────
@@ -281,9 +283,9 @@ function mount(boite, opts = {}) {
       o(256, 132, 52, 44, col); o(256, 214, 27, 28, '#fff3e2'); if (nom === 'chouette') { for (const s of [-1, 1]) o(256 + s * 20, 128, 20, 20, '#fff'); g.fillStyle = '#f2a93c'; g.beginPath(); g.moveTo(248, 142); g.lineTo(264, 142); g.lineTo(256, 158); g.fill(); } else { o(256, 150, 24, 18, '#fff3e2'); o(256, 142, 6, 5, '#24363b'); } yeux(256, 127, 20, 7); }
   }); };
   // Mode garde : seulement les urgences (js/urgences3d.js)
-  const kit = opts.garde || opts.bloc || opts.imagerie || opts.dechoc || opts.maternite ? { C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, fenetre, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit, matr, dormeur, sous: (m, fn) => dans(m[0], m[1], fn), repere: () => M.clone() } : null;
+  const kit = opts.garde || opts.bloc || opts.imagerie || opts.dechoc || opts.maternite || opts.nuit ? { C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, fenetre, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit, matr, dormeur, sous: (m, fn) => dans(m[0], m[1], fn), repere: () => M.clone() } : null;
   // Un lieu bâti à part (urgences, bloc) remplace le hall et l'étage
-  const urg = opts.garde ? batirUrgences(kit, gens, on, opts.garde.type === 'pedia') : opts.bloc ? batirBloc(kit, opts.bloc, on) : opts.imagerie ? batirImagerie(kit, opts.imagerie, on) : opts.dechoc ? batirDechoc(kit, opts.dechoc, on) : opts.maternite ? batirMaternite(kit, opts.maternite, on) : null, LIEU = opts.bloc ? 'bloc' : opts.imagerie ? 'imagerie' : opts.dechoc ? 'dechoc' : opts.maternite ? 'maternite' : 'urgences', ENTREE = opts.bloc ? ENTREE_BLOC : opts.imagerie ? ENTREE_IMG : opts.dechoc ? ENTREE_DZ : opts.maternite ? ENTREE_MAT : ENTREE_URG;
+  const urg = opts.garde ? batirUrgences(kit, gens, on, opts.garde.type === 'pedia') : opts.bloc ? batirBloc(kit, opts.bloc, on) : opts.imagerie ? batirImagerie(kit, opts.imagerie, on) : opts.dechoc ? batirDechoc(kit, opts.dechoc, on) : opts.maternite ? batirMaternite(kit, opts.maternite, on) : opts.nuit ? batirNuit(kit, opts.nuit, on) : null, LIEU = opts.bloc ? 'bloc' : opts.imagerie ? 'imagerie' : opts.dechoc ? 'dechoc' : opts.maternite ? 'maternite' : opts.nuit ? 'nuit' : 'urgences', ENTREE = opts.bloc ? ENTREE_BLOC : opts.imagerie ? ENTREE_IMG : opts.dechoc ? ENTREE_DZ : opts.maternite ? ENTREE_MAT : opts.nuit ? ENTREE_NUIT : ENTREE_URG;
   if (!urg) {
   // ───────── Étage du service ─────────
   const FIN = 29;
