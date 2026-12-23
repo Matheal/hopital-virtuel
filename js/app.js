@@ -318,6 +318,8 @@ function vignetteHtml(c) {
   return `<p>${role}${esc(ctx)}</p>
     ${dos.interro && dos.interro.length ? `<h3>Ce que rapporte le patient</h3><ul class="vg-list">${dos.interro.map(([l, a]) => `<li><span>${esc(l)}</span> « ${esc(a)} »</li>`).join('')}</ul>` : ''}
     ${dos.exam && dos.exam.length ? `<h3>Examen clinique</h3><ul class="vg-list">${dos.exam.map(([l, a]) => `<li><span>${esc(l)}</span> ${esc(a)}</li>`).join('')}</ul>` : ''}
+    ${dos.para && dos.para.length ? `<h3>Résultats</h3><ul class="vg-list">${dos.para.map(([l, a]) => `<li><span>${esc(l)}</span> ${esc(a)}</li>`).join('')}</ul>` : ''}
+    ${v.fait ? `<h3>Déjà fait</h3><p>${esc(v.fait)}</p>` : ''}
     ${c.vitalsText && c.domain && c.domain !== 'examen' && c.domain !== 'interro' ? `<p class="vg-vitals">📟 ${esc(c.vitalsText)}</p>` : ''}
     ${v.dxGiven ? `<p class="vg-dx">Le diagnostic retenu est : <b>${esc(v.dxGiven)}</b>.</p>` : ''}
     <h3>Vous devez</h3><ul class="vg-must">${li(v.devez || [])}</ul>
@@ -340,13 +342,13 @@ function renderBrief(id) {
         <div class="door-meta">
           <span class="badge ${c.level}">${LEVELS[c.level]}</span>
           <span class="chip">⏱️ ${Math.round(c.duration / 60)} min</span>
-          ${d ? `<span class="chip">${c.stationType === 'SANS' ? '🗒️ Sans patient' : c.stationType === 'PSS' ? '👩‍⚕️ Avec infirmier·e' : '🧑 Avec patient'}</span>` : ''}
+          ${d ? `<span class="chip">${c.stationType === 'SANS' ? '🗒️ Sans patient' : c.appel ? '📞 Au téléphone' : c.stationType === 'PSS' ? '👩‍⚕️ Avec infirmier·e' : '🧑 Avec patient'}</span>` : ''}
           ${c.course || c.events ? '<span class="chip">⚠️ Patient instable possible</span>' : ''}
           ${p ? `<span class="chip">Meilleur score : ${p.best.toFixed(1)}/20 (${p.attempts} essai${p.attempts > 1 ? 's' : ''})</span>` : ''}
         </div>
         ${c.sdd.length ? `<div class="sdd-chips">${c.sdd.map(n => `<span class="chip sdd">${esc(sddLabel(n))}</span>`).join('')}</div>` : ''}
         <div class="vignette">${vignetteHtml(c)}</div>
-        <div class="tips">💬 Parle ou écris comme en vrai${c.stationType === 'SANS' ? ' : énonce à voix haute ton raisonnement (« je demande un ECG pour… », « je mets en place… »)' : ' : interroge, examine (« j\'ausculte… »), explique'}. Rien n'est proposé, comme le jour J.
+        <div class="tips">💬 Parle ou écris comme en vrai${c.appel ? ' : présente-toi, dis pourquoi tu appelles, puis déroule. Ton correspondant te posera des questions sur ce qui manque' : c.stationType === 'SANS' ? ' : énonce à voix haute ton raisonnement (« je demande un ECG pour… », « je mets en place… »)' : ' : interroge, examine (« j\'ausculte… »), explique'}. Rien n'est proposé, comme le jour J.
           ${Voice.canListen() ? '' : '<br>🎤 La dictée vocale n’est pas disponible dans ce navigateur (utilise Safari ou Chrome).'}</div>
       </div>
       ${choix ? `<div class="door-mode"><div class="seg" role="group" aria-label="Façon de jouer"><button data-rapide="">🎮 Chambre 3D</button><button data-rapide="1">⚡ Rapide</button></div><span class="small muted" id="mode-txt"></span></div>` : ''}
@@ -383,7 +385,7 @@ function startStation(id, opts = {}) {
   if (opts.vitals) Object.assign(st.v, opts.vitals); // garde : patient aggravé par l'attente
   const speakerLabel = c.speaker ? c.speaker.label : shortName(c);
   const noPatient = c.stationType === 'SANS';
-  const use3d = !noPatient && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && chambreDe(c.id))) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
+  const use3d = !noPatient && !c.appel && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && chambreDe(c.id))) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
   const hasMon = !!c.vitals;
   // Chambre 3D jouable (js/room3d.js) pour les stations d'examen (js/rooms.js) et les cas complets (js/rooms-garde.js) ; sinon affichage classique.
   const room = !opts.classic && use3d && settings.room && chambreDe(c.id) || null;
@@ -409,23 +411,25 @@ function startStation(id, opts = {}) {
         ${c.icono ? `<div class="docs-card"><b>📄 Document à analyser</b><button class="btn doc-btn" id="btn-icono">${c.icono.media.ecg ? '📈' : '🩻'} ${esc(c.icono.what)}</button></div>` : ''}
         ${c.docs.length ? `<div class="docs-card"><b>📄 Documents</b>${c.docs.map((d, i) => `<button class="btn doc-btn" data-doc="${i}">${esc(d.title)}</button>`).join('')}</div>` : ''}
         ${noPatient ? '<div class="pcard"><div class="avatar">🗒️</div><div><b>Station sans patient</b><span class="mood">Exprime ton raisonnement à voix haute.</span></div></div>' : ''}
-        <div class="pcard" ${noPatient ? 'hidden' : ''}><div class="avatar" id="avatar">${c.patient.age < 3 ? '👶' : c.patient.sex === 'F' ? '👩' : c.patient.age > 65 ? '👴' : '👨'}</div>
+        ${c.appel ? `<div class="pcard appel"><div class="avatar">📞</div><div><b>${esc(c.appel.nom)}</b><span class="mood">${esc(c.appel.qui)}</span></div></div>` : ''}
+        <div class="pcard" ${noPatient || c.appel ? 'hidden' : ''}><div class="avatar" id="avatar">${c.patient.age < 3 ? '👶' : c.patient.sex === 'F' ? '👩' : c.patient.age > 65 ? '👴' : '👨'}</div>
           <div><b>${esc(c.patient.name)}</b><span class="mood">${esc(c.patient.ageLabel || c.patient.age + ' ans')}${c.speaker ? ' · accompagné(e) : ' + esc(c.speaker.label) : ''}</span><div class="mood" id="mood"></div></div></div>
         <details class="consignes vignette" open><summary>📋 Vignette</summary>${vignetteHtml(c)}</details>
       </aside>
       <main class="st-main">
         <div class="log" id="log"></div>
         <div class="pending" id="pending" hidden></div>
-        <div class="help" id="help" ${settings.help ? '' : 'hidden'}></div>
+        <div class="help" id="help" ${settings.help && !c.appel ? '' : 'hidden'}></div>
         <div class="composer-wrap">
           <form class="composer" id="composer" autocomplete="off">
             <button type="button" class="mic" id="mic" title="Parler" ${Voice.canListen() ? '' : 'disabled'}>🎤</button>
-            <input id="input" type="text" placeholder="Parlez ou écrivez… (ex. « Depuis quand avez-vous mal ? »)" enterkeyhint="send">
+            <input id="input" type="text" placeholder="${c.appel ? 'Parlez ou écrivez… (ex. « Bonjour, je suis… »)' : 'Parlez ou écrivez… (ex. « Depuis quand avez-vous mal ? »)'}" enterkeyhint="send">
             <button class="btn primary send" type="submit">➤</button>
           </form>
           <div class="st-actions">
             ${c.write ? `<button class="btn primary" id="btn-write">📝 ${esc(c.write.label)}</button>` : ''}
             ${c.dx ? '<button class="btn" id="btn-dx">🧠 <span class="hide-mobile">Annoncer mon</span> diagnostic</button>' : ''}
+            ${c.appel ? '<button class="btn" id="btn-avous">📞 Qu’en pensez-vous ?</button>' : ''}
             <button class="btn" id="btn-vignette">📋 Vignette</button>
             <button class="btn" id="btn-help">💡 ${settings.help ? 'Masquer l’aide' : 'Aide'}</button>
             <button class="btn" id="btn-tts">${settings.tts ? '🔊' : '🔇'} Voix</button>
@@ -569,11 +573,17 @@ function startStation(id, opts = {}) {
   st.on(msgs => { msgs.forEach(push); refresh(); if (st.over) endStation(); });
 
   const subj = c.patient.age < 15 ? "L'enfant" : c.patient.sex === 'F' ? 'La patiente' : 'Le patient';
-  push({ who: 'narrator', text: c.format === 'interpretation'
+  push({ who: 'narrator', text: c.appel ? '📞 Ça sonne… Votre correspondant décroche.' : c.format === 'interpretation'
     ? '🔬 Station d’interprétation : le document est dans le panneau « 📄 Documents ». Analysez-le à voix haute, l’examinateur vous écoute.'
     : noPatient ? '🗒️ Station sans patient : les examinateurs vous écoutent sans répondre. Exprimez votre raisonnement à voix haute ; les données sont sur la vignette (📋).'
     : c.stationType === 'PSS' ? `Vous entrez dans le box. ${subj} est là, une infirmière vous assiste : donnez-lui vos consignes.`
     : `Vous entrez dans la salle. ${subj} ${c.speaker ? 'est accompagné' + (c.patient.sex === 'F' && c.patient.age >= 15 ? 'e' : '') + ' de ' + c.speaker.label + '.' : 'vous attend.'}` });
+
+  if (c.appel) {
+    push({ who: 'companion', text: c.appel.allo });
+    st.occupe = () => !!$input.value.trim() || Voice.isSpeaking() || !$modal.hidden;
+    document.getElementById('btn-avous').onclick = () => { if (st.over) return; push({ who: 'you', text: 'Qu’en pensez-vous ?' }); st.input('Qu’en pensez-vous ?'); };
+  }
 
   // Moniteur (seulement si le patient a des constantes)
   let anim = null;
@@ -699,7 +709,8 @@ function startStation(id, opts = {}) {
     openModal(`<div class="vignette">${vignetteHtml(c)}</div><div class="row"><button class="btn primary" id="m-close">Fermer</button></div>`);
     document.getElementById('m-close').onclick = closeModal;
   };
-  document.getElementById('btn-help').onclick = e => {
+  if (c.appel) document.getElementById('btn-help').remove(); // la liste dirait ce qu'il faut transmettre
+  else document.getElementById('btn-help').onclick = e => {
     settings.help = !settings.help; saveSettings();
     const h = document.getElementById('help'); h.hidden = !settings.help;
     e.currentTarget.textContent = settings.help ? '💡 Masquer l’aide' : '💡 Aide';
@@ -710,7 +721,7 @@ function startStation(id, opts = {}) {
     settings.tts = !settings.tts; saveSettings(); if (!settings.tts) Voice.hush();
     e.currentTarget.textContent = (settings.tts ? '🔊' : '🔇') + ' Voix';
   };
-  if (settings.help) renderHelp(document.getElementById('help'), st);
+  if (settings.help && !c.appel) renderHelp(document.getElementById('help'), st);
   if (matchMedia('(pointer: fine)').matches) $input.focus();
 }
 
@@ -792,7 +803,7 @@ function renderDebrief(c, r, gains = '') {
   const pct = Math.round(r.score20 * 5);
   const color = r.score20 >= 14 ? 'var(--green)' : r.score20 >= 10 ? 'var(--amber)' : 'var(--red)';
   const verdict = r.dead ? 'Patient décédé' : r.score20 >= 16 ? 'Excellent 👏' : r.score20 >= 12 ? 'Station validée' : r.score20 >= 10 ? 'Juste' : 'À retravailler';
-  const order = ['com', 'interro', 'exam', 'para', 'raison', 'ttt', 'ecrit'];
+  const order = ['saed_s', 'saed_a', 'saed_e', 'saed_d', 'com', 'interro', 'exam', 'para', 'raison', 'ttt', 'ecrit'];
   const rows = order.filter(k => r.cats[k]).map(k => {
     const items = r.items.filter(i => i.cat === k);
     return `<tr class="cat"><td colspan="2">${CATS[k].icon} ${CATS[k].label}</td><td class="pts">${fmtPts(r.cats[k].earned)}/${fmtPts(r.cats[k].max)}</td></tr>` +

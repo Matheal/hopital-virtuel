@@ -260,7 +260,7 @@ img { max-width: 100%; }
 .pcard { background: var(--panel); border-radius: 14px; border: 1px solid var(--line); padding: 12px; display: flex; gap: 12px; align-items: center; }
 .avatar { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 1.7rem; background: var(--teal-soft); flex: none; transition: background .3s; }
 .avatar.warn { background: var(--amber-soft); } .avatar.critical { background: var(--red-soft); animation: pulse 1.2s infinite; } .avatar.arrest { background: #3b0b0b; }
-.pcard b { display: block; } .pcard .mood { font-size: .82rem; color: var(--muted); }
+.pcard[hidden] { display: none; } .pcard b { display: block; } .pcard .mood { font-size: .82rem; color: var(--muted); }
 .consignes { background: var(--panel); border-radius: 14px; border: 1px solid var(--line); padding: 10px 12px; font-size: .88rem; }
 .consignes summary { font-weight: 700; cursor: pointer; }
 .consignes ol { padding-left: 1.2em; margin: .4em 0 0; }

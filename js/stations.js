@@ -17,6 +17,7 @@ const DOMAINS = {
 const STATION_TYPES = {
   PS: 'Il s’agit d’une station AVEC PS (patient, parent ou proche).',
   PSS: 'Il s’agit d’une station AVEC PSS (personnel de santé : infirmier·e).',
+  TEL: 'Il s’agit d’une station AVEC PSS, au téléphone.',
   SANS: 'Il s’agit d’une station SANS PS ni PSS : exprimez à voix haute votre raisonnement.',
 };
 // Ce que chaque domaine note, et ce qu'on a le droit d'y faire (le reste est « hors consigne »).
@@ -83,6 +84,8 @@ const STATIONS_OF = {}; // id du cas → ses stations
     return { interro: pick('interro'), exam: pick('exam') };
   };
 
+  const constantesTexte = c => (c.vitals ? Object.entries({ FC: c.vitals.fc && c.vitals.fc + '/min', PA: c.vitals.pas && `${c.vitals.pas}/${c.vitals.pad} mmHg`, FR: c.vitals.fr && c.vitals.fr + '/min', 'SpO₂': c.vitals.spo2 && c.vitals.spo2 + ' %', 'T°': c.vitals.temp && c.vitals.temp + ' °C', GCS: c.vitals.gcs }).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') : '');
+
   const make = (c, dom, grid, extra = {}) => {
     const s = Object.assign(Object.create(null), c, {
       id: `${c.id}~${dom}`, caseId: c.id, domain: dom, allSdd: c.sdd,
@@ -139,7 +142,7 @@ const STATIONS_OF = {}; // id du cas → ses stations
           sdd: [sdd].filter(Boolean), allowCats: R.allow,
           course: undefined, events: undefined,
           vitals: R.exam ? c.vitals : null,
-          vitalsText: c.vitals ? Object.entries({ FC: c.vitals.fc && c.vitals.fc + '/min', PA: c.vitals.pas && `${c.vitals.pas}/${c.vitals.pad} mmHg`, FR: c.vitals.fr && c.vitals.fr + '/min', 'SpO₂': c.vitals.spo2 && c.vitals.spo2 + ' %', 'T°': c.vitals.temp && c.vitals.temp + ' °C', GCS: c.vitals.gcs }).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') : '',
+          vitalsText: constantesTexte(c),
           dx: R.dx ? c.dx : null,
           write: null,
           vignette: {
@@ -179,7 +182,12 @@ const STATIONS_OF = {}; // id du cas → ses stations
           nepas: ['Interroger ou examiner le patient.', 'Proposer le traitement.'] },
       }));
     }
-    for (const s of list) { for (const n of s.sdd) used[n] = (used[n] || 0) + 1; STATIONS.push(s); STATION_BY_ID[s.id] = s; }
+    // Appel à un autre soignant (js/appels.js). Il ne compte pas dans la répartition des SDD des autres stations.
+    if (APPELS[c.id]) {
+      const vt = (list.find(s => s.vitalsText) || {}).vitalsText || constantesTexte(c);
+      list.push(make(c, 'interpro', [], { ...Appel.station(c), vitalsText: vt }));
+    }
+    for (const s of list) { if (s.domain !== 'interpro') for (const n of s.sdd) used[n] = (used[n] || 0) + 1; STATIONS.push(s); STATION_BY_ID[s.id] = s; }
     STATIONS_OF[c.id] = list;
   }
 })();

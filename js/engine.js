@@ -35,6 +35,9 @@ class Station {
     this.intents = INTENTS.concat(c.extraIntents || []);
     this.chatIntents = this.intents.filter(i => !i.docOnly); // les éléments « écrit seulement » ne se disent pas à l'oral
     // En interprétation, on parle à l'examinateur : pas d'interrogatoire ni d'examen d'un patient.
+    if (c.appel) this.intents = this.chatIntents = c.extraIntents; // appel : js/appels.js mène la conversation
+    this.demi = new Map();      // appel : id -> pourquoi l'élément ne vaut que la moitié
+    this.occupe = null;         // appel : l'étudiant est-il en train d'écrire ou de parler ?
     if (c.format === 'interpretation') this.chatIntents = this.chatIntents.filter(i => i.own || ['raison', 'para', 'ttt'].includes(i.cat));
   }
 
@@ -52,6 +55,8 @@ class Station {
   tick() {
     if (this.over) return;
     this.t++;
+    if (this.c.appel) Appel.tick(this);
+    if (this.over) return;
     const out = [];
     const course = this.c.course;
 
@@ -130,6 +135,7 @@ class Station {
   // ───────── Saisie libre ─────────
   input(text, opts = {}) {
     if (this.over) return;
+    if (this.c.appel) return Appel.input(this, text, opts);
     if (this.strict && !opts.force) {
       // Gestes demandés avec le nom du signe (« je cherche un astérixis ») : la chambre sait lequel faire
       const n = NLP.normalize(text), g = /^(maintenant |ensuite |puis |alors )?(je|j) (re)?(cherche|teste|verifie|examine|evalue|regarde|explore|controle|apprecie|inspecte|fais)\b/.test(n) && ROOM_GESTES.find(([re, id]) => re.test(n) && (PERCU[id] || (this.strict.percu || {})[id]));
@@ -224,6 +230,7 @@ class Station {
 
   // Réponse quand rien n'a été compris : « Pardon ? » si c'était une question, puis « Tu voulais dire » (boutons).
   notUnderstood(text, allowed, first = []) {
+    if (this.c.appel) return Appel.pasCompris(); // pas de suggestions : elles diraient ce qu'il faut transmettre
     const isQuestion = /\?\s*$/.test(text) || /^(est-ce|avez|êtes|etes|vous|quel|quand|comment|où|ou |depuis|pourquoi|combien|as-tu|tu )/i.test(text.trim());
     const suggest = first.map(id => allowed.find(i => i.id === id)).filter(Boolean).map(i => ({ id: i.id, label: i.label }));
     for (const sg of NLP.suggest(text, allowed, 4)) if (suggest.length < 3 && !suggest.some(x => x.id === sg.id || x.label === sg.label)) suggest.push(sg);
@@ -246,7 +253,7 @@ class Station {
     const actions = all.map(i => ({ id: i.id, label: i.label, cat: (CATS[i.cat] || {}).label || i.cat }));
     const p = this.c.patient || {};
     const contexte = [this.c.format && this.c.format !== 'clinique' ? 'format ' + this.c.format : '', this.c.stationType === 'SANS' ? 'station sans patient (on parle à l’examinateur)' : '',
-      p.age != null ? `patient de ${p.ageLabel || p.age + ' ans'}` : '', this.c.speaker ? 'accompagné de ' + this.c.speaker.label : '',
+      p.age != null ? `patient de ${p.ageLabel || p.age + ' ans'}` : '', this.c.appel ? 'l’étudiant transmet ce patient par téléphone à : ' + this.c.appel.qui : this.c.speaker ? 'accompagné de ' + this.c.speaker.label : '',
       this.c.short ? 'situation : ' + this.c.short : ''].filter(Boolean).join(' ; ');
     const done = res => {
       if (this.over) return this.emit([{ who: 'system', text: '', replace: key }]);
@@ -517,6 +524,7 @@ class Station {
             const tooLate = g.beforeIds.filter(b => this.done.has(b) && this.done.get(b) < at);
             if (tooLate.length) { got = g.pts / 2; note = 'Aurait dû être fait AVANT : ' + tooLate.map(b => INTENT_BY_ID[b]?.label || b).join(', '); }
           }
+          if (this.demi.has(first)) { got = g.pts / 2; note = this.demi.get(first); }
           if (!note) note = `Fait à ${fmt(at)}`;
         } else note = 'Non fait';
         // Auscultation en 3D : points au prorata des endroits bien placés
