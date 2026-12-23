@@ -79,6 +79,9 @@ const Carriere = (() => {
     ['mat3', '👶', 'Trois berceaux', 'Avoir 10/20 ou plus aux trois gardes de maternité', e => [e.matThemes.size, 3]],
     ['mat16', '🌸', 'Mains sûres', 'Avoir 16/20 ou plus à la maternité en mode Réel', e => [e.matReel >= 16 ? 1 : 0, 1]],
     ['rea1', '🫁', 'Vingt-quatre heures', 'Terminer une garde en réanimation', e => [e.reas, 1]],
+    ['ecg1', '📈', 'Vingt-cinq millimètres par seconde', 'Terminer un exercice à l’atelier ECG', e => [e.ecgs, 1]],
+    ['ecg3', '🧭', 'Tour de l’atelier', 'Lire des tracés, trier la pile et poser les électrodes', e => [e.ecgTypes.size, 3]],
+    ['ecg16', '📐', 'L’œil et le compas', 'Avoir 16/20 ou plus à l’atelier ECG en mode Réel', e => [e.ecgReel >= 16 ? 1 : 0, 1]],
     ['rea16', '🎛️', 'Aux manettes', 'Avoir 16/20 ou plus en réanimation en mode Réel', e => [e.reaReel >= 16 ? 1 : 0, 1]],
     ['nuit1', '🌙', 'Première nuit blanche', 'Terminer une garde de nuit dans les étages', e => [e.nuits, 1]],
     ['nuit5', '🦉', 'Oiseau de nuit', 'Terminer cinq gardes de nuit', e => [e.nuits, 5]],
@@ -88,12 +91,13 @@ const Carriere = (() => {
 
   // État complet à partir d'une progression { id: {best, attempts, date} }
   function etat(prog, jours = [], auj = jour(Date.now())) {
-    const e = { essais: 0, xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0, stages: 0, stageReel: 0, blocs: 0, blocReel: 0, blocOps: new Set(), imgs: 0, imgReel: 0, imgThemes: new Set(), dz: 0, dzReel: 0, dzCas: new Set(), sm: 0, smCas: new Set(), mats: 0, matReel: 0, matThemes: new Set(), nuits: 0, nuitReel: 0, reas: 0, reaReel: 0 };
+    const e = { essais: 0, xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0, stages: 0, stageReel: 0, blocs: 0, blocReel: 0, blocOps: new Set(), imgs: 0, imgReel: 0, imgThemes: new Set(), dz: 0, dzReel: 0, dzCas: new Set(), sm: 0, smCas: new Set(), mats: 0, matReel: 0, matThemes: new Set(), nuits: 0, nuitReel: 0, reas: 0, reaReel: 0, ecgs: 0, ecgReel: 0, ecgTypes: new Set() };
     const doms = new Set(), sdd = new Set(), val = {};
     for (const id in prog) {
       const c = byId(id), p = prog[id]; if (c || (/~/.test(id) && !/^(perso|remise)~/.test(id))) e.essais += p.attempts || 1; // parties terminées : font avancer l'histoire
       if (Hopital.estStage(id)) { e.xp += Hopital.xp(id, p); e.stages += p.attempts || 1; if (id.endsWith('~reel')) e.stageReel = Math.max(e.stageReel, p.best); continue; }
       if (Imagerie.estImg(id)) { e.xp += Imagerie.xp(id, p); e.imgs += p.attempts || 1; if (p.best >= 10) e.imgThemes.add(id.split('~')[1]); if (id.endsWith('~reel')) e.imgReel = Math.max(e.imgReel, p.best); continue; }
+      if (AtelierECG.estEcg(id)) { e.xp += AtelierECG.xp(id, p); e.ecgs += p.attempts || 1; e.ecgTypes.add(id.split('~')[1]); if (id.endsWith('~reel')) e.ecgReel = Math.max(e.ecgReel, p.best); continue; }
       if (Rea.estRea(id)) { e.xp += Rea.xp(id, p); e.reas += p.attempts || 1; if (id.endsWith('~reel')) e.reaReel = Math.max(e.reaReel, p.best); continue; }
       if (Nuit.estNuit(id)) { e.xp += Nuit.xp(id, p); e.nuits += p.attempts || 1; if (id === 'nuit~longue~reel') e.nuitReel = Math.max(e.nuitReel, p.best); continue; }
       if (Maternite.estMat(id)) { e.xp += Maternite.xp(id, p); e.mats += p.attempts || 1; if (p.best >= 10) e.matThemes.add(id.split('~')[1]); if (id.endsWith('~reel')) e.matReel = Math.max(e.matReel, p.best); continue; }

@@ -63,6 +63,10 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/rea-cas.js` | Réanimation : ordres, réglages des machines, les huit patients et leurs familles |
 | `js/rea.js` | Réanimation : le corps qui réagit, le temps, les lits, les familles, bilan et écrans |
 | `js/rea3d.js` | Réanimation : le service en 3D (chambres vitrées, machines, salon des familles) |
+| `js/coeur.js` | Un cœur calculé : activation dans l'espace, douze dérivations, troubles réglables, câbles inversés |
+| `js/ecg-cas.js` | Atelier ECG : 38 tracés (27 vrais, 11 calculés) avec situation et correction, 8 poses ratées, sources |
+| `js/atelier.js` | Atelier ECG : lecture au compas, pile à trier, pose des électrodes, cœur à dérégler, notation et écrans |
+| `js/atelier3d.js` | Atelier ECG en 3D : la salle, le mannequin et le cœur transparent |
 | `js/surprises.js` | Les événements surprises : contenu, fréquence (Aucune, Rares, Fréquentes) et affichage ; jamais pendant une station |
 | `js/maternite-cas.js` | Maternité : tracés du cœur fœtal, accouchements, nouveau-nés, suites de couches, sources |
 | `js/maternite.js` | Maternité : dessin des tracés, notation et écrans |
