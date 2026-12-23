@@ -3,7 +3,7 @@
 const Hopital = (() => {
   const OUVERTURE = 8 * 60 + 30, FIN = 600, JOURS = 5; // la journée va de 8 h 30 à 18 h 30
   const MODES = { reel: { nom: 'Réel', ic: '🏥' }, entrainement: { nom: 'Entraînement', ic: '🎓' } };
-  const SERVICES_H = { interne: HOPITAL.interne, cardio: HOPITAL.cardio };
+  const SERVICES_H = { interne: HOPITAL.interne, cardio: HOPITAL.cardio, pneumo: HOPITAL.pneumo };
   const idScore = S => `hopital~${S.service}~${S.mode}`, estStage = id => id.startsWith('hopital~');
   const xp = (id, p) => Math.round(p.best * 15) + (p.best >= 10 ? 30 * Math.min(5, (p.attempts || 1) - 1) : 0);
 
@@ -251,11 +251,11 @@ function vaService(svc, mode) {
 }
 const semaineDe = svc => (stage && stage.service === svc ? stage : autresStages[svc] || null);
 // Étages de l'hôpital, avec les services ouverts
-const ETAGES = [['5', 'Pédiatrie'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie'], ['1', 'Neurologie'], ['0', 'Hall', 'hall']];
+const ETAGES = [['5', 'Pédiatrie'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie', 'pneumo'], ['1', 'Neurologie'], ['0', 'Hall', 'hall']];
 function renderChoixService(svc = 'interne') {
   stopStation();
   const best = m => { const p = progress[`hopital~${svc}~${m}`]; return p ? `Meilleure semaine : ${p.best.toFixed(1).replace('.', ',')}/20` : 'Pas encore faite'; };
-  const AUTRES = [['🫁', 'Pneumologie'], ['🧸', 'Pédiatrie'], ['🧠', 'Neurologie']];
+  const AUTRES = [['🧸', 'Pédiatrie'], ['🧠', 'Neurologie']];
   let mode = 'entrainement';
   $app.innerHTML = `<div class="debrief garde hv"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
     <section class="h-hero"><h2>Ta semaine d’interne</h2><p>Du lundi au vendredi, tu suis six patients. Ce que tu fais ou oublies un jour change les jours suivants.</p></section>
@@ -326,7 +326,7 @@ function gens3d() {
   if (muetsJour !== stage.jour) { muetsJour = stage.jour; muets3d.clear(); } // un scope coupé hier resonne aujourd'hui
   const S = stage;
   return Object.keys(S.p).map(k => { const c = casH(k), la = Hopital.present(S.p[k]), a = c.patient.age, F = c.patient.sex === 'F';
-    return { k, ch: Hopital.D(S, k).ch, nom: shortName(c), la, ferme: S.t >= Hopital.FIN, appel: !!(la && Hopital.appel(S, k)), etat: etatChambre(k), femme: F, peau: (c.look || {}).skin || '#e8b897', cheveux: (c.look || {}).hair || (a > 65 ? '#d9d9d6' : '#5b3b26'), tenue: F ? '#cfe3f3' : '#dcebe4', ...(la ? scopeDe(Hopital.D(S, k).jour(S.p[k], S.jour).v) : {}) }; });
+    return { k, ch: Hopital.D(S, k).ch, nom: shortName(c), la, ferme: S.t >= Hopital.FIN, appel: !!(la && Hopital.appel(S, k)), etat: etatChambre(k), femme: F, peau: (c.look || {}).skin || '#e8b897', cheveux: (c.look || {}).hair || (a > 65 ? '#d9d9d6' : '#5b3b26'), tenue: F ? '#cfe3f3' : '#dcebe4', isole: !!(la && S.p[k].f.isol), ...(la ? scopeDe(Hopital.D(S, k).jour(S.p[k], S.jour).v) : {}) }; });
 }
 function renderService(infos = []) {
   if (!vue3d()) return renderPlan(infos);

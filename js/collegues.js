@@ -9,26 +9,33 @@ const Collegues = (() => {
   // L'équipe change selon le service ; l'accueil est commun
   const PAR_SERVICE = {
     cardio: { infirmier: { nom: 'Nour', voix: 'm', ex: 'Ex. : comment va M. Rousseau ? / Pour Mme Blanc, je voudrais…' }, senior: { nom: 'Dr Keller', voix: 'f', ex: 'Ex. : pour M. Dumont, je propose de…' }, accueil: { ex: 'Ex. : où est la cardiologie ?' } },
+    pneumo: { infirmier: { nom: 'Lou', ex: 'Ex. : comment va M. Leclerc ? / Pour Mme Robert, je voudrais…' }, senior: { nom: 'Dr Benali', ex: 'Ex. : pour M. Diallo, je propose de…' }, accueil: { ex: 'Ex. : où est la pneumologie ?' } },
   };
   const equipe = S => { const E = PAR_SERVICE[S.service] || {}, l = {}; for (const q in QUI) l[q] = { ...QUI[q], ...E[q] }; return l; };
-  // Correspondants au téléphone. svc : service d'où on peut les appeler (partout si absent). avis : décision que l'appel déclenche, par patient (la première par défaut, les autres si le texte en parle)
+  // Correspondants au téléphone. svc : service(s) d'où on peut les appeler (partout si absent). avis : décision que l'appel déclenche, par patient (la première par défaut, les autres si le texte en parle)
   const TEL = {
     cardio: { nom: 'Cardiologie', svc: 'interne', dit: 'Cardiologie, j’écoute.', avis: { lemaire: ['rdv'] } },
-    chircar: { nom: 'Chirurgie cardiaque', dit: 'Chirurgie cardiaque, bonjour.', avis: { vidal: ['chir'], fournier: ['valve'], belkacem: ['drain'] } },
+    chircar: { nom: 'Chirurgie cardiaque', svc: 'interne cardio', dit: 'Chirurgie cardiaque, bonjour.', avis: { vidal: ['chir'], fournier: ['valve'], belkacem: ['drain'] } },
     rythmo: { nom: 'Rythmologie', svc: 'cardio', dit: 'Rythmologie, j’écoute.', avis: { rousseau: ['rythmo', 'sonde', 'pm'], dumont: ['dai'], blanc: ['rdv'] } },
     interv: { nom: 'Salle de coronarographie', svc: 'cardio', dit: 'Salle de coro, bonjour.', avis: { perrin: ['coro'], dumont: ['coro'], fournier: ['coro'] } },
     neuro: { nom: 'Neurologie vasculaire', svc: 'cardio', dit: 'Neurovasculaire, vite, dis-moi tout.', avis: { blanc: ['avc'] } },
     geri: { nom: 'Gériatrie', svc: 'cardio', dit: 'Équipe mobile de gériatrie, bonjour.', avis: { fournier: ['geri'] } },
     ophta: { nom: 'Ophtalmologie', svc: 'cardio', dit: 'Ophtalmologie, bonjour.', avis: { rousseau: ['ophta'] } },
+    infectio: { nom: 'Infectiologie', svc: 'pneumo', dit: 'Infectiologie, j’écoute.', avis: { prevost: ['atyp'], diallo: ['quadri'] } },
+    ars: { nom: 'ARS et centre antituberculeux', svc: 'pneumo', dit: 'Veille sanitaire, bonjour.', avis: { prevost: ['do'], diallo: ['do', 'clat'] } },
+    endo: { nom: 'Endoscopie bronchique', svc: 'pneumo', dit: 'Salle d’endoscopie, bonjour.', avis: { noel: ['fibro'] } },
+    onco: { nom: 'Oncologie', svc: 'pneumo', dit: 'Oncologie, bonjour.', avis: { noel: ['rcp'] } },
+    ortho: { nom: 'Chirurgie orthopédique', svc: 'pneumo', dit: 'Orthopédie, oui ?', avis: { mathieu: ['ortho'] } },
+    ophtap: { nom: 'Ophtalmologie', svc: 'pneumo', dit: 'Ophtalmologie, bonjour.', avis: { diallo: ['yeux'] } },
     hepato: { nom: 'Hépatologie', svc: 'interne', dit: 'Hépatologie, je t’écoute.', avis: { roux: ['hepato'] } },
     pneumo: { nom: 'Pneumologie', svc: 'interne', dit: 'Pneumologie, bonjour.', avis: { gauthier: ['pneumo', 'thoraco'], lambert: ['rehab'] } },
-    rea: { nom: 'Réanimation', dit: 'Réanimation, dis-moi tout.', avis: { roux: ['reachoc'], lambert: ['vni'], rousseau: ['sonde'], fournier: ['oapttt'], belkacem: ['drain'], dumont: ['choc'] } },
-    social: { nom: 'Assistante sociale', dit: 'Service social, bonjour.', avis: { robin: ['aides'], gauthier: ['pro'] } },
+    rea: { nom: 'Réanimation', dit: 'Réanimation, dis-moi tout.', avis: { roux: ['reachoc'], lambert: ['vni'], rousseau: ['sonde'], fournier: ['oapttt'], belkacem: ['drain'], dumont: ['choc'], robert: ['grave'], mathieu: ['reper'], leclerc: ['urg'], prevost: ['reatr', 'dt', 'surv'], diallo: ['hemo'], noel: ['crise'] } },
+    social: { nom: 'Assistante sociale', dit: 'Service social, bonjour.', avis: { robin: ['aides'], gauthier: ['pro'], diallo: ['social'], noel: ['amiante'] } },
     labo: { nom: 'Laboratoire', dit: 'Laboratoire, bonjour. Tu cherches quel résultat ?' },
     imagerie: { nom: 'Imagerie', dit: 'Imagerie, bonjour. Quel patient, quel examen ?' },
   };
-  const numeros = S => Object.fromEntries(Object.entries(TEL).filter(([, t]) => !t.svc || t.svc === S.service));
-  const ALIAS = { perrin: 'perrin|perin|perain', rousseau: 'rousseau|rousso|rouseau', blanc: 'blanc|blanche?', fournier: 'fournier|fourni[ée]|fournie', belkacem: 'belkacem|belkasem|belkassem|belcacem', dumont: 'dumont|dumon', roux: 'roux|roue?s?|rou', lemaire: 'lemaire|le maire|lemere', gauthier: 'gauthier|gautier|gotier|gauthiez', lambert: 'lambert|lamber', vidal: 'vidal|vidale', robin: 'robin|robins' };
+  const numeros = S => Object.fromEntries(Object.entries(TEL).filter(([, t]) => !t.svc || t.svc.split(' ').includes(S.service)));
+  const ALIAS = { robert: 'robert|rober', mathieu: 'mathieu|matthieu|mattieu', leclerc: 'leclerc|le clerc|leclair|leclere?', prevost: 'prevost|prevot|prevo', diallo: 'diallo|dialo|djallo', noel: 'noel', perrin: 'perrin|perin|perain', rousseau: 'rousseau|rousso|rouseau', blanc: 'blanc|blanche?', fournier: 'fournier|fourni[ée]|fournie', belkacem: 'belkacem|belkasem|belkassem|belcacem', dumont: 'dumont|dumon', roux: 'roux|roue?s?|rou', lemaire: 'lemaire|le maire|lemere', gauthier: 'gauthier|gautier|gotier|gauthiez', lambert: 'lambert|lamber', vidal: 'vidal|vidale', robin: 'robin|robins' };
   const IMAGES = /scanner|radio|echo|imagerie|irm/, N = x => NLP.normalize(x);
   const nom = (S, k) => shortName(byIdSafe(Hopital.D(S, k).base)), F = (S, k) => Hopital.sexe(S, k) === 'F', il = (S, k) => (F(S, k) ? 'elle' : 'il'), Il = (S, k) => (F(S, k) ? 'Elle' : 'Il');
 
@@ -43,7 +50,7 @@ const Collegues = (() => {
     const ch = Hopital.D(S, k).ch, noms = (ALIAS[k] || k).split('|').sort((a, b) => b.length - a.length).join('|');
     return String(texte).replace(new RegExp(`(^|[\\s,;:(])((pour|de|à|a|chez|concernant|au sujet de)\\s+)?((m|mr|mme)\\.?|monsieur|madame)?\\s*\\b(${noms})\\b\\s*[,:]?`, 'gi'), '$1 ').replace(new RegExp(`((pour|dans|de|à)\\s+)?(la |le |au )?(chambre|lit)\\s+${ch}\\b\\s*[,:]?`, 'gi'), ' ').replace(/\s+/g, ' ').replace(/^[\s,;:.]+/, '').trim();
   }
-  const POLI = /\b(bonjour|salut|bonsoir|coucou|hello|s il te plait|s il vous plait|stp|svp|merci( beaucoup| bien)?|camille|nour|docteur|morel|keller|sacha)\b/g;
+  const POLI = /\b(bonjour|salut|bonsoir|coucou|hello|s il te plait|s il vous plait|stp|svp|merci( beaucoup| bien)?|camille|nour|docteur|morel|keller|lou|benali|sacha)\b/g;
   const DEMANDE = /^(et |alors |dis moi |tu sais |donne moi |rappelle moi |je voudrais savoir |je veux savoir )*(quels?|quelles?|combien|est ce|comment|c est quoi|qu est ce|qui|ou|quand|pourquoi|a t|as tu|tu as|y a t|il a|elle a|il est|elle est|les?|la|ses?|sa|des nouvelles|donne moi|dis moi|rappelle)\b/;
   const AGIR = /\b(surveill\w*|control\w*|prend(s|re)?|pren\w*|met\w*|mets|objectif\w*|baiss\w*|augment\w*|donn(e|er|es|ez) (lui|du|de|un|une)|prescri\w*|arret\w*|demand\w*|fai(s|re)|commenc\w*|debut\w*|introdui\w*)\b/;
   const constantes = v => `tension ${Math.round(v.pas / 10)}/${Math.round(v.pad / 10)}, pouls ${v.fc}, saturation ${v.spo2} %, fréquence respiratoire ${v.fr}, température ${String(v.temp).replace('.', ',')}${v.gcs < 15 ? `, Glasgow ${v.gcs}` : ''}`;
@@ -151,9 +158,9 @@ const Collegues = (() => {
   function accueil(S, texte) {
     const n = N(texte), l = cites(S, texte), R = (...dit) => ({ dit });
     if (l.length) { const k = l[0]; return R(Hopital.present(S.p[k]) ? `${nom(S, k)} : ${Hopital.SERVICES[S.service].loc}, ${Hopital.SERVICES[S.service].etage}e étage, chambre ${Hopital.D(S, k).ch}.` : 'Cette personne n’est plus dans le service.'); }
-    const autre = Object.entries(Hopital.SERVICES).find(([s, x]) => s !== S.service && n.includes(s === 'cardio' ? 'cardio' : N(x.nom))); if (autre) return R(`La ${autre[1].loc} est au ${autre[1].etage}e étage, mais cette semaine tu es en ${Hopital.SERVICES[S.service].loc}. L’ascenseur te propose de changer : ta semaine ici sera gardée.`);
-    if (/\b(pediatrie|neuro\w*|pneumo\w*|urgences?)\b/.test(n)) return R('Ces services ne sont pas encore ouverts.');
-    if (/\b(medecine interne|cardio\w*|service|mes patients|ou (est|sont|je|dois)|etage|ascenseur|bureau|aller|perdue?)\b/.test(n)) return R(`La ${Hopital.SERVICES[S.service].loc} est au ${Hopital.SERVICES[S.service].etage}e étage. L’ascenseur est au fond du hall. En sortant, le poste infirmier est tout de suite à droite, et le bureau des médecins au bout du couloir, à gauche.`);
+    const autre = Object.entries(Hopital.SERVICES).find(([s, x]) => s !== S.service && n.includes({ cardio: 'cardio', pneumo: 'pneumo' }[s] || N(x.nom))); if (autre) return R(`La ${autre[1].loc} est au ${autre[1].etage}e étage, mais cette semaine tu es en ${Hopital.SERVICES[S.service].loc}. L’ascenseur te propose de changer : ta semaine ici sera gardée.`);
+    if (/\b(pediatrie|neuro\w*|urgences?)\b/.test(n)) return R('Ces services ne sont pas encore ouverts.');
+    if (/\b(medecine interne|cardio\w*|pneumo\w*|service|mes patients|ou (est|sont|je|dois)|etage|ascenseur|bureau|aller|perdue?)\b/.test(n)) return R(`La ${Hopital.SERVICES[S.service].loc} est au ${Hopital.SERVICES[S.service].etage}e étage. L’ascenseur est au fond du hall. En sortant, le poste infirmier est tout de suite à droite, et le bureau des médecins au bout du couloir, à gauche.`);
     if (/\b(sortie|sortir|rentrer|partir|fini\w*)\b/.test(n)) return R('La sortie est juste derrière toi. Ta journée se termine quand tu passes les portes.');
     if (/\b(cafe|manger|distributeur|pause|toilettes?)\b/.test(n)) return R('Il y a un distributeur dans le hall, et une machine à café dans le bureau des médecins.');
     if (/\b(merci|au revoir|bonne journ|a plus)/i.test(texte)) return { dit: ['Bonne journée !'], fin: true };

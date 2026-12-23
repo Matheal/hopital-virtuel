@@ -40,6 +40,7 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/garde.js` | Mode garde : priorités de tri des patients (`TRI`), déroulé, salle d'attente et bilan |
 | `js/hopital-cas.js` | Hôpital vivant : les 6 patients de médecine interne, jour par jour (décisions attendues, erreurs, résultats, conséquences) |
 | `js/hopital-cardio.js` | Hôpital vivant : les 6 patients de cardiologie, même format |
+| `js/hopital-pneumo.js` | Hôpital vivant : les 6 patients de pneumologie, même format |
 | `js/collegues.js` | Hôpital vivant : ce que comprennent et répondent l'infirmier·e, le senior, l'accueil et les correspondants au téléphone |
 | `js/sons3d.js` | Sons de l'hôpital 3D, calculés et situés dans l'espace (sonnette, scope, pas, portes, ascenseur) |
 | `js/hopital3d.js` | Hôpital en 3D à la première personne : hall, ascenseur, étage, marche, collisions, points d'action |
