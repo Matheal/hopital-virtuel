@@ -80,6 +80,7 @@ function renderHome(keepScroll) {
         <button class="banner room-banner" id="btn-hopital">🏥 <b>${stage ? 'Reprendre ta semaine d’interne.' : 'Hôpital vivant.'}</b> ${stage ? (stage.fini ? 'Ton bilan t’attend' : 'Tu en es à ' + HOPITAL.jourDe(stage.jour)) : 'Médecine interne, cardiologie, pneumologie, neurologie ou pédiatrie : six patients à suivre du lundi au vendredi, avec les conséquences de tes choix'} →</button>
         <button class="banner room-banner" id="btn-garde">🌙 <b>${garde ? 'Reprendre ta garde.' : 'Mode garde.'}</b> ${garde ? 'Des patients t’attendent aux urgences' : 'Plusieurs patients aux urgences : qui vois-tu en premier ?'} →</button>
         <button class="banner room-banner" id="btn-bloc">😷 <b>${bloc ? 'Reprendre au bloc.' : 'Bloc opératoire.'}</b> ${bloc ? esc(BLOC_CAS[bloc.op].t) : 'Trois interventions à suivre, du vestiaire à la salle de réveil : asepsie, check-list, aide opératoire'} →</button>
+        <button class="banner room-banner" id="btn-img">🩻 <b>${imagerie ? 'Reprendre à l’imagerie.' : 'Imagerie.'}</b> ${imagerie ? objectifI(imagerie) : 'Lis de vrais clichés, conclus, et téléphone quand ça presse'} →</button>
         <button class="banner room-banner" id="btn-ecoute">🎧 <b>Bruits d’auscultation.</b> Écoute chaque souffle et chaque bruit respiratoire, avec sa définition →</button>
       </div>
     </header>
@@ -113,6 +114,7 @@ function renderHome(keepScroll) {
   document.getElementById('btn-hopital').onclick = renderHopital;
   document.getElementById('btn-garde').onclick = renderGarde;
   document.getElementById('btn-bloc').onclick = renderBlocAccueil;
+  document.getElementById('btn-img').onclick = renderImagerieAccueil;
   document.getElementById('btn-ecoute').onclick = renderEcoute;
   if (document.getElementById('btn-room')) document.getElementById('btn-room').onclick = renderChambres;
   renderHomeMain();
@@ -984,7 +986,7 @@ function renderChambres() {
   window.scrollTo(0, 0);
 }
 // Remise à zéro : scores, XP, grades, badges, série de jours, garde et semaine d'interne en cours. Les réglages, le compte et les groupes sont gardés.
-function effaceSuivi() { store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); bloc = null; store.set('bloc', null); stage = null; store.set('hopital', null); autresStages = {}; store.set('hopitalAutres', null); delete settings.stetho; saveSettings(); }
+function effaceSuivi() { store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); bloc = null; store.set('bloc', null); imagerie = null; store.set('imagerie', null); stage = null; store.set('hopital', null); autresStages = {}; store.set('hopitalAutres', null); delete settings.stetho; saveSettings(); }
 function reinitialiser() {
   const n = Object.keys(progress).length, quoi = `Tu repars de zéro : ${n ? `${n} score${n > 1 ? 's' : ''}, ` : 'scores, '}XP, grade, badges, série de jours, garde et semaine d’interne en cours seront effacés. C’est définitif. Tes réglages sont gardés. `;
   confirmModal(quoi + (Cloud.loggedIn ? 'Ça vaut aussi pour ton compte, donc pour tes autres appareils et ton classement entre amis.' : Cloud.enabled ? 'Tu n’es pas connecté·e : si tu as un compte, connecte-toi d’abord, sinon ses anciens scores reviendront à la prochaine connexion.' : ''), 'Tout effacer', async () => {
@@ -1020,6 +1022,7 @@ function openSettings() {
 // ───────────────────────── Démarrage ─────────────────────────
 chargeGarde();
 chargeBloc();
+chargeImagerie();
 chargeStage();
 renderHome();
 startCloud();

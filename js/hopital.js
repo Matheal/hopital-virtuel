@@ -267,7 +267,7 @@ function vaService(svc, mode) {
 }
 const semaineDe = svc => (stage && stage.service === svc ? stage : autresStages[svc] || null);
 // Étages de l'hôpital, avec les services ouverts
-const ETAGES = [['5', 'Pédiatrie', 'pedia'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie', 'pneumo'], ['1', 'Neurologie', 'neuro'], ['0', 'Hall, urgences', 'hall'], ['-1', 'Bloc opératoire', 'bloc']];
+const ETAGES = [['5', 'Pédiatrie', 'pedia'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie', 'pneumo'], ['1', 'Neurologie', 'neuro'], ['0', 'Hall, urgences', 'hall'], ['-1', 'Bloc, imagerie', 'bloc']];
 function renderChoixService(svc = 'interne') {
   stopStation();
   const best = m => { const p = progress[`hopital~${svc}~${m}`]; return p ? `Meilleure semaine : ${p.best.toFixed(1).replace('.', ',')}/20` : 'Pas encore faite'; };
@@ -428,10 +428,10 @@ function ouvreChariot() {
 }
 function choixEtage(ici) {
   const E = ETAGES.map(([n, t, id]) => [n, t, id === stage.service ? 'etage' : id]);
-  openModal(`<h3>Ascenseur</h3><div class="h3d-etages">${E.map(([n, t, id]) => `<button class="btn ${id === 'etage' ? 'primary' : ''}" ${!id || id === ici ? 'disabled' : id === 'etage' || id === 'hall' ? `data-etage="${id}"` : `data-svc="${id}"`}><b>${n}</b> ${t}${id ? (id === ici ? ' <small>tu es ici</small>' : id === 'etage' || id === 'hall' ? '' : ` <small>${id === 'bloc' ? (bloc ? 'intervention en cours' : 'une intervention') : semaineDe(id) ? 'semaine en pause' : 'autre semaine'}</small>`) : ' <small>bientôt</small>'}</button>`).join('')}</div><div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
+  openModal(`<h3>Ascenseur</h3><div class="h3d-etages">${E.map(([n, t, id]) => `<button class="btn ${id === 'etage' ? 'primary' : ''}" ${!id || id === ici ? 'disabled' : id === 'etage' || id === 'hall' ? `data-etage="${id}"` : `data-svc="${id}"`}><b>${n}</b> ${t}${id ? (id === ici ? ' <small>tu es ici</small>' : id === 'etage' || id === 'hall' ? '' : ` <small>${id === 'bloc' ? (bloc || imagerie ? 'partie en cours' : 'sous-sol') : semaineDe(id) ? 'semaine en pause' : 'autre semaine'}</small>`) : ' <small>bientôt</small>'}</button>`).join('')}</div><div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
   document.getElementById('m-close').onclick = closeModal;
   document.querySelectorAll('[data-etage]').forEach(b => b.onclick = () => { closeModal(); if (h3d) h3d.aller(b.dataset.etage); });
-  document.querySelectorAll('.h3d-etages [data-svc]').forEach(b => b.onclick = () => { closeModal(); const s = b.dataset.svc; if (s === 'bloc') return renderBlocAccueil(); if (semaineDe(s)) return vaService(s); renderChoixService(s); });
+  document.querySelectorAll('.h3d-etages [data-svc]').forEach(b => b.onclick = () => { closeModal(); const s = b.dataset.svc; if (s === 'bloc') return choixSousSol(); if (semaineDe(s)) return vaService(s); renderChoixService(s); });
 }
 function openTransmissions() {
   const S = stage;

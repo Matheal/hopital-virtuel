@@ -284,7 +284,7 @@ function renderUrgences(infos = []) {
       openModal(`<h3>📋 Fiches de tri</h3><p>Sam : « ${l().length > 1 ? `${l().length} personnes attendent. Je te laisse choisir.` : 'Il ne reste que cette personne.'} »</p><div class="h3d-etages">${l().map(p => { const c = byIdSafe(p.id), m = Math.round(g.t - p.t0); return `<button class="btn" data-fiche="${p.id}">${p.aggr ? '⚠️ ' : ''}<b>${esc(nomDe(c))}</b>, ${esc(ageDe(c))} <small>${esc(c.short)}${m ? `, ${m} min` : ''}</small></button>`; }).join('')}</div><div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
       document.getElementById('m-close').onclick = closeModal; document.querySelectorAll('[data-fiche]').forEach(b => b.onclick = () => ouvreFiche(b.dataset.fiche));
     },
-    bloc: () => confirmModal('Aller au bloc opératoire ? Ta garde est enregistrée, tu la retrouveras où tu en es.', 'Aller au bloc', renderBlocAccueil),
+    bloc: () => choixSousSol('Ta garde est enregistrée, tu la retrouveras où tu en es.'),
     sortie: () => renderHome(), lance() { const a = document.querySelector('.h3d-aide'); if (a && tactile) a.hidden = true; }, lent() { dire(['L’image est lente sur cet appareil. Le bouton « Liste » permet de jouer sans la 3D.']); },
   } });
   if (!u3d) return false;

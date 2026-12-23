@@ -50,6 +50,9 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/bloc-cas.js` | Bloc opératoire : les trois interventions (patient, check-list avec ses pièges, questions, prescriptions attendues) et leurs sources |
 | `js/bloc.js` | Bloc opératoire : déroulé, notation, dessins du champ opératoire et écrans |
 | `js/bloc3d.js` | Le bloc en 3D : vestiaire, auge, accueil des patients, salle 1, salle de réveil |
+| `js/imagerie-cas.js` | Imagerie : les dossiers des clichés (zones à montrer, délai, conduite) et les patients à voir avant leur examen, avec les sources |
+| `js/imagerie.js` | Imagerie : tirage d'une vacation, notation, visionneuse et écrans |
+| `js/imagerie3d.js` | Le service d'imagerie en 3D : radiographie, scanner, IRM, box, salle de lecture |
 | `js/hopital.js` | Hôpital vivant : temps, ordres écrits librement, nuits, sauvegarde, note, et écrans (plan, dossier, soir, bilan) |
 | `js/rooms-garde.js` | Chambres 3D des cas complets, en garde ou lancés seuls (les autres patients reprennent `js/rooms.js`) |
 | `js/rooms-cas.js` | Chambres 3D des 85 autres cas complets avec un examen (les 43 cas sans examen physique noté restent en écran classique) |

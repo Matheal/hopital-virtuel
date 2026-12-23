@@ -7,6 +7,7 @@ import { mergeGeometries } from '../vendor/three/jsm/utils/BufferGeometryUtils.j
 import { roundBox, sweep, loft, canvasTex } from './room3d.js';
 import { batirUrgences, ENTREE as ENTREE_URG } from './urgences3d.js';
 import { batirBloc, ENTREE_BLOC } from './bloc3d.js';
+import { batirImagerie, ENTREE_IMG } from './imagerie3d.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -41,6 +42,7 @@ function mount(boite, opts = {}) {
   if (!supported()) return null;
   const svc = opts.service || { id: 'interne', nom: 'Médecine interne', etage: '3', etages: [], equipe: {} }, cardio = svc.id === 'cardio', pneumo = svc.id === 'pneumo', neuro = svc.id === 'neuro', pedia = svc.id === 'pedia', nomDe = (q, d) => ((svc.equipe || {})[q] || {}).nom || d;
   const TON = cardio ? '#1f4f86' : pneumo ? '#4b3684' : neuro ? '#8a4313' : pedia ? '#8d2a55' : '#17695f', TEINTES = { ...C }; if (cardio) Object.assign(C, { haut: '#e1ecf7', bas: '#8db7dd', vert: '#2f6fb3', ciel: '#a9cbe8' }); if (pneumo) Object.assign(C, { haut: '#ece8f5', bas: '#b2a2d8', vert: '#6a4fae', ciel: '#cdc0ea' }); if (neuro) Object.assign(C, { haut: '#faeee0', bas: '#e6b98c', vert: '#b8611f', ciel: '#f2d2ae' }); if (pedia) Object.assign(C, { haut: '#fff7df', bas: '#f7d57e', vert: '#c23a6e', ciel: '#f7bfcf' }); // chaque étage a sa couleur ; le hall garde celle de l'hôpital
+  if (opts.imagerie) Object.assign(C, { haut: '#eceff7', bas: '#a9b5d6', vert: '#5b6fa8', ciel: '#c5cfe8' });
   if (opts.bloc) Object.assign(C, { haut: '#e8f1f3', bas: '#9cc6d3', vert: '#4f93b0', ciel: '#b9dbe6' });
   if (opts.garde) Object.assign(C, { haut: '#eef3f6', bas: '#8fb3c7', vert: '#b9362d', ciel: '#bcd4e0' });
   const on = opts.on || {}, muets = opts.muets || new Set(), sons = opts.sons || null; let gens = opts.patients || [];
@@ -275,9 +277,9 @@ function mount(boite, opts = {}) {
       o(256, 132, 52, 44, col); o(256, 214, 27, 28, '#fff3e2'); if (nom === 'chouette') { for (const s of [-1, 1]) o(256 + s * 20, 128, 20, 20, '#fff'); g.fillStyle = '#f2a93c'; g.beginPath(); g.moveTo(248, 142); g.lineTo(264, 142); g.lineTo(256, 158); g.fill(); } else { o(256, 150, 24, 18, '#fff3e2'); o(256, 142, 6, 5, '#24363b'); } yeux(256, 127, 20, 7); }
   }); };
   // Mode garde : seulement les urgences (js/urgences3d.js)
-  const kit = opts.garde || opts.bloc ? { C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit, matr, dormeur, sous: (m, fn) => dans(m[0], m[1], fn), repere: () => M.clone() } : null;
+  const kit = opts.garde || opts.bloc || opts.imagerie ? { C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit, matr, dormeur, sous: (m, fn) => dans(m[0], m[1], fn), repere: () => M.clone() } : null;
   // Un lieu bâti à part (urgences, bloc) remplace le hall et l'étage
-  const urg = opts.garde ? batirUrgences(kit, gens, on, opts.garde.type === 'pedia') : opts.bloc ? batirBloc(kit, opts.bloc, on) : null, LIEU = opts.bloc ? 'bloc' : 'urgences', ENTREE = opts.bloc ? ENTREE_BLOC : ENTREE_URG;
+  const urg = opts.garde ? batirUrgences(kit, gens, on, opts.garde.type === 'pedia') : opts.bloc ? batirBloc(kit, opts.bloc, on) : opts.imagerie ? batirImagerie(kit, opts.imagerie, on) : null, LIEU = opts.bloc ? 'bloc' : opts.imagerie ? 'imagerie' : 'urgences', ENTREE = opts.bloc ? ENTREE_BLOC : opts.imagerie ? ENTREE_IMG : ENTREE_URG;
   if (!urg) {
   // ───────── Étage du service ─────────
   const FIN = 29;
