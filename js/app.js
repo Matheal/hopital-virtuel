@@ -77,7 +77,7 @@ function renderHome(keepScroll) {
         </div>
         ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
         ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Chambre 3D : ${Object.keys(ROOMS).length} patients.</b> Examine-les et dis toi-même ce que tu trouves, comme en stage →</button>` : ''}
-        <button class="banner room-banner" id="btn-hopital">🏥 <b>${stage ? 'Reprendre ta semaine d’interne.' : 'Hôpital vivant.'}</b> ${stage ? (stage.fini ? 'Ton bilan t’attend' : 'Tu en es à ' + HOPITAL.jourDe(stage.jour)) : 'Médecine interne, cardiologie ou pneumologie : six patients à suivre du lundi au vendredi, avec les conséquences de tes choix'} →</button>
+        <button class="banner room-banner" id="btn-hopital">🏥 <b>${stage ? 'Reprendre ta semaine d’interne.' : 'Hôpital vivant.'}</b> ${stage ? (stage.fini ? 'Ton bilan t’attend' : 'Tu en es à ' + HOPITAL.jourDe(stage.jour)) : 'Médecine interne, cardiologie, pneumologie ou neurologie : six patients à suivre du lundi au vendredi, avec les conséquences de tes choix'} →</button>
         <button class="banner room-banner" id="btn-garde">🌙 <b>${garde ? 'Reprendre ta garde.' : 'Mode garde.'}</b> ${garde ? 'Des patients t’attendent aux urgences' : 'Plusieurs patients aux urgences : qui vois-tu en premier ?'} →</button>
         <button class="banner room-banner" id="btn-ecoute">🎧 <b>Bruits d’auscultation.</b> Écoute chaque souffle et chaque bruit respiratoire, avec sa définition →</button>
       </div>

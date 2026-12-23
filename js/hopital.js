@@ -3,7 +3,7 @@
 const Hopital = (() => {
   const OUVERTURE = 8 * 60 + 30, FIN = 600, JOURS = 5; // la journée va de 8 h 30 à 18 h 30
   const MODES = { reel: { nom: 'Réel', ic: '🏥' }, entrainement: { nom: 'Entraînement', ic: '🎓' } };
-  const SERVICES_H = { interne: HOPITAL.interne, cardio: HOPITAL.cardio, pneumo: HOPITAL.pneumo };
+  const SERVICES_H = { interne: HOPITAL.interne, cardio: HOPITAL.cardio, pneumo: HOPITAL.pneumo, neuro: HOPITAL.neuro };
   const idScore = S => `hopital~${S.service}~${S.mode}`, estStage = id => id.startsWith('hopital~');
   const xp = (id, p) => Math.round(p.best * 15) + (p.best >= 10 ? 30 * Math.min(5, (p.attempts || 1) - 1) : 0);
 
@@ -60,7 +60,7 @@ const Hopital = (() => {
   // ───────── Comprendre un ordre écrit librement ─────────
   const STOP = /\b(arret\w*|stop\w*|suspen\w*|interromp\w*|retir\w*|enlev\w*|supprim\w*|pas|aucune?|sans|evit\w*|contre indiqu\w*|jamais)\b|^plus (?:de|d) (?!o2|oxygene)/;
   const MOINS = /\b(diminu\w*|baiss\w*|redui\w*|ralenti\w*)\b/;
-  const GO = /\b(prescri\w*|donn\w*|met\w*|mets|debut\w*|commenc\w*|introdui\w*|repren\w*|reprise|demand\w*|fai\w*|continu\w*|poursui\w*|maintien\w*|surveill\w*|control\w*|appel\w*|ajout\w*|pass\w*|relais|relay\w*|remplac\w*|organis\w*|prevo\w*|programm\w*|perfus\w*|rehydrat\w*|hydrat\w*|ponction\w*|dos\w*|lanc\w*|administr\w*|instaur\w*|augment\w*|regl\w*|adapt\w*|vaccin\w*|inject\w*|propos\w*|inform\w*|expliqu\w*|peut|veux|voudrais|je fais)\b/;
+  const GO = /\b(prescri\w*|(re)?donn\w*|remet\w*|met\w*|mets|debut\w*|commenc\w*|introdui\w*|repren\w*|reprise|demand\w*|fai\w*|continu\w*|poursui\w*|maintien\w*|surveill\w*|control\w*|appel\w*|ajout\w*|pass\w*|relais|relay\w*|remplac\w*|organis\w*|prevo\w*|programm\w*|perfus\w*|rehydrat\w*|hydrat\w*|ponction\w*|dos\w*|lanc\w*|administr\w*|instaur\w*|augment\w*|regl\w*|adapt\w*|vaccin\w*|inject\w*|propos\w*|inform\w*|expliqu\w*|peut|veux|voudrais|je fais)\b/;
   const NE_PAS_ARRETER = /\b(pas|sans) (l |le |la |les |d )?(arret\w*|stop\w*|suspend\w*|interromp\w*)/;
   function clauses(texte) {
     const t = String(texte).replace(/(\d)[.,](\d)/g, '$1 $2')
@@ -69,12 +69,12 @@ const Hopital = (() => {
     const bruts = t.split(/[.;:!?\n,+]|\s-\s|\bet\b|\bpuis\b|\bainsi que\b|\bmais\b/i).map(x => NLP.normalize(x)).filter(Boolean);
     let mode = null;
     const l = bruts.map(n => {
-      const propre = NE_PAS_ARRETER.test(n) ? 'go' : STOP.test(n.replace(/\bsans (sel|attendre|delai|urgence|tarder|injection|contraste|iode|produit de contraste)\b|\bpas (a pas|plus)\b/g, '')) ? 'stop' : MOINS.test(n) ? 'moins' : GO.test(n) ? 'go' : null;
+      const propre = NE_PAS_ARRETER.test(n) ? 'go' : STOP.test(n.replace(/\bsans (sel|attendre|delai|urgence|tarder|injection|contraste|iode|produit de contraste)\b|\bpas (a pas|plus)\b/g, '')) ? 'stop' : MOINS.test(n.replace(/\b(pour|afin de) (la |le |l |les |lui )?(faire )?(diminu|baiss|redui|ralenti)\w*/g, '')) ? 'moins' : GO.test(n) ? 'go' : null;
       if (propre) mode = propre;
       return { n, mode: propre || mode, propre: !!propre };
     });
     // « ramipril et furosémide arrêtés » : le verbe vient après
-    for (let i = l.length - 1; i >= 0; i--) if (!l[i].mode) l[i].mode = (l[i + 1] || {}).mode === 'stop' && /\b(arretes?|arretees?|stoppes?|suspendus?|a (arreter|suspendre))\b/.test(l[i + 1].n) ? 'stop' : 'go';
+    for (let i = l.length - 1; i >= 0; i--) if (!l[i].mode) l[i].mode = (l[i + 1] || {}).mode === 'stop' && /\b(arretes?|arretees?|stoppes?|suspendus?|a (arreter|suspendre))\b/.test(l[i + 1].n) && !/^(j |je )?(arret|stopp|suspend)/.test(l[i + 1].n) ? 'stop' : 'go';
     return l;
   }
   const test = (re, n) => new RegExp(re).test(n);
@@ -156,16 +156,18 @@ const Hopital = (() => {
   const actions = (S, k) => { const d = D(S, k), p = S.p[k], j = S.jour, u = new Map(); for (const o of [...d.ordres, ...d.examens, ...d.erreurs]) if ((o.de || 1) <= j && (!o.si || o.si(p, j)) && !u.has(o.id)) u.set(o.id, { id: o.id, label: o.l, cat: 'ordre médical' }); return [...u.values()]; };
 
   // ───────── Visite : un cas dérivé du cas complet, avec l'état du jour ─────────
+  // Questions simples du quotidien, posées seulement aux patients qui ont une réponse du jour (a.q_…)
+  const COURANTES = [['q_repas', 'A mangé ou bu', 'mange;mangez;manger;repas;bu$;boire;boit;boivez'], ['q_vue', 'Vue', 'voyez;voit;vue;vision;lire'], ['q_ouie', 'Audition', 'entendez;entend;audition;sourd'], ['q_marche', 'Marche', 'marchez;marche;marcher;lever;levez;debout']].map(([id, label, kw]) => ({ id, cat: 'interro', label, kw, def: '', own: true }));
   function visite(S, k, base) {
     const d = D(S, k), p = S.p[k], x = d.jour(p, S.jour), c = { ...base };
-    for (const q of ['speaker', 'course', 'events', 'write', 'icono']) delete c[q];
+    for (const q of ['speaker', 'course', 'events', 'write', 'icono']) if (q !== 'speaker' || !x.proche) delete c[q];
     const j1 = S.jour === 1 && !Object.keys(p.v).length;
     return Object.assign(c, {
       id: `hopital~${S.service}~${k}~${S.jour}`, chambre: d.base, salle: x.salle || {}, look: { ...base.look, sweat: x.alerte ? 0.5 : 0 }, title: d.motif, short: `Chambre ${d.ch}`,
       context: `Vous êtes interne en ${SERVICES_H[S.service].loc}, ${HOPITAL.jourDe(S.jour)} matin. ${base.patient.sex === 'F' ? 'Mme' : 'M.'} ${base.patient.name.split(' ').slice(-1)[0]}, ${base.patient.age} ans, chambre ${d.ch} : ${d.motif.toLowerCase()}.<br><b>L’infirmier·e :</b> « ${x.tr} »`,
-      tasks: ['Interrogez et examinez le patient.', 'Dites ce que vous trouvez.', 'Expliquez-lui la suite. Les prescriptions se font ensuite, dans son dossier.'],
+      tasks: [x.proche ? 'Interrogez son proche et examinez le patient.' : 'Interrogez et examinez le patient.', 'Dites ce que vous trouvez.', 'Expliquez-lui la suite. Les prescriptions se font ensuite, dans son dossier.'],
       vitals: { ...x.v }, answers: { ...base.answers, ...x.a }, duration: 300, docs: [], media: {}, fx: {}, dx: null, format: 'clinique', sdd: base.sdd || [], domain: undefined, stationType: undefined,
-      extraIntents: [], allowCats: ['com', 'interro', 'exam'], horsTxt: '📋 Ça se fait dans son dossier : tu pourras le demander en sortant de la chambre.',
+      extraIntents: COURANTES.filter(q => q.id in x.a), allowCats: ['com', 'interro', 'exam'], horsTxt: '📋 Ça se fait dans son dossier : tu pourras le demander en sortant de la chambre.',
       grid: parseGrid(x.g, j1 ? [] : ['com_identite', 'com_consentement'], {}, false),
     });
   }
@@ -251,11 +253,11 @@ function vaService(svc, mode) {
 }
 const semaineDe = svc => (stage && stage.service === svc ? stage : autresStages[svc] || null);
 // Étages de l'hôpital, avec les services ouverts
-const ETAGES = [['5', 'Pédiatrie'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie', 'pneumo'], ['1', 'Neurologie'], ['0', 'Hall', 'hall']];
+const ETAGES = [['5', 'Pédiatrie'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie', 'pneumo'], ['1', 'Neurologie', 'neuro'], ['0', 'Hall', 'hall']];
 function renderChoixService(svc = 'interne') {
   stopStation();
   const best = m => { const p = progress[`hopital~${svc}~${m}`]; return p ? `Meilleure semaine : ${p.best.toFixed(1).replace('.', ',')}/20` : 'Pas encore faite'; };
-  const AUTRES = [['🧸', 'Pédiatrie'], ['🧠', 'Neurologie']];
+  const AUTRES = [['🧸', 'Pédiatrie']];
   let mode = 'entrainement';
   $app.innerHTML = `<div class="debrief garde hv"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
     <section class="h-hero"><h2>Ta semaine d’interne</h2><p>Du lundi au vendredi, tu suis six patients. Ce que tu fais ou oublies un jour change les jours suivants.</p></section>
@@ -326,7 +328,7 @@ function gens3d() {
   if (muetsJour !== stage.jour) { muetsJour = stage.jour; muets3d.clear(); } // un scope coupé hier resonne aujourd'hui
   const S = stage;
   return Object.keys(S.p).map(k => { const c = casH(k), la = Hopital.present(S.p[k]), a = c.patient.age, F = c.patient.sex === 'F';
-    return { k, ch: Hopital.D(S, k).ch, nom: shortName(c), la, ferme: S.t >= Hopital.FIN, appel: !!(la && Hopital.appel(S, k)), etat: etatChambre(k), femme: F, peau: (c.look || {}).skin || '#e8b897', cheveux: (c.look || {}).hair || (a > 65 ? '#d9d9d6' : '#5b3b26'), tenue: F ? '#cfe3f3' : '#dcebe4', isole: !!(la && S.p[k].f.isol), ...(la ? scopeDe(Hopital.D(S, k).jour(S.p[k], S.jour).v) : {}) }; });
+    return { k, ch: Hopital.D(S, k).ch, nom: shortName(c), la, ferme: S.t >= Hopital.FIN, appel: !!(la && Hopital.appel(S, k)), etat: etatChambre(k), femme: F, peau: (c.look || {}).skin || '#e8b897', cheveux: (c.look || {}).hair || (a > 65 ? '#d9d9d6' : '#5b3b26'), tenue: F ? '#cfe3f3' : '#dcebe4', isole: !!(la && (S.service === 'neuro' ? (S.p[k].f.deglut || {}).j === S.jour : S.p[k].f.isol)), ...(la ? scopeDe(Hopital.D(S, k).jour(S.p[k], S.jour).v) : {}) }; });
 }
 function renderService(infos = []) {
   if (!vue3d()) return renderPlan(infos);
