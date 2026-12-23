@@ -84,10 +84,10 @@ const Carriere = (() => {
 
   // État complet à partir d'une progression { id: {best, attempts, date} }
   function etat(prog, jours = [], auj = jour(Date.now())) {
-    const e = { xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0, stages: 0, stageReel: 0, blocs: 0, blocReel: 0, blocOps: new Set(), imgs: 0, imgReel: 0, imgThemes: new Set(), dz: 0, dzReel: 0, dzCas: new Set(), mats: 0, matReel: 0, matThemes: new Set(), nuits: 0, nuitReel: 0 };
+    const e = { essais: 0, xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0, stages: 0, stageReel: 0, blocs: 0, blocReel: 0, blocOps: new Set(), imgs: 0, imgReel: 0, imgThemes: new Set(), dz: 0, dzReel: 0, dzCas: new Set(), mats: 0, matReel: 0, matThemes: new Set(), nuits: 0, nuitReel: 0 };
     const doms = new Set(), sdd = new Set(), val = {};
     for (const id in prog) {
-      const c = byId(id), p = prog[id];
+      const c = byId(id), p = prog[id]; if (c || (/~/.test(id) && !/^(perso|remise)~/.test(id))) e.essais += p.attempts || 1; // parties terminées : font avancer l'histoire
       if (Hopital.estStage(id)) { e.xp += Hopital.xp(id, p); e.stages += p.attempts || 1; if (id.endsWith('~reel')) e.stageReel = Math.max(e.stageReel, p.best); continue; }
       if (Imagerie.estImg(id)) { e.xp += Imagerie.xp(id, p); e.imgs += p.attempts || 1; if (p.best >= 10) e.imgThemes.add(id.split('~')[1]); if (id.endsWith('~reel')) e.imgReel = Math.max(e.imgReel, p.best); continue; }
       if (Nuit.estNuit(id)) { e.xp += Nuit.xp(id, p); e.nuits += p.attempts || 1; if (id === 'nuit~longue~reel') e.nuitReel = Math.max(e.nuitReel, p.best); continue; }
@@ -200,6 +200,7 @@ function renderCarriere() {
     <p class="small muted">Valide des stations (12/20 ou plus) pour éclairer un service, puis le passer en bronze, argent et or. Toutes les stations restent ouvertes, quel que soit ton niveau.</p>
     <h3 class="car-titre">Badges <small class="muted">${e.badges.filter(b => b.ok).length}/${e.badges.length}</small></h3>
     <div class="badges">${e.badges.map(b => `<div class="bdg ${b.ok ? 'ok' : ''}"><span class="bic">${b.ic}</span><b>${esc(b.nom)}</b><small>${esc(b.but)}</small>${b.ok ? '<small class="obt">Obtenu</small>' : `<small>${b.a}/${b.sur}</small>`}</div>`).join('')}</div>
+    <h3 class="car-titre">Ton personnage</h3><p class="small muted">Son apparence, sa chambre de garde, ses qualités et son histoire.</p><p><button class="btn" id="car-perso">Voir mon personnage</button></p>
     <h3 class="car-titre">Ton stéthoscope</h3><p class="small muted">Chaque grade débloque une couleur, visible dans la chambre 3D.</p>
     <div class="stetos" role="group" aria-label="Couleur du stéthoscope">${Carriere.GRADES.map((g, i) => `<button data-st="${i}" ${i > gi ? 'disabled' : ''} class="${i === st ? 'on' : ''}" aria-pressed="${i === st}"><i style="background:${g.steto[1]}"></i><b>${g.steto[0]}</b><small>${i > gi ? '🔒 Niveau ' + g.n : i === st ? 'Choisi' : 'Débloqué'}</small></button>`).join('')}</div>
     <details class="info"><summary>Comment gagner de l’XP ?</summary><ul>
@@ -208,6 +209,7 @@ function renderCarriere() {
       <li>Une garde rapporte aussi de l’XP : 5 par point de ta meilleure note (8 pour une garde longue), en plus de celle de chaque patient.</li><li>Tes anciens scores comptent déjà.</li></ul></details>
     <p><button class="btn danger" id="car-zero">Repartir de zéro</button></p></div>`;
   document.getElementById('home').onclick = () => renderHome();
+  document.getElementById('car-perso').onclick = () => renderPerso();
   document.getElementById('car-zero').onclick = reinitialiser;
   document.getElementById('car-jour').onclick = () => renderBrief(jourS.id);
   $app.querySelectorAll('[data-svc]').forEach(b => b.onclick = () => ouvrirService(e.services.find(s => s.id === b.dataset.svc)));
@@ -236,6 +238,7 @@ function carteGains(av, ap) {
     g.grade && `<li>${g.grade.ic} <b>Nouveau grade : ${esc(g.grade.nom)}</b><small>Stéthoscope « ${g.grade.steto[0]} » débloqué</small></li>`,
     ...g.services.map(s => `<li>${SVC[s.id].icon} <b>${esc(nomService(s.id))} : ${Carriere.RANGS[s.rang].nom} ${Carriere.RANGS[s.rang].ic}</b><small>${s.ok} stations validées</small></li>`),
     ...g.badges.map(b => `<li>${b.ic} <b>Badge « ${esc(b.nom)} »</b><small>${esc(b.but)}</small></li>`),
+    ...gainsPerso(av, ap),
     g.serie && `<li>🔥 <b>${joursTxt(g.serie)} de suite</b><small>Reviens demain pour continuer</small></li>`,
   ].filter(Boolean);
   return `<div class="card gains ${monte ? 'monte' : ''}">${monte ? `<div class="confettis" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 53) % 100}%;--d:${(i % 6) * 0.12}s;--k:${['#ff6f59', '#f2b441', '#2bb3a3', '#7a6af0'][i % 4]}"></i>`).join('')}</div>` : ''}

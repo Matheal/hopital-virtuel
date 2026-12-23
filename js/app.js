@@ -77,6 +77,7 @@ function renderHome(keepScroll) {
         </div>
         ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
         ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Chambre 3D : ${Object.keys(ROOMS).length} patients.</b> Examine-les et dis toi-même ce que tu trouves, comme en stage →</button>` : ''}
+        ${persoBandeau()}
         <button class="banner room-banner" id="btn-hopital">🏥 <b>${stage ? 'Reprendre ta semaine d’interne.' : 'Hôpital vivant.'}</b> ${stage ? (stage.fini ? 'Ton bilan t’attend' : 'Tu en es à ' + HOPITAL.jourDe(stage.jour)) : 'Médecine interne, cardiologie, pneumologie, neurologie ou pédiatrie : six patients à suivre du lundi au vendredi, avec les conséquences de tes choix'} →</button>
         <button class="banner room-banner" id="btn-garde">🌙 <b>${garde ? 'Reprendre ta garde.' : 'Mode garde.'}</b> ${garde ? 'Des patients t’attendent aux urgences' : 'Plusieurs patients aux urgences : qui vois-tu en premier ?'} →</button>
         <button class="banner room-banner" id="btn-nuit">🌙 <b>${nuitG ? 'Reprendre la garde de nuit.' : 'Garde de nuit.'}</b> ${nuitG ? (nuitG.clos ? 'Ton bilan t’attend' : objectifN(nuitG)) : 'Quatre étages, un téléphone, et c’est toi qu’on appelle'} →</button>
@@ -114,6 +115,7 @@ function renderHome(keepScroll) {
     </main>
   </div>`;
   document.getElementById('btn-carriere').onclick = renderCarriere;
+  document.getElementById('btn-perso').onclick = () => renderPerso('histoire');
   document.getElementById('btn-hopital').onclick = renderHopital;
   document.getElementById('btn-garde').onclick = renderGarde;
   document.getElementById('btn-nuit').onclick = renderNuitAccueil;
@@ -992,9 +994,9 @@ function renderChambres() {
   window.scrollTo(0, 0);
 }
 // Remise à zéro : scores, XP, grades, badges, série de jours, garde et semaine d'interne en cours. Les réglages, le compte et les groupes sont gardés.
-function effaceSuivi() { store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); bloc = null; store.set('bloc', null); imagerie = null; store.set('imagerie', null); dechoc = null; store.set('dechoc', null); maternite = null; store.set('maternite', null); nuitG = null; store.set('nuit', null); stage = null; store.set('hopital', null); autresStages = {}; store.set('hopitalAutres', null); delete settings.stetho; saveSettings(); }
+function effaceSuivi() { perso.faits = {}; if (perso.maj) sauvePerso(); store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); bloc = null; store.set('bloc', null); imagerie = null; store.set('imagerie', null); dechoc = null; store.set('dechoc', null); maternite = null; store.set('maternite', null); nuitG = null; store.set('nuit', null); stage = null; store.set('hopital', null); autresStages = {}; store.set('hopitalAutres', null); delete settings.stetho; saveSettings(); }
 function reinitialiser() {
-  const n = Object.keys(progress).length, quoi = `Tu repars de zéro : ${n ? `${n} score${n > 1 ? 's' : ''}, ` : 'scores, '}XP, grade, badges, série de jours, garde et semaine d’interne en cours seront effacés. C’est définitif. Tes réglages sont gardés. `;
+  const n = Object.keys(progress).length, quoi = `Tu repars de zéro : ${n ? `${n} score${n > 1 ? 's' : ''}, ` : 'scores, '}XP, grade, badges, série de jours, histoire, garde et semaine d’interne en cours seront effacés. C’est définitif. Tes réglages sont gardés. `;
   confirmModal(quoi + (Cloud.loggedIn ? 'Ça vaut aussi pour ton compte, donc pour tes autres appareils et ton classement entre amis.' : Cloud.enabled ? 'Tu n’es pas connecté·e : si tu as un compte, connecte-toi d’abord, sinon ses anciens scores reviendront à la prochaine connexion.' : ''), 'Tout effacer', async () => {
     if (Cloud.loggedIn) { try { store.set('zero', await Cloud.deleteMyResults()); } catch (e) { toast('Rien n’a été effacé sur cet appareil, le compte ne répond pas : ' + e.message + '. Réessaie dans un moment.'); return; } }
     progress = {}; store.set('progress', progress); effaceSuivi(); renderHome(); toast('C’est remis à zéro. Bon courage !');
@@ -1033,6 +1035,7 @@ chargeDechoc();
 chargeMaternite();
 chargeNuit();
 chargeStage();
+chargePerso();
 renderHome();
 startCloud();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

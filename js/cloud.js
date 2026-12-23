@@ -149,12 +149,13 @@ const Cloud = (() => {
     await call('/rest/v1/results?on_conflict=user_id,case_id', { method: 'POST', body: row,
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
   }
+  const PERSO = 'perso~moi'; // ligne du compte qui garde l'apparence, la décoration et l'histoire (jamais le prénom)
   const ZERO = 'remise~zero'; let zero = 0; // ligne du compte qui retient la date de la dernière remise à zéro
   // Fusionne la progression de l'appareil et celle du compte (on garde le meilleur des deux), dans les deux sens.
   async function sync(local) {
     const tout = await myResults() || [], z = tout.find(r => r.case_id === ZERO);
     zero = z ? Date.parse(z.updated_at) : 0;
-    const remote = tout.filter(r => r.case_id !== ZERO && Date.parse(r.updated_at) >= zero);
+    const remote = tout.filter(r => r.case_id !== ZERO && r.case_id !== PERSO && Date.parse(r.updated_at) >= zero);
     if (zero) local = Object.fromEntries(Object.entries(local).filter(([, l]) => (l.date || 0) >= zero));
     const merged = { ...local };
     const toPush = [];
@@ -184,6 +185,8 @@ const Cloud = (() => {
     await call(`/rest/v1/results?user_id=eq.${session.user.id}&case_id=neq.${ZERO}`, { method: 'DELETE' });
     zero = Date.parse(quand); return zero;
   }
+  const lirePerso = async () => { const r = await resultDetail(session.user.id, PERSO); return r && r.detail; };
+  const savePerso = ({ look, mur, caches, faits, maj }) => saveResult(PERSO, { best: 0, last: 0, attempts: 0 }, { look, mur, caches, faits, maj });
   const round1 = n => Math.round(n * 10) / 10;
 
   // ───────── Groupes d'amis ─────────
@@ -263,7 +266,7 @@ const Cloud = (() => {
     enabled, providers: cfg.providers || {}, init, state, onChange: f => (listeners.add(f), () => listeners.delete(f)),
     get user() { return session && session.user; }, get profile() { return profile; }, get loggedIn() { return !!(session && session.user); },
     signUp, signIn, signOut, oauth, resetPassword, updatePassword, setPseudo,
-    saveResult, sync, deleteMyResults, get zero() { return zero; },
+    saveResult, sync, lirePerso, savePerso, deleteMyResults, get zero() { return zero; },
     myGroups, createGroup, joinGroup, leaveGroup, groupData, recentChallenges, createChallenge, deleteChallenge, resultDetail,
   };
 })();

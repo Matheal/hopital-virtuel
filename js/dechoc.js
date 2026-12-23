@@ -3,7 +3,7 @@
 const Dechoc = (() => {
   const MODES = { entrainement: ['🧭', 'Entraînement', 'Le temps s’arrête pendant que tu écris. Le senior te relance si tu oublies l’essentiel.'], reel: ['🎯', 'Réel', 'Le temps ne s’arrête jamais. Personne ne t’aide. Tout est repris au bilan.'] };
   const CATS = { reflexe: ['🫀', 'Gestes qui sauvent'], trait: ['💉', 'Traitements'], bilan: ['🔬', 'Examens et appels'], trans: ['🗣️', 'Diriger et transmettre'] };
-  const PLACES_EQ = { ide: 2, med: 1, as: 1 }, QUI = { ide: ['Inès', 'Karim'], med: ['Dr Solal'], as: ['Théo'] }, NOM = id => ACTES[id][0];
+  const PLACES_EQ = { ide: 2, med: 1, as: 1 }, QUI = { ide: ['Salomé', 'Karim'], med: ['Dr Solal'], as: ['Théo'] }, NOM = id => ACTES[id][0];
   const cas = S => DECHOC_CAS[S.cas], fait = (S, id) => S.faits[id] !== undefined, voie = S => fait(S, 'vvp') || fait(S, 'dio');
 
   // ── Lecture d'un ordre ──
@@ -127,14 +127,14 @@ const Dechoc = (() => {
   }
 
   // ── Le temps passe ──
-  const O = S => ({ arret: r => arret(S, r), une: (k, txt) => { if (S.une[k]) return; S.une[k] = 1; const m = /^(\S+) : « (.*) »$/.exec(txt); dit(S, m ? m[1] : 'Inès', m ? m[2] : txt, { grave: true }); }, dit: txt => { const m = /^(\S+) : « (.*) »$/.exec(txt); dit(S, m ? m[1] : 'Inès', m ? m[2] : txt); } });
+  const O = S => ({ arret: r => arret(S, r), une: (k, txt) => { if (S.une[k]) return; S.une[k] = 1; const m = /^(\S+) : « (.*) »$/.exec(txt); dit(S, m ? m[1] : 'Salomé', m ? m[2] : txt, { grave: true }); }, dit: txt => { const m = /^(\S+) : « (.*) »$/.exec(txt); dit(S, m ? m[1] : 'Salomé', m ? m[2] : txt); } });
   function tick(S, dt) {
     if (S.clos) return; S.t += dt; const c = cas(S), pris = { ide: 0, med: 0, as: 0 }; for (const e of S.file) if (e.actif) pris[ACTES[e.id][3]]++;
     for (const e of S.file) { const q = ACTES[e.id][3]; if (!e.actif && pris[q] < PLACES_EQ[q] && !(e.iv && !voie(S))) { e.actif = true; pris[q]++; } if (e.actif) e.reste -= dt; } const finis = S.file.filter(e => e.reste <= 0); S.file = S.file.filter(e => e.reste > 0); finis.forEach(e => termine(S, e));
     if (c.pas) c.pas(S, dt, O(S));
     if (S.arret) {
       if (!S.mce) { S.sansMce += dt; if (S.arret.rythme !== 'FV' || S.chocs.length) { if (S.t - (S.pause0 || S.arret.t0) > 25 && S.apresChoc == null) S.pauseLongue = true; } } else S.pause0 = null;
-      if (S.racsPret === undefined || S.racsPret === null) { if (S.arret.rythme !== 'FV' && S.adres.some(x => x >= S.arret.t0) && S.mceTot + (S.mce ? S.t - S.mce.depuis : 0) > 90 && c.racs(S)) S.racsPret = 20; } else if (S.mce) { S.racsPret -= dt; if (S.racsPret <= 0) { S.mceTot += S.t - S.mce.depuis; S.mce = null; S.arret = null; S.racsT = S.t; S.rythme = 'SINUS'; Object.assign(S.v, c.vit(S)); dit(S, 'Inès', 'Le CO2 remonte d’un coup. J’ai un pouls !'); } }
+      if (S.racsPret === undefined || S.racsPret === null) { if (S.arret.rythme !== 'FV' && S.adres.some(x => x >= S.arret.t0) && S.mceTot + (S.mce ? S.t - S.mce.depuis : 0) > 90 && c.racs(S)) S.racsPret = 20; } else if (S.mce) { S.racsPret -= dt; if (S.racsPret <= 0) { S.mceTot += S.t - S.mce.depuis; S.mce = null; S.arret = null; S.racsT = S.t; S.rythme = 'SINUS'; Object.assign(S.v, c.vit(S)); dit(S, 'Salomé', 'Le CO2 remonte d’un coup. J’ai un pouls !'); } }
       if (S.arret) { Object.assign(S.v, { fc: 0, pas: 0, pad: 0, fr: 0, spo2: 0 }); if (S.t - S.arret.t0 > 960 || S.sansMce > 330) { dit(S, 'Dr Solal', 'Je reprends la main. Va écrire tes transmissions.', { grave: true }); S.releve = true; } }
     } else { const b = c.vit(S), k = 1 - Math.exp(-dt / 25); for (const q in b) S.v[q] += (b[q] - S.v[q]) * k; }
     if (S.t > c.duree + (S.racsT ? 420 : 0)) { if (!S.releve) dit(S, 'Dr Solal', 'La réanimation est là. Fais tes transmissions.'); S.releve = true; }

@@ -391,7 +391,7 @@ function ouvreDiscussion(qui) {
   const repond = l => { l.forEach(x => { M.log.push([0, x]); bulle(0, x); }); const t = l.join(' '); if (h3d) h3d.bouge(Math.min(9000, 600 + t.length * 55)); if (settings.tts) { Voice.hush(); Voice.speak(t, Q.voix); } };
   const ferme = () => { Voice.stop(); Voice.hush(); $p.remove(); $h.classList.remove('discute'); if (h3d) h3d.parle(null); if (tel) delete memoCol.qui[qui]; };
   if (h3d && !tel) h3d.parle(qui); if (tel && sons3d) sons3d.joue('tonalite', { v: 0.8 });
-  M.log.forEach(([m, x]) => bulle(m, x)); if (!M.log.length) repond([Q.accueil]);
+  M.log.forEach(([m, x]) => bulle(m, x)); if (!M.log.length) repond([(!tel && (qui === 'accueil' || S.service === 'interne') && salutPerso(qui)) || Q.accueil]);
   $p.querySelector('#p-fin').onclick = ferme; $p.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') ferme(); };
   $m.onclick = () => { if (Voice.isListening()) return Voice.stop(); Voice.hush(); $m.classList.add('on'); Voice.listen({ onInterim: x => { $t.value = x; }, onFinal: x => { $t.value = x; if (la() && settings.autoSend) $p.querySelector('form').requestSubmit(); }, onEnd: () => $m.classList.remove('on'), onError: e => { $m.classList.remove('on'); if (e !== 'aborted' && la()) bulle(0, e === 'not-allowed' ? '🎤 Le micro est refusé : autorise-le pour ce site, ou écris.' : '🎤 Je n’ai rien entendu. Réessaie, ou écris.'); } }); };
   $p.querySelector('form').onsubmit = async e => {
