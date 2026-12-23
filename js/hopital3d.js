@@ -1,0 +1,350 @@
+// L'hôpital en 3D : hall, ascenseur, étage de médecine interne, visités à la première personne. Tout est modélisé ici, sans fichier 3D.
+// window.Hopital3D.mount(conteneur, opts) → { maj, aller, dispose, pose }
+// Repère : x = le long du couloir (ascenseur en 0), z négatif = côté nord, lacet 0 = regarder vers -z.
+import * as THREE from 'three';
+import { RoomEnvironment } from '../vendor/three/jsm/environments/RoomEnvironment.js';
+import { mergeGeometries } from '../vendor/three/jsm/utils/BufferGeometryUtils.js';
+import { roundBox, sweep, canvasTex } from './room3d.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const C = { haut: '#d9efe9', bas: '#5fb3a6', trait: '#f7fbf9', bois: '#d9a874', bois2: '#e6bd8d', blanc: '#f6f8f7', vert: '#1f9a8c', corail: '#ff7a63', metal: '#b9c6ca', sombre: '#24363b', ciel: '#7cc9bd' };
+const DZ = 1.6, PROF = 4.6, LARG = 5, H = 2.9, RAYON = 0.27, YEUX = 1.62;
+// Chambres, dans l'ordre du plan : [abscisse de départ, côté]
+const PLACES = [[4, 'n'], [9, 'n'], [14, 'n'], [9, 's'], [14, 's'], [19, 's']];
+
+// Fait reculer un point hors des obstacles [x0, z0, x1, z1] (et du bord, pour glisser le long des murs)
+function repousse(p, murs, r = RAYON) {
+  for (let n = 0; n < 3; n++) {
+    let touche = false;
+    for (const m of murs) {
+      const cx = clamp(p.x, m[0], m[2]), cz = clamp(p.z, m[1], m[3]), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
+      if (d2 >= r * r - 1e-9) continue;
+      touche = true;
+      if (d2 > 1e-10) { const d = Math.sqrt(d2); p.x = cx + dx / d * r; p.z = cz + dz / d * r; }
+      else { const e = [p.x - m[0], m[2] - p.x, p.z - m[1], m[3] - p.z], i = e.indexOf(Math.min(...e)); if (i === 0) p.x = m[0] - r; else if (i === 1) p.x = m[2] + r; else if (i === 2) p.z = m[1] - r; else p.z = m[3] + r; }
+    }
+    if (!touche) break;
+  }
+  return p;
+}
+// Où se tenir pour être auprès du lit de la chambre i (raccourci du plan)
+function placeLit(i) { const [x0, c] = PLACES[i]; return c === 'n' ? { niveau: 'etage', x: x0 + 1.75, z: -DZ - 2.7, lacet: -0.95, tangage: -0.24 } : { niveau: 'etage', x: x0 + LARG - 1.75, z: DZ + 2.7, lacet: PI - 0.95, tangage: -0.24 }; }
+const DEPART = { niveau: 'hall', x: 0, z: 4.4, lacet: 0, tangage: 0 };
+const ARRIVEE = { hall: { x: -1.6, z: -4.6, lacet: PI, tangage: 0 }, etage: { x: 1.2, z: 0, lacet: -PI / 2, tangage: 0 } };
+
+function supported() { return !!(window.Room3D && window.Room3D.supported()); }
+
+function mount(boite, opts = {}) {
+  if (!supported()) return null;
+  const on = opts.on || {}, pts = {}; let gens = opts.patients || [];
+  let rendu; try { rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch { return null; }
+  const petit = Math.min(innerWidth, innerHeight) < 700, tactile = matchMedia('(pointer: coarse)').matches, calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let nettete = Math.min(devicePixelRatio || 1, petit ? 1.5 : 1.75);
+  rendu.setPixelRatio(nettete); rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.02;
+  const dom = rendu.domElement; dom.style.touchAction = 'none'; dom.className = 'h3d-toile'; boite.appendChild(dom);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe8ee');
+  const pm = new THREE.PMREMGenerator(rendu); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45;
+  scene.add(new THREE.HemisphereLight('#fff6e6', '#d9e6df', 1.35));
+  const l1 = new THREE.DirectionalLight('#fff0d6', 1.15); l1.position.set(0.5, 1, 0.75); const l2 = new THREE.DirectionalLight('#d6ecff', 0.55); l2.position.set(-0.8, 0.5, -0.6); scene.add(l1, l2);
+  const cam = new THREE.PerspectiveCamera(62, 1, 0.06, 60); cam.rotation.order = 'YXZ';
+
+  // ───────── Assemblage : tout ce qui ne bouge pas est fondu en un seul objet par étage ─────────
+  const dur = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }), lueur = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  const verre = new THREE.MeshStandardMaterial({ color: '#d8f1f7', roughness: 0.08, transparent: true, opacity: 0.22, depthWrite: false });
+  const halo = canvasTex(64, 64, (g, w) => { const d = g.createRadialGradient(32, 32, 4, 32, 32, 32); d.addColorStop(0, 'rgba(0,0,0,.55)'); d.addColorStop(0.6, 'rgba(0,0,0,.28)'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(0, 0, w, w); });
+  const ombre = new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, color: '#1d3a38', opacity: 0.55 });
+  let N = null, M = new THREE.Matrix4(), lots = null;
+  const niveaux = {};
+  const nouveauLot = () => ({ dur: [], lueur: [], verre: [], ombre: [] });
+  const matr = (p, rot = [0, 0, 0], s = [1, 1, 1]) => new THREE.Matrix4().compose(V(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), V(...s));
+  const dans = (p, rot, fn) => { const avant = M; M = avant.clone().multiply(matr(p, rot)); fn(); M = avant; };
+  const met = (lot, geo, couleur, p, o = {}) => {
+    const g = geo.index ? geo : geo.setIndex([...Array(geo.attributes.position.count).keys()]), n = g.attributes.position.count, k = new THREE.Color(couleur), col = new Float32Array(n * 3), y = g.attributes.position;
+    for (let i = 0; i < n; i++) { const f = o.pied ? (y.getY(i) < 0 ? 0.78 : 1) : 1; col.set([k.r * f, k.g * f, k.b * f], i * 3); } // pied assombri : fausse ombre au bas des murs
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (lot !== 'ombre') g.deleteAttribute('uv');
+    g.applyMatrix4(matr(p, o.rot, o.s)).applyMatrix4(M); lots[lot].push(g);
+  };
+  const boiteG = (w, h, d) => new THREE.BoxGeometry(w, h, d), rond = (w, h, d, r = 0.02) => roundBox(w, h, d, r, 2), tube = (r, h, r2 = r, n = 14) => new THREE.CylinderGeometry(r2, r, h, n), bille = (r, n = 16) => new THREE.SphereGeometry(r, n, Math.round(n * 0.7));
+  const bloc = (w, h, d, c, p, o = {}) => met(o.lot || 'dur', o.r ? rond(w, h, d, o.r) : boiteG(w, h, d), c, p, o);
+  const tache = (w, d, x, z) => met('ombre', new THREE.PlaneGeometry(w, d), '#fff', [x, 0.012, z], { rot: [-PI / 2, 0, 0] });
+  const solide = (x0, z0, x1, z1) => { const a = V(x0, 0, z0).applyMatrix4(M), b = V(x1, 0, z1).applyMatrix4(M); N.murs.push([Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)]); };
+  const image = (tex, w, h, p, rot = [0, 0, 0], brut = true) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), brut ? new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }) : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 })); m.applyMatrix4(M.clone().multiply(matr(p, rot))); N.g.add(m); return m; };
+  // Un point avec lequel on peut agir : apparaît en bas de l'écran quand on le regarde de près
+  const point = (id, p, nom, fn, o = {}) => { const q = V(...p).applyMatrix4(M); N.pts.push({ id, x: q.x, y: q.y, z: q.z, nom, fn, r: o.r || 1.9, ...o }); };
+  const fonds = (l, g) => { for (const [nom, m, ordre] of [['dur', dur, 0], ['lueur', lueur, 0], ['ombre', ombre, 1], ['verre', verre, 3]]) if (l[nom].length) { const x = new THREE.Mesh(mergeGeometries(l[nom]), m); x.renderOrder = ordre; g.add(x); l[nom].forEach(q => q.dispose()); } };
+  const objet = fn => { const avant = [M, lots], g = new THREE.Group(); M = new THREE.Matrix4(); lots = nouveauLot(); fn(); fonds(lots, g); [M, lots] = avant; return g; };
+  const batir = (nom, fn) => { N = niveaux[nom] = { g: new THREE.Group(), murs: [], pts: [], portes: [], asc: null, lampes: {}, plaques: {}, lits: {} }; lots = nouveauLot(); M = new THREE.Matrix4(); fn(); fonds(lots, N.g); N.g.visible = false; scene.add(N.g); };
+
+  // Mur le long de x ('x') ou de z ('z'), avec ses passages {c centre, w largeur, h hauteur, plein: collision malgré le trou}
+  function mur(axe, a0, a1, c, trous = [], ht = H) {
+    const pan = (u0, u1, y0, y1, col, ep, o) => { if (u1 - u0 < 0.01) return; const L = u1 - u0, m = (u0 + u1) / 2; bloc(axe === 'x' ? L : ep, y1 - y0, axe === 'x' ? ep : L, col, axe === 'x' ? [m, (y0 + y1) / 2, c] : [c, (y0 + y1) / 2, m], o); };
+    const plein = (u0, u1) => { pan(u0, u1, 0, 1.1, C.bas, 0.16, { pied: true }); pan(u0, u1, 1.1, ht, C.haut, 0.16); pan(u0, u1, 1.07, 1.13, C.trait, 0.19); pan(u0, u1, 0, 0.11, C.trait, 0.19); if (u1 - u0 > 0.01) axe === 'x' ? solide(u0, c - 0.08, u1, c + 0.08) : solide(c - 0.08, u0, c + 0.08, u1); };
+    let u = a0;
+    for (const t of trous.slice().sort((x, y) => x.c - y.c)) {
+      const g = t.c - t.w / 2, d = t.c + t.w / 2, h = t.h || 2.1; plein(u, g); pan(g, d, h, ht, C.haut, 0.16);
+      if (t.cadre !== false) { pan(g - 0.05, g + 0.02, 0, h + 0.05, C.trait, 0.21); pan(d - 0.02, d + 0.05, 0, h + 0.05, C.trait, 0.21); pan(g - 0.05, d + 0.05, h, h + 0.06, C.trait, 0.215); }
+      if (t.plein) axe === 'x' ? solide(g, c - 0.08, d, c + 0.08) : solide(c - 0.08, g, c + 0.08, d);
+      u = d;
+    }
+    plein(u, a1);
+  }
+  const carreaux = canvasTex(256, 256, (g, w) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, w); g.fillStyle = '#f1ece2'; g.fillRect(0, 0, w / 2, w / 2); g.fillRect(w / 2, w / 2, w / 2, w / 2); }); carreaux.wrapS = carreaux.wrapT = THREE.RepeatWrapping; carreaux.anisotropy = 8;
+  function sol(x0, z0, x1, z1, couleur, pas = 1.2) {
+    const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / pas, uv.getY(i) * (z1 - z0) / pas);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: carreaux, color: couleur, roughness: 0.5 })); m.applyMatrix4(M.clone().multiply(matr([(x0 + x1) / 2, 0, (z0 + z1) / 2], [-PI / 2, 0, 0]))); N.g.add(m);
+  }
+  const plafond = (x0, z0, x1, z1, h = H) => met('dur', new THREE.PlaneGeometry(x1 - x0, z1 - z0), '#f3f7f5', [(x0 + x1) / 2, h, (z0 + z1) / 2], { rot: [PI / 2, 0, 0] });
+  const neon = (x, z, w = 1.2, d = 0.34, h = H) => { bloc(w + 0.08, 0.05, d + 0.08, C.trait, [x, h - 0.02, z]); bloc(w, 0.02, d, '#fff8e6', [x, h - 0.05, z], { lot: 'lueur' }); };
+  const texte = (w, h, fn) => canvasTex(w, h, fn);
+  const police = (g, t, poids = 700) => { g.font = `${poids} ${t}px system-ui, -apple-system, sans-serif`; };
+  const panneau = (lignes, fond = C.vert, encre = '#fff', w = 512, h = 128, t = 60) => texte(w, h, (g) => { g.fillStyle = fond; g.fillRect(0, 0, w, h); g.fillStyle = encre; g.textAlign = 'center'; g.textBaseline = 'middle'; lignes.forEach((l, i) => { police(g, t); while (g.measureText(l).width > w - 30) police(g, --t); g.fillText(l, w / 2, h / 2 + (i - (lignes.length - 1) / 2) * t * 1.2); }); });
+  const ville = canvasTex(1024, 384, (g, w, h) => {
+    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#7cc7f2'); s.addColorStop(0.7, '#d8f0f7'); s.addColorStop(1, '#ffe9c7'); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff'; for (const [x, y, r] of [[90, 80, 24], [120, 72, 32], [155, 84, 22], [560, 110, 20], [590, 100, 30], [625, 112, 20], [860, 70, 22], [890, 62, 30]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    for (let i = 0; i < 15; i++) { const x = i * 72 + 6, t = 170 + (i * 47 % 80), b = 48 + (i * 13 % 18); g.fillStyle = i % 3 ? '#9db8c9' : '#b3c9d6'; g.fillRect(x, t, b, h - t); g.fillStyle = '#ffe9a8'; for (let k = 0; k < 10; k++) if ((k * 7 + i) % 3) g.fillRect(x + 8 + (k % 2) * 20, t + 14 + Math.floor(k / 2) * 26, 10, 12); }
+    g.fillStyle = '#5aa86f'; for (let x = 0; x < w; x += 46) { g.beginPath(); g.arc(x, h - 6, 40 + (x * 13 % 17), 0, 7); g.fill(); }
+  });
+  const fenetre = (x, z, w = 1.5, h = 1.15, y = 1.75) => { image(ville, w, h, [x, y, z]); for (const [a, b, i, j] of [[w + 0.12, 0.07, 0, h / 2], [w + 0.12, 0.07, 0, -h / 2], [0.07, h + 0.1, -w / 2, 0], [0.07, h + 0.1, w / 2, 0], [0.04, h, 0, 0]]) bloc(a, b, 0.07, C.blanc, [x + i, y + j, z + 0.01]); bloc(w + 0.2, 0.04, 0.16, C.bois, [x, y - h / 2 - 0.05, z + 0.07]); };
+  const plante = (x, z, t = 1) => { tache(0.7 * t, 0.7 * t, x, z); met('dur', tube(0.13 * t, 0.32 * t, 0.17 * t), C.corail, [x, 0.16 * t, z]); for (let i = 0; i < 11; i++) { const a = i * 2.4, h = (0.55 + (i % 4) * 0.13) * t, e = (0.2 + (i % 3) * 0.06) * t; met('dur', sweep([V(0, 0.3 * t, 0), V(Math.cos(a) * e * 0.35, 0.3 * t + h * 0.6, Math.sin(a) * e * 0.35), V(Math.cos(a) * e, 0.3 * t + h, Math.sin(a) * e)], [0.012 * t, 0.04 * t, 0.004], 6, 6), i % 2 ? '#3f9b62' : '#5bb877', [x, 0, z], { s: [1, 1, 1] }); } solide(x - 0.16 * t, z - 0.16 * t, x + 0.16 * t, z + 0.16 * t); };
+  const siege = (x, z, rot, c = C.corail) => dans([x, 0, z], [0, rot, 0], () => { tache(0.8, 0.8, 0, 0); bloc(0.52, 0.09, 0.5, c, [0, 0.45, 0], { r: 0.035 }); bloc(0.52, 0.5, 0.08, c, [0, 0.75, -0.24], { r: 0.035, rot: [-0.12, 0, 0] }); for (const a of [-0.2, 0.2]) for (const b of [-0.18, 0.18]) met('dur', tube(0.018, 0.42), C.metal, [a, 0.21, b]); });
+  const ecran = (p, rot, t = 1) => dans(p, [0, rot, 0], () => { bloc(0.52 * t, 0.33 * t, 0.03, C.sombre, [0, 0.27 * t, 0], { r: 0.012 }); bloc(0.06, 0.1, 0.03, C.metal, [0, 0.06, -0.01]); bloc(0.2, 0.015, 0.14, C.metal, [0, 0.008, 0]); image(posteEcran, 0.48 * t, 0.29 * t, [0, 0.27 * t, 0.017]); });
+  const posteEcran = canvasTex(256, 154, (g, w, h) => { g.fillStyle = '#eef6f5'; g.fillRect(0, 0, w, h); g.fillStyle = C.vert; g.fillRect(0, 0, w, 22); for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#c9dedb' : '#dbeae8'; g.fillRect(12, 34 + i * 23, 150 - i * 12, 14); g.fillStyle = i === 1 ? C.corail : '#8cc9bf'; g.fillRect(190, 34 + i * 23, 50, 14); } });
+
+  // Porte battante qui s'ouvre quand on approche, vers l'intérieur de la pièce
+  const porte = (x, couleur = C.bois2, hublot = true) => {
+    const g = new THREE.Group(), v = objet(() => { bloc(1.02, 2.06, 0.05, couleur, [0.51, 1.04, 0], { r: 0.012 }); for (const s of [-1, 1]) { bloc(0.96, 0.22, 0.008, C.metal, [0.51, 0.18, s * 0.027]); bloc(0.13, 0.03, 0.03, C.metal, [0.9, 1.02, s * 0.06], { r: 0.01 }); if (hublot) { bloc(0.2, 0.62, 0.01, C.blanc, [0.74, 1.52, s * 0.026]); bloc(0.14, 0.56, 0.01, '#bfe3ea', [0.74, 1.52, s * 0.031]); } } });
+    v.position.set(x - 0.51, 0, 0); g.add(v); g.applyMatrix4(M); N.g.add(g); const q = V(x, 0, 0).applyMatrix4(M); N.portes.push({ v, x: q.x, z: q.z, a: 0 });
+  };
+  // Plaque au mur et petit drapeau perpendiculaire, lisible depuis le bout du couloir
+  const drapeau = (x, t, c = C.vert) => { const tx = panneau([t], c, '#fff', 256, 128, 80); for (const s of [-1, 1]) image(tx, 0.44, 0.22, [x + s * 0.022, 2.42, 0.36], [0, s * PI / 2, 0]); bloc(0.04, 0.25, 0.47, C.trait, [x, 2.42, 0.355]); };
+  const bientot = (x, t, sous) => { image(panneau([t, sous].filter(Boolean), '#eef4f3', C.sombre, 512, 200, 58), 0.72, 0.28, [x, 1.55, 0.092]); };
+
+  // Ascenseur : façade tournée vers +z local
+  const ascenseur = (x, y0, principal) => dans([x, 0, 0], [0, 0, 0], () => {
+    for (const s of [-1, 1]) bloc(0.12, 2.24, 0.24, C.metal, [s * 0.68, 1.12, 0]); bloc(1.48, 0.14, 0.24, C.metal, [0, 2.24, 0]);
+    bloc(1.3, 2.2, 0.04, '#e8dcc6', [0, 1.1, -0.42]); bloc(1.3, 0.02, 0.4, '#8b9a9e', [0, 0.01, -0.25]); bloc(1.0, 0.02, 0.25, '#fff4d8', [0, 2.15, -0.25], { lot: 'lueur' }); for (const s of [-1, 1]) bloc(0.04, 2.2, 0.4, '#dccfb7', [s * 0.62, 1.1, -0.25]);
+    image(panneau([y0], C.sombre, '#ffb35c', 128, 64, 46), 0.26, 0.13, [0, 2.24, 0.125]);
+    const g = new THREE.Group(), p = [-1, 1].map(s => { const v = objet(() => { bloc(0.62, 2.16, 0.04, '#d2dcdf', [0, 1.09, 0]); bloc(0.02, 2.1, 0.045, '#93a3a8', [-s * 0.3, 1.09, 0]); }); v.position.set(s * 0.31, 0, -0.02); v.userData.s = s; g.add(v); return v; }); g.applyMatrix4(M); N.g.add(g);
+    bloc(0.13, 0.26, 0.03, C.blanc, [0.95, 1.2, 0.09], { r: 0.01 }); met('lueur', tube(0.026, 0.012), '#ffb35c', [0.95, 1.24, 0.108], { rot: [PI / 2, 0, 0] });
+    if (principal) { N.asc = { p, a: 0, but: 0 }; }
+    point('ascenseur', [0, 1.2, 0.1], () => 'Prendre l’ascenseur', () => on.ascenseur && on.ascenseur(niveau), { r: 2.2 });
+  });
+
+  // ───────── Lit et patient (modèle simple ; l'examen se fait dans la chambre détaillée) ─────────
+  function lit(p) {
+    bloc(0.95, 0.09, 2.1, '#e9f1ef', [0, 0.48, 0], { r: 0.03 }); bloc(0.9, 0.13, 1.25, '#ffffff', [0, 0.6, 0.42], { r: 0.045 });
+    for (const x of [-0.4, 0.4]) for (const z of [-0.85, 0.85]) { met('dur', tube(0.024, 0.36), C.metal, [x, 0.27, z]); met('dur', tube(0.06, 0.04), C.sombre, [x, 0.06, z], { rot: [0, 0, PI / 2] }); }
+    bloc(0.97, 0.42, 0.05, C.vert, [0, 0.72, 1.08], { r: 0.022 }); bloc(0.97, 0.6, 0.05, C.vert, [0, 0.78, -1.08], { r: 0.022 });
+    for (const s of [-1, 1]) for (const y of [0.74, 0.84]) met('dur', tube(0.012, 0.7), C.metal, [s * 0.49, y, 0.35], { rot: [PI / 2, 0, 0] });
+    bloc(0.24, 0.32, 0.02, C.bois, [0.2, 0.76, 1.115], { r: 0.008 }); bloc(0.2, 0.26, 0.01, '#ffffff', [0.2, 0.75, 1.128]);
+    tache(1.5, 2.7, 0, 0);
+    dans([0, 0.58, -0.16], [p ? 0.52 : 0.03, 0, 0], () => {
+      bloc(0.9, 0.12, 0.88, '#ffffff', [0, 0, -0.42], { r: 0.045 }); bloc(0.6, 0.12, 0.34, '#eaf6ff', [0, 0.1, -0.68], { r: 0.055 });
+      if (!p) return;
+      met('dur', new THREE.CapsuleGeometry(0.165, 0.3, 6, 16), p.tenue, [0, 0.13, -0.2], { rot: [PI / 2, 0, 0], s: [1.15, 1, 0.78] });
+      met('dur', tube(0.05, 0.12), p.peau, [0, 0.17, -0.47], { rot: [PI / 2, 0, 0] });
+      dans([0, 0.245, -0.62], [-0.25, 0, 0], () => { // visage tourné vers le plafond, un peu relevé
+        met('dur', bille(0.108, 22), p.peau, [0, 0, 0], { s: [0.92, 1, 1.12] });
+        if (p.cheveux) { met('dur', bille(0.116, 20), p.cheveux, [0, -0.026, -0.03], { s: [0.98, 0.98, 1.1] }); if (p.femme) for (const s of [-1, 1]) met('dur', bille(0.055, 12), p.cheveux, [s * 0.095, -0.05, 0.04], { s: [0.7, 0.8, 1.7] }); }
+        for (const s of [-1, 1]) { met('dur', bille(0.012, 10), '#2a2a2e', [s * 0.036, 0.1, 0]); met('dur', bille(0.02, 10), p.peau, [s * 0.1, 0.01, 0.005]); bloc(0.03, 0.006, 0.007, p.cheveux || '#8c8378', [s * 0.036, 0.1, -0.026]); }
+        met('dur', bille(0.017, 10), p.peau, [0, 0.108, 0.026], { s: [0.9, 1, 1.2] }); bloc(0.036, 0.006, 0.008, '#a8564e', [0, 0.099, 0.062]);
+      });
+      for (const s of [-1, 1]) met('dur', sweep([V(s * 0.19, 0.17, -0.38), V(s * 0.29, 0.12, -0.12), V(s * 0.25, 0.13, 0.14), V(s * 0.17, 0.2, 0.3)], [0.05, 0.043, 0.035, 0.034], 10, 12), p.peau, [0, 0, 0]);
+    });
+    bloc(p ? 0.8 : 0.9, p ? 0.2 : 0.06, 1.2, C.ciel, [0, p ? 0.74 : 0.69, 0.42], { r: p ? 0.09 : 0.028 }); bloc(p ? 0.82 : 0.91, p ? 0.17 : 0.05, 0.22, '#ffffff', [0, p ? 0.775 : 0.71, -0.1], { r: p ? 0.07 : 0.02 });
+  }
+  function chambre(i) {
+    const c = gens[i] || {}, k = c.k;
+    sol(0, -PROF, LARG, 0, '#f0dfc4'); plafond(0, -PROF, LARG, 0); neon(2.5, -2.2, 1.2, 0.5);
+    porte(1.2); drapeau(2.0, String(c.ch || ''));
+    // Plaque : numéro, nom et état
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+    image(tx, 0.72, 0.36, [2.3, 1.55, 0.092]); bloc(0.78, 0.42, 0.02, C.vert, [2.3, 1.55, 0.077]); N.plaques[k] = { cv, tx };
+    const lm = new THREE.Mesh(tube(0.07, 0.05), new THREE.MeshBasicMaterial({ toneMapped: false })); lm.applyMatrix4(M.clone().multiply(matr([1.2, 2.36, 0.11], [PI / 2, 0, 0]))); N.g.add(lm); N.lampes[k] = lm;
+    // Lit : la tête contre le mur du fond ; deux versions, occupé ou vide
+    dans([3.35, 0, -PROF + 1.25], [0, 0, 0], () => { const m = M; const deux = [true, false].map(plein => { const g = objet(() => lit(plein ? c : null)); g.applyMatrix4(m); N.g.add(g); return g; }); N.lits[k] = deux; solide(-0.5, -1.15, 0.5, 1.12);
+      point('lit-' + k, [-0.4, 1.0, -0.5], () => { const x = gens.find(q => q.k === k); return x.la ? (x.ferme ? 'Ouvrir le dossier' : `Examiner ${x.nom}`) : 'Lit vide : lire le dossier'; }, () => on.lit && on.lit(k), { r: 2.0 });
+      point('dossier-' + k, [0.2, 0.8, 1.15], () => 'Dossier et prescriptions', () => on.dossier && on.dossier(k), { r: 1.9 });
+    });
+    // Tête de lit, scope, chevet, fauteuil, fenêtre, rideau
+    dans([0, 0, -PROF + 0.08], [0, 0, 0], () => {
+      bloc(1.5, 0.18, 0.05, C.blanc, [3.35, 1.42, 0.03], { r: 0.018 }); ['#2fbf71', '#f2b441', '#3d8bfd'].forEach((q, j) => met('dur', tube(0.028, 0.03), q, [2.9 + j * 0.13, 1.42, 0.065], { rot: [PI / 2, 0, 0] })); bloc(0.6, 0.05, 0.09, '#fff3d6', [3.6, 1.6, 0.05], { lot: 'lueur' });
+      fenetre(1.25, 0.02); for (const s of [-1, 1]) bloc(0.22, 1.5, 0.06, '#ffb59f', [1.25 + s * 0.88, 1.7, 0.08], { r: 0.025 }); met('dur', tube(0.012, 2.2), C.bois, [1.25, 2.47, 0.09], { rot: [0, 0, PI / 2] });
+      bloc(0.44, 0.66, 0.4, C.bois, [2.5, 0.36, 0.3], { r: 0.02 }); bloc(0.38, 0.24, 0.02, C.bois2, [2.5, 0.5, 0.5]); bloc(0.38, 0.24, 0.02, C.bois2, [2.5, 0.22, 0.5]); met('dur', tube(0.03, 0.1, 0.036), '#bfe6ff', [2.6, 0.74, 0.3]); solide(2.27, 0.08, 2.73, 0.52); tache(0.8, 0.8, 2.5, 0.3);
+      met('dur', tube(0.018, 1.2), C.metal, [4.25, 0.62, 0.35]); met('dur', tube(0.2, 0.05, 0.16), C.sombre, [4.25, 0.03, 0.35]); solide(4.05, 0.15, 4.45, 0.55);
+      dans([4.25, 1.38, 0.37], [0, -0.45, 0], () => { bloc(0.56, 0.4, 0.08, C.blanc, [0, 0, 0], { r: 0.03 }); image(scope, 0.5, 0.34, [0, 0, 0.042]); });
+    });
+    siege(1.0, -3.6, 0.9); solide(0.72, -3.9, 1.28, -3.32);
+  }
+  const scope = canvasTex(256, 176, (g, w, h) => { g.fillStyle = '#0d1a1d'; g.fillRect(0, 0, w, h); for (const [y, c, p] of [[48, '#4fe39a', [0, 0, -4, 0, -26, 14, 0, -6, 0, 0]], [98, '#5ec8ff', [0, -14, -18, -8, -6, 0, 0, 0]], [146, '#ffd75e', [0, -6, -14, -16, -10, -3, 0, 0]]]) { g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); for (let x = 6, i = 0; x < 250; x += 8, i++) g[i ? 'lineTo' : 'moveTo'](x, y + p[i % p.length]); g.stroke(); } });
+
+  // ───────── Étage de médecine interne ─────────
+  const FIN = 29;
+  batir('etage', () => {
+    const p = PLACES.map(([x, c]) => ({ c: c === 'n' ? x + 1.2 : x + LARG - 1.2, w: 1.04, cote: c }));
+    sol(0, -DZ, FIN, DZ, '#e4eeea'); plafond(0, -DZ, FIN, DZ); for (let x = 2; x < FIN; x += 3.6) neon(x, 0);
+    // Bande de couleur au sol, qui mène de l'ascenseur au bout du couloir ; mains courantes
+    bloc(FIN - 0.4, 0.004, 0.12, C.vert, [FIN / 2, 0.004, -0.95]); bloc(FIN - 0.4, 0.004, 0.05, C.corail, [FIN / 2, 0.004, -0.82]);
+    mur('x', 0, FIN, -DZ, [...p.filter(q => q.cote === 'n'), { c: 20.2, w: 1.04 }, { c: 25.2, w: 1.04 }]);
+    mur('x', 0, 4, DZ, [{ c: 2.2, w: 1.04, plein: true }]); mur('x', 9, FIN, DZ, [...p.filter(q => q.cote === 's'), { c: 26.8, w: 1.04, plein: true }]);
+    mur('z', -DZ, DZ, 0, [{ c: 0, w: 1.36, h: 2.2, cadre: false, plein: true }]); mur('z', -DZ, DZ, FIN);
+    for (const [a, b, z] of [[5.8, 8.7, -DZ], [11, 13.6, -DZ], [16, 18.6, -DZ], [21, 24, -DZ], [9.3, 11.6, DZ], [14.3, 16.6, DZ], [19.3, 21.6, DZ]]) bloc(b - a, 0.09, 0.05, C.bois, [(a + b) / 2, 0.92, z + (z < 0 ? 0.13 : -0.13)], { r: 0.02 });
+    // Cloisons et murs du fond
+    for (const x of [4, 9, 14, 19, 24, FIN]) mur('z', -DZ - PROF, -DZ, x); mur('x', 4, FIN, -DZ - PROF);
+    for (const x of [4, 9, 14, 19, 24]) mur('z', DZ, DZ + PROF, x); mur('x', 4, 24, DZ + PROF);
+    dans([0, 0, 0], [0, PI / 2, 0], () => ascenseur(0, '3', true));
+    // Bout du couloir : fenêtre, plante, banc
+    dans([FIN - 0.09, 0, 0], [0, -PI / 2, 0], () => fenetre(0, 0, 2.2, 1.3, 1.7)); plante(FIN - 0.45, 1.15, 1.1); 
+    dans([0, 0, -DZ], [0, 0, 0], () => { image(panneau(['3   Médecine interne'], C.vert, '#fff', 640, 110, 58), 1.9, 0.33, [2.0, 1.75, 0.092]); });
+    dans([4, 0, DZ], [0, PI, 0], () => { dans([1.8, 0, 0], [0, 0, 0], () => bloc(1.02, 2.06, 0.05, '#9fb7b2', [0, 1.04, 0.0])); bientot(3.05, 'Escalier', ''); });
+    PLACES.forEach(([x, c], i) => dans([c === 'n' ? x : x + LARG, 0, c === 'n' ? -DZ : DZ], [0, c === 'n' ? 0 : PI, 0], () => chambre(i)));
+    // Poste infirmier, ouvert sur le couloir (x 4 à 9, côté sud)
+    dans([9, 0, DZ], [0, PI, 0], () => {
+      sol(0, -PROF, LARG, 0, '#dfeae6'); plafond(0, -PROF, LARG, 0); neon(2.5, -2.3, 2, 0.5); bloc(LARG, 0.5, 0.16, C.vert, [2.5, H - 0.25, 0]); image(panneau(['Poste infirmier'], C.vert, '#fff', 512, 96, 60), 1.9, 0.35, [2.5, H - 0.25, 0.09]);
+      bloc(3.6, 1.0, 0.5, C.bas, [3.1, 0.5, -0.25], { r: 0.03, pied: true }); bloc(3.7, 0.06, 0.62, C.bois, [3.1, 1.03, -0.25], { r: 0.02 }); solide(1.3, -0.55, 4.92, 0.05); tache(4.4, 1.4, 3.1, -0.25);
+      ecran([2.3, 1.06, -0.3], PI, 1); bloc(0.42, 0.02, 0.3, C.corail, [3.4, 1.07, -0.2], { rot: [0, 0.2, 0], r: 0.006 }); bloc(0.36, 0.012, 0.26, '#fff', [3.4, 1.087, -0.2], { rot: [0, 0.2, 0] });
+      point('transmissions', [3.3, 1.1, 0.0], () => 'Lire les transmissions', () => on.transmissions && on.transmissions(), { r: 1.9 });
+      bloc(3.2, 0.9, 0.55, C.blanc, [2.9, 0.45, -PROF + 0.36], { r: 0.02 }); bloc(3.24, 0.05, 0.6, C.bois, [2.9, 0.92, -PROF + 0.37]); for (let i = 0; i < 4; i++) { bloc(0.74, 0.6, 0.32, i % 2 ? C.haut : C.blanc, [1.7 + i * 0.8, 1.75, -PROF + 0.25], { r: 0.015 }); bloc(0.12, 0.02, 0.02, C.metal, [1.7 + i * 0.8, 1.52, -PROF + 0.42]); } solide(1.2, -PROF, 4.6, -PROF + 0.7);
+      ecran([2.2, 0.95, -PROF + 0.35], 0, 1); siege(2.3, -PROF + 1.25, PI, C.vert); solide(2.05, -PROF + 1.0, 2.55, -PROF + 1.5); siege(3.7, -1.35, 0.3, C.vert); solide(3.45, -1.6, 3.95, -1.1);
+    });
+    // Salle de soins
+    dans([19, 0, -DZ], [0, 0, 0], () => {
+      sol(0, -PROF, LARG, 0, '#e3efec'); plafond(0, -PROF, LARG, 0); neon(2.5, -2.3, 1.6, 0.5); porte(1.2, '#a6ddd3'); image(panneau(['Salle de soins'], '#ffffff', C.sombre, 512, 128, 62), 0.76, 0.19, [2.35, 1.55, 0.092]);
+      bloc(4.6, 0.9, 0.6, C.blanc, [2.5, 0.45, -PROF + 0.38], { r: 0.02 }); bloc(4.66, 0.05, 0.64, C.metal, [2.5, 0.92, -PROF + 0.39]); solide(0.1, -PROF, 4.9, -PROF + 0.72); for (let i = 0; i < 5; i++) { bloc(0.8, 0.7, 0.34, i % 2 ? C.ciel : C.blanc, [0.8 + i * 0.85, 1.8, -PROF + 0.25], { r: 0.015 }); bloc(0.36, 0.14, 0.26, ['#ffd27a', '#8cc9f0', C.corail, '#8fd6a4', '#c9b3ee'][i], [0.8 + i * 0.85, 1.02, -PROF + 0.35], { r: 0.012 }); }
+      dans([2.8, 0, -2.1], [0, 0.35, 0], () => { tache(1.2, 0.9, 0, 0); for (const y of [0.35, 0.85]) bloc(0.8, 0.04, 0.5, C.metal, [0, y, 0], { r: 0.012 }); for (const a of [-0.37, 0.37]) for (const b of [-0.22, 0.22]) { met('dur', tube(0.014, 0.85), C.metal, [a, 0.48, b]); met('dur', bille(0.035, 10), C.sombre, [a, 0.035, b]); } bloc(0.3, 0.12, 0.2, C.corail, [-0.18, 0.93, 0], { r: 0.012 }); bloc(0.22, 0.06, 0.3, '#fff', [0.2, 0.9, 0], { r: 0.01 }); }); solide(2.35, -2.45, 3.25, -1.75);
+    });
+    // Bureau des médecins
+    dans([24, 0, -DZ], [0, 0, 0], () => {
+      sol(0, -PROF, LARG, 0, '#efe0c8'); plafond(0, -PROF, LARG, 0); neon(2.5, -2.3, 1.6, 0.5); porte(1.2, C.bois); image(panneau(['Bureau des médecins'], '#ffffff', C.sombre, 512, 128, 50), 0.76, 0.19, [2.35, 1.55, 0.092]);
+      dans([0, 0, -PROF + 0.08], [0, 0, 0], () => fenetre(3.4, 0.02, 2, 1.2, 1.8)); bloc(2.4, 0.05, 0.8, C.bois, [3.4, 0.76, -PROF + 0.55], { r: 0.015 }); for (const x of [2.26, 4.54]) bloc(0.05, 0.74, 0.74, C.blanc, [x, 0.37, -PROF + 0.55]); solide(2.2, -PROF, 4.6, -PROF + 0.96); tache(3, 1.4, 3.4, -PROF + 0.6);
+      ecran([3.1, 0.79, -PROF + 0.42], 0, 1.15); bloc(0.4, 0.02, 0.14, C.blanc, [3.1, 0.8, -PROF + 0.72], { r: 0.006 }); siege(3.1, -PROF + 1.45, PI, C.vert); solide(2.85, -PROF + 1.2, 3.35, -PROF + 1.7);
+      point('resultats', [3.1, 1.05, -PROF + 0.5], () => on.nResultats && on.nResultats() ? `Lire les résultats (${on.nResultats()} nouveau${on.nResultats() > 1 ? 'x' : ''})` : 'Ordinateur : lire les résultats', () => on.resultats && on.resultats(), { r: 2.1 });
+      bloc(0.42, 2.0, 2.2, C.bois, [0.32, 1.0, -PROF + 1.4]); ['#ff7a63', '#1f9a8c', '#ffd27a', '#3d8bfd', '#c9b3ee', '#8fd6a4'].forEach((q, i) => { for (let y = 0; y < 3; y++) for (let j = 0; j < 3; j++) bloc(0.3, 0.3, 0.07, ['#ff7a63', '#1f9a8c', '#ffd27a', '#3d8bfd', '#c9b3ee', '#8fd6a4'][(i + y + j) % 6], [0.42, 0.62 + y * 0.55, -PROF + 0.5 + i * 0.32 + j * 0.085]); }); solide(0.08, -PROF + 0.28, 0.56, -PROF + 2.52);
+      bloc(0.5, 0.9, 0.9, C.blanc, [LARG - 0.36, 0.45, -1.5], { r: 0.02 }); bloc(0.3, 0.36, 0.26, C.sombre, [LARG - 0.36, 1.09, -1.6], { r: 0.03 }); met('dur', tube(0.04, 0.09), C.corail, [LARG - 0.42, 0.95, -1.25]); solide(LARG - 0.62, -1.97, LARG, -1.03);
+      point('cafe', [LARG - 0.4, 1.1, -1.5], () => 'Prendre un café (1 h passe)', () => on.cafe && on.cafe(), { r: 1.9 });
+    });
+    dans([29, 0, DZ], [0, PI, 0], () => { bloc(1.02, 2.06, 0.05, '#9fb7b2', [2.2, 1.04, 0]); bientot(3.4, 'Réserve', ''); });
+  });
+
+  // ───────── Hall d'accueil ─────────
+  batir('hall', () => {
+    const X = 8, Z = 6, h = 3.7;
+    sol(-X, -Z, X, Z, '#f1e6d2', 1.6); plafond(-X, -Z, X, Z, h); for (const x of [-5, 0, 5]) for (const z of [-3.4, 0, 3.4]) neon(x, z, 1.6, 0.5, h);
+    mur('x', -X, X, -Z, [{ c: -1.6, w: 1.36, h: 2.2, cadre: false, plein: true }, { c: 1.6, w: 1.36, h: 2.2, cadre: false, plein: true }], h); mur('z', -Z, Z, -X, [], h); mur('z', -Z, Z, X, [], h);
+    bloc(1.5, 0.006, 9.6, C.ciel, [0, 0.004, 0.2]); bloc(0.08, 0.008, 9.6, C.vert, [-0.79, 0.005, 0.2]); bloc(0.08, 0.008, 9.6, C.vert, [0.79, 0.005, 0.2]); bloc(4.9, 0.006, 1.2, C.ciel, [0, 0.0035, -5.1]);
+    // Façade vitrée et rue
+    dans([0, 0, Z], [0, PI, 0], () => {
+      image(ville, 19, 7.1, [0, 1.75, -2.6]); bloc(20, 0.02, 3, '#c9cfc9', [0, -0.01, -1.4]);
+      for (let x = -X; x <= X; x += 2) bloc(0.09, h, 0.12, C.blanc, [x, h / 2, 0]); bloc(2 * X, 0.12, 0.12, C.blanc, [0, 2.4, 0]); bloc(2 * X, 0.1, 0.14, C.blanc, [0, 0.05, 0]); bloc(2 * X, 0.14, 0.14, C.blanc, [0, h - 0.07, 0]); met('verre', new THREE.PlaneGeometry(2 * X, h), '#fff', [0, h / 2, 0]);
+      for (const s of [-1, 1]) bloc(0.04, 0.7, 0.05, C.vert, [s * 0.12, 1.1, 0.08], { r: 0.012 }); image(panneau(['Sortie'], '#2f9e5b', '#fff', 256, 80, 50), 0.8, 0.25, [0, 2.62, 0.08]); solide(-X, -0.1, X, 0.1);
+      point('sortie', [0, 1.2, 0.1], () => 'Finir la journée et rentrer', () => on.sortie && on.sortie(), { r: 1.8 });
+    });
+    dans([0, 0, -Z], [0, 0, 0], () => {
+      ascenseur(-1.6, '0', true); const g = N.asc; ascenseur(1.6, '0', false); N.asc = g;
+      image(panneau(['Hôpital Virtuel'], '#17695f', '#ffffff', 1024, 160, 120), 4.6, 0.72, [0, 3.1, 0.092], [0, 0, 0]);
+      image(texte(512, 640, (c, w, ht) => { c.fillStyle = '#17695f'; c.fillRect(0, 0, w, ht); c.fillStyle = '#fff'; police(c, 46); c.fillText('Étages', 34, 72); [['5', 'Pédiatrie', 0], ['4', 'Cardiologie', 0], ['3', 'Médecine interne', 1], ['2', 'Pneumologie', 0], ['1', 'Neurologie', 0], ['0', 'Hall', 1]].forEach(([n, t, o], i) => { const y = 112 + i * 84; c.fillStyle = o ? '#ffffff' : 'rgba(255,255,255,.13)'; c.beginPath(); c.roundRect(24, y, w - 48, 72, 14); c.fill(); c.fillStyle = o ? '#17695f' : '#d3ebe6'; police(c, 40); c.fillText(n, 48, y + 50); police(c, 34, 600); c.fillText(t, 104, y + 48); if (!o) { police(c, 24, 500); c.textAlign = 'right'; c.fillText('bientôt', w - 44, y + 46); c.textAlign = 'left'; } }); }), 1.44, 1.8, [4.4, 1.62, 0.108]);
+    });
+    // Banque d'accueil
+    dans([-5.1, 0, -1.2], [0, 0.5, 0], () => { tache(3.8, 1.9, 0, 0); bloc(3, 1.02, 0.6, C.vert, [0, 0.51, 0], { r: 0.05, pied: true }); bloc(3.12, 0.07, 0.74, C.bois, [0, 1.05, 0], { r: 0.025 }); image(panneau(['Accueil'], C.vert, '#fff', 512, 128, 84), 1.5, 0.375, [0, 0.6, 0.303]); ecran([-0.7, 1.08, 0], PI, 1); bloc(0.3, 0.05, 0.2, C.corail, [0.8, 1.11, 0], { r: 0.01 }); });
+    for (let i = -2; i <= 2; i++) { const a = V(i * 0.6, 0, 0).applyMatrix4(matr([-5.1, 0, -1.2], [0, 0.5, 0])); solide(a.x - 0.42, a.z - 0.42, a.x + 0.42, a.z + 0.42); }
+    // Salle d'attente, distributeur, plantes
+    for (const z of [-0.6, 0.2, 1.0, 1.8]) siege(7.3, z, -PI / 2, z > 0.5 ? C.vert : C.corail); solide(6.95, -0.95, 7.95, 2.15); for (const z of [-0.6, 0.2, 1.0, 1.8]) siege(4.7, z, PI / 2, z < 0.5 ? C.vert : C.corail); solide(4.3, -0.95, 5.05, 2.15); bloc(0.7, 0.36, 1.1, C.bois, [6, 0.2, 0.6], { r: 0.03 }); tache(1.2, 1.7, 6, 0.6); bloc(0.24, 0.015, 0.32, C.corail, [6.05, 0.39, 0.5], { rot: [0, 0.3, 0] }); solide(5.65, 0.05, 6.35, 1.15);
+    bloc(0.8, 1.9, 1, C.corail, [-7.5, 0.95, 3.4], { r: 0.04 }); bloc(0.02, 1.2, 0.62, '#17282c', [-7.09, 1.15, 3.3]); for (let y = 0; y < 4; y++) for (let i = 0; i < 4; i++) bloc(0.02, 0.17, 0.09, ['#ffd27a', '#8cc9f0', '#8fd6a4', '#ffffff'][(i + y) % 4], [-7.075, 0.68 + y * 0.29, 3.08 + i * 0.145]); solide(-7.95, 2.88, -7.08, 3.92); tache(1.3, 1.5, -7.5, 3.4);
+    for (const x of [-3.4, 3.4]) { met('dur', tube(0.2, h, 0.2, 22), C.blanc, [x, h / 2, 1.6]); met('dur', tube(0.21, 1.1, 0.21, 22), C.bas, [x, 0.55, 1.6]); solide(x - 0.2, 1.4, x + 0.2, 1.8); tache(0.9, 0.9, x, 1.6); }
+    plante(-7.3, -5.3, 1.6); plante(7.3, -5.3, 1.6); plante(2.2, 5.2, 1.3); plante(-2.2, 5.2, 1.3); plante(-7.3, 5.2, 1.4);
+  });
+
+  // ───────── Repère flottant sur le point visé ─────────
+  const bouton = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(64, 64, g => { g.fillStyle = 'rgba(23,105,95,.35)'; g.beginPath(); g.arc(32, 32, 30, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 15, 0, 7); g.fill(); }), depthTest: false, transparent: true, toneMapped: false })); bouton.renderOrder = 9; bouton.visible = false; scene.add(bouton);
+
+  // ───────── État des chambres ─────────
+  function maj(l) {
+    if (l) gens = l; const E = niveaux.etage;
+    for (const p of gens) {
+      const { cv, tx } = E.plaques[p.k], g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 256); g.fillStyle = p.appel ? '#c8402f' : '#17695f'; g.fillRect(0, 0, 150, 256);
+      g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.textAlign = 'center'; police(g, 92); g.fillText(p.ch, 75, 132); g.textAlign = 'left'; g.fillStyle = C.sombre; let t = 58; police(g, t); while (g.measureText(p.nom).width > 330) police(g, --t); g.fillText(p.nom, 172, 98); g.fillStyle = p.appel ? '#c8402f' : '#4f6b6a'; t = 38; police(g, t, 600); while (g.measureText(p.etat).width > 330) police(g, --t, 600); g.fillText(p.etat, 172, 168); tx.needsUpdate = true;
+      E.lampes[p.k].material.color.set(p.appel ? '#ff3b2f' : '#dfe9e7'); E.lits[p.k][0].visible = !!p.la; E.lits[p.k][1].visible = !p.la;
+    }
+  }
+  maj();
+
+  // ───────── Commandes à l'écran ─────────
+  const hud = document.createElement('div'); hud.className = 'h3d-hud';
+  hud.innerHTML = '<div class="h3d-mire" aria-hidden="true"></div><button class="btn primary h3d-agir" hidden></button><div class="h3d-manche" aria-hidden="true"><i></i></div><div class="h3d-noir" aria-hidden="true"></div>'; boite.appendChild(hud);
+  const $agir = hud.querySelector('.h3d-agir'), $manche = hud.querySelector('.h3d-manche'), $noir = hud.querySelector('.h3d-noir'); $manche.hidden = !tactile;
+  let vivant = true, raf = 0, niveau = 'hall', vise = null, occupe = false; const pose = opts.pose || {}, touches = new Set(), vit = V(0, 0, 0), manche = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, regard = { id: null, x: 0, y: 0, bouge: 0 };
+  const placer = p => { niveau = niveaux[p.niveau] ? p.niveau : 'hall'; Object.assign(pose, { ...DEPART, ...p, niveau }); for (const n in niveaux) niveaux[n].g.visible = n === niveau; repousse(pose, niveaux[niveau].murs); vit.set(0, 0, 0); for (const n in niveaux) for (const q of niveaux[n].portes) q.a = 0; };
+  placer(pose.niveau ? pose : DEPART);
+  const bloque = () => occupe || (opts.pause && opts.pause());
+  const agir = () => { if (vise && !bloque()) { touches.clear(); if (document.pointerLockElement === dom) document.exitPointerLock(); vise.fn(); } };
+  $agir.onclick = agir;
+  const COD = { KeyW: 'av', ArrowUp: 'av', KeyS: 'ar', ArrowDown: 'ar', KeyA: 'ga', KeyD: 'dr', ArrowLeft: 'tg', ArrowRight: 'td', ShiftLeft: 'vite', ShiftRight: 'vite' };
+  const bas = e => {
+    if (!vivant || bloque() || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (COD[e.code]) { touches.add(COD[e.code]); e.preventDefault(); }
+    else if (e.code === 'KeyE' || (e.code === 'Enter' && e.target.tagName !== 'BUTTON')) { if (!e.repeat) agir(); e.preventDefault(); }
+  }, haut = e => { if (COD[e.code]) touches.delete(COD[e.code]); }, lache = () => touches.clear();
+  addEventListener('keydown', bas); addEventListener('keyup', haut); addEventListener('blur', lache);
+  const tourne = (dx, dy, k) => { pose.lacet -= dx * k; pose.tangage = clamp(pose.tangage - dy * k, -1.2, 1.1); };
+  dom.addEventListener('pointerdown', e => {
+    if (bloque()) return; const r = dom.getBoundingClientRect();
+    if (e.pointerType !== 'mouse' && e.clientX - r.left < r.width * 0.45 && manche.id === null) { Object.assign(manche, { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }); $manche.style.left = e.clientX - r.left + 'px'; $manche.style.top = e.clientY - r.top + 'px'; $manche.classList.add('actif'); }
+    else if (regard.id === null) Object.assign(regard, { id: e.pointerId, x: e.clientX, y: e.clientY, bouge: 0 });
+    try { dom.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
+  });
+  dom.addEventListener('pointermove', e => {
+    if (document.pointerLockElement === dom) return tourne(e.movementX, e.movementY, 0.0024);
+    if (e.pointerId === manche.id) { const dx = e.clientX - manche.x0, dy = e.clientY - manche.y0, d = Math.hypot(dx, dy) || 1, m = Math.min(1, d / 48); manche.dx = dx / d * m; manche.dy = dy / d * m; $manche.firstElementChild.style.transform = `translate(${manche.dx * 34}px, ${manche.dy * 34}px)`; }
+    else if (e.pointerId === regard.id) { const dx = e.clientX - regard.x, dy = e.clientY - regard.y; regard.x = e.clientX; regard.y = e.clientY; regard.bouge += Math.abs(dx) + Math.abs(dy); tourne(dx, dy, e.pointerType === 'mouse' ? 0.0042 : 0.0062); }
+  });
+  const fin = e => { if (e.pointerId === manche.id) { manche.id = null; manche.dx = manche.dy = 0; $manche.classList.remove('actif'); $manche.style.left = $manche.style.top = ''; $manche.firstElementChild.style.transform = ''; } if (e.pointerId === regard.id) regard.id = null; };
+  dom.addEventListener('pointerup', fin); dom.addEventListener('pointercancel', fin);
+  const viser = () => { try { const p = dom.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { /* refusé par le navigateur */ } };
+
+  function aller(n) {
+    if (occupe || !niveaux[n]) return; occupe = true; touches.clear(); niveaux[niveau].asc.but = 1; $noir.classList.add('on'); if (on.son) on.son('ascenseur');
+    setTimeout(() => { if (!vivant) return; niveaux[niveau].asc.but = 0; placer({ niveau: n, ...ARRIVEE[n] }); const a = niveaux[n].asc; a.a = 1; a.but = 0; $noir.classList.remove('on'); occupe = false; if (on.arrivee) on.arrivee(n); }, 1100);
+  }
+
+  // ───────── Chaque image ─────────
+  let dernier = performance.now(), t = 0, marche = 0, lent = 0, compte = 0, lentDit = false; const dir = V(0, 0, 0);
+  function etape(dt) {
+    t += dt; const L = niveaux[niveau], gel = bloque(); if (gel) touches.clear();
+    if (!gel) {
+      const tr = (touches.has('tg') ? 1 : 0) - (touches.has('td') ? 1 : 0); pose.lacet += tr * dt * 2.0;
+      let av = (touches.has('av') ? 1 : 0) - (touches.has('ar') ? 1 : 0) - manche.dy, cote = (touches.has('dr') ? 1 : 0) - (touches.has('ga') ? 1 : 0) + manche.dx; const n = Math.hypot(av, cote); if (n > 1) { av /= n; cote /= n; }
+      const v = touches.has('vite') ? 4.4 : 2.7, s = Math.sin(pose.lacet), c = Math.cos(pose.lacet); dir.set((-s * av + c * cote) * v, 0, (-c * av - s * cote) * v);
+    } else dir.set(0, 0, 0);
+    vit.lerp(dir, 1 - Math.exp(-dt * 11));
+    // Petits pas : on ne traverse jamais un mur, même si une image a mis longtemps à venir
+    const d = vit.length() * dt, pas = Math.max(1, Math.ceil(d / 0.12)), x0 = pose.x, z0 = pose.z; for (let i = 0; i < pas; i++) { pose.x += vit.x * dt / pas; pose.z += vit.z * dt / pas; repousse(pose, L.murs); }
+    const fait = Math.hypot(pose.x - x0, pose.z - z0), avant = marche; marche += fait; if (marche > 9 && avant <= 9 && on.lance) on.lance(); if (Math.floor(marche / 0.78) !== Math.floor(avant / 0.78) && on.son) on.son('pas');
+    cam.position.set(pose.x, YEUX + (calme ? 0 : Math.sin(marche / 0.78 * PI * 2) * 0.014 * Math.min(1, vit.length())), pose.z); cam.rotation.set(pose.tangage, pose.lacet, 0);
+    for (const p of L.portes) { const q = Math.hypot(pose.x - p.x, pose.z - p.z) < 1.3 ? 1 : Math.hypot(pose.x - p.x, pose.z - p.z) > 2.1 ? 0 : p.but || 0; if (q && !p.but && on.son) on.son('porte'); p.but = q; p.a += (q - p.a) * (1 - Math.exp(-dt * 7)); p.v.rotation.y = p.a * 1.5; }
+    const a = L.asc; a.a += (a.but - a.a) * (1 - Math.exp(-dt * 3.2)); for (const p of a.p) p.position.x = p.userData.s * (0.31 + 0.56 * a.a) , p.visible = a.a < 0.985;
+    if (niveau === 'etage') for (const p of gens) if (p.appel) L.lampes[p.k].material.color.set(Math.sin(t * 6) > 0 ? '#ff3b2f' : '#7a221c');
+    // Ce que je vise : le plus près du centre du regard, à portée
+    let mieux = null, note = 0.72; const fx = -Math.sin(pose.lacet), fz = -Math.cos(pose.lacet);
+    if (!gel) for (const p of L.pts) { const dx = p.x - pose.x, dz = p.z - pose.z, q = Math.hypot(dx, dz); if (q > p.r) continue; const n = q < 0.25 ? 1 : (dx * fx + dz * fz) / q; if (n > note) { note = n; mieux = p; } }
+    if (mieux !== vise || (mieux && $agir.dataset.t !== mieux.nom())) { vise = mieux; $agir.hidden = !mieux; if (mieux) { $agir.dataset.t = mieux.nom(); $agir.textContent = mieux.nom(); if (!tactile) { const k = document.createElement('kbd'); k.textContent = 'E'; $agir.append(' ', k); } } }
+    bouton.visible = !!mieux; if (mieux) { bouton.position.set(mieux.x, mieux.y, mieux.z); bouton.scale.setScalar(0.085 + Math.sin(t * 4) * 0.008); }
+  }
+  function image1() {
+    if (!vivant) return; if (!boite.isConnected) return dispose(); // l'écran a changé : on libère tout
+    raf = requestAnimationFrame(image1); const m = performance.now(), brut = m - dernier; dernier = m; etape(Math.min(brut / 1000, 0.1)); rendu.render(scene, cam);
+    // Si ça rame, on baisse la netteté plutôt que la fluidité
+    if (brut < 400) { lent += brut; if (++compte === 45) { const moy = lent / 45; lent = compte = 0; if (moy > 25) { if (nettete > 0.8) { nettete = Math.max(0.75, nettete - 0.25); rendu.setPixelRatio(nettete); taille(); } else if (moy > 45 && !lentDit) { lentDit = true; if (on.lent) on.lent(); } } } }
+  }
+  function taille() { const w = boite.clientWidth || 1, h = boite.clientHeight || 1; rendu.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 76 : 60; cam.updateProjectionMatrix(); }
+  const ro = new ResizeObserver(() => { taille(); if (vivant) rendu.render(scene, cam); }); ro.observe(boite); taille();
+  function dispose() {
+    if (!vivant) return; vivant = false; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', bas); removeEventListener('keyup', haut); removeEventListener('blur', lache); if (document.pointerLockElement === dom) document.exitPointerLock();
+    scene.traverse(o => { o.geometry && o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map && m.map.dispose(); m.dispose(); }); }); scene.environment.dispose(); pm.dispose(); rendu.dispose(); rendu.forceContextLoss(); hud.remove(); dom.remove();
+  }
+  image1();
+  return { maj, aller, dispose, pose, viser, placer, get niveau() { return niveau; }, get vise() { return vise && vise.id; }, _t: { etape, niveaux, touches, rendu, scene, cam, agir, dessine: () => rendu.render(scene, cam) } };
+}
+
+window.Hopital3D = { mount: (...a) => { try { return mount(...a); } catch (e) { console.error('Hôpital 3D indisponible', e); return null; } }, supported, placeLit, DEPART, repousse };
+dispatchEvent(new Event('hopital3d-ready'));

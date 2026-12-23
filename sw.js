@@ -1,10 +1,10 @@
 // Service worker : l'app fonctionne hors ligne une fois ouverte une première fois.
 // Pense à changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'hv-v44';
+const VERSION = 'hv-v45';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/nlp.js', 'js/intents.js', 'js/engine.js', 'js/voice.js', 'js/app.js',
-  'js/casekit.js', 'js/patient3d.js', 'js/room3d.js', 'js/rooms.js', 'js/sounds.js', 'js/auscult.js', 'js/ecoute.js', 'js/carriere.js', 'js/garde.js', 'js/hopital-cas.js', 'js/hopital.js', 'js/rooms-garde.js', 'js/rooms-cas.js', 'js/appels.js', 'js/gestes.js', 'js/sdd.js', 'js/sdd-map.js', 'js/media.js', 'js/stations.js', 'js/ecg.js', 'js/config.js', 'js/cloud.js', 'js/social.js',
+  'js/casekit.js', 'js/patient3d.js', 'js/room3d.js', 'js/hopital3d.js', 'js/rooms.js', 'js/sounds.js', 'js/auscult.js', 'js/ecoute.js', 'js/carriere.js', 'js/garde.js', 'js/hopital-cas.js', 'js/hopital.js', 'js/rooms-garde.js', 'js/rooms-cas.js', 'js/appels.js', 'js/gestes.js', 'js/sdd.js', 'js/sdd-map.js', 'js/media.js', 'js/stations.js', 'js/ecg.js', 'js/config.js', 'js/cloud.js', 'js/social.js',
   'js/cases/cardio-1.js', 'js/cases/cardio-2.js', 'js/cases/cardio-3.js', 'js/cases/cardio-sca.js', 'js/cases/formats-1.js', 'js/cases/gastro-1.js', 'js/cases/gastro-2.js', 'js/cases/gastro-3.js', 'js/cases/gastro-appendicite.js', 'js/cases/gyneco-1.js', 'js/cases/gyneco-2.js', 'js/cases/gyneco-3.js', 'js/cases/gyneco-geu.js', 'js/cases/nephro-1.js', 'js/cases/nephro-2.js', 'js/cases/nephro-3.js', 'js/cases/nephro-pna.js', 'js/cases/neuro-1.js', 'js/cases/neuro-2.js', 'js/cases/neuro-3.js', 'js/cases/neuro-avc.js', 'js/cases/pedia-1.js', 'js/cases/pedia-2.js', 'js/cases/pedia-3.js', 'js/cases/pedia-bronchiolite.js', 'js/cases/pneumo-1.js', 'js/cases/pneumo-2.js', 'js/cases/pneumo-3.js', 'js/cases/pneumo-pac.js', 'js/cases/sdd-2.js', 'js/cases/sdd-3.js', 'js/cases/sdd-4.js', 'js/cases/sdd-5.js', 'js/cases/sdd-6.js', 'js/cases/sdd-7.js', 'js/cases/urg-anaphylaxie.js', 'js/cases/urgences-1.js', 'js/cases/urgences-2.js', 'js/cases/urgences-3.js',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

@@ -39,6 +39,7 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/carriere.js` | Carrière : XP, grades, services éclairés, badges, série de jours (tout est recalculé à partir des scores) |
 | `js/garde.js` | Mode garde : priorités de tri des patients (`TRI`), déroulé, salle d'attente et bilan |
 | `js/hopital-cas.js` | Hôpital vivant : les 6 patients de médecine interne, jour par jour (décisions attendues, erreurs, résultats, conséquences) |
+| `js/hopital3d.js` | Hôpital en 3D à la première personne : hall, ascenseur, étage, marche, collisions, points d'action |
 | `js/hopital.js` | Hôpital vivant : temps, ordres écrits librement, nuits, sauvegarde, note, et écrans (plan, dossier, soir, bilan) |
 | `js/rooms-garde.js` | Chambres 3D des cas complets, en garde ou lancés seuls (les autres patients reprennent `js/rooms.js`) |
 | `js/rooms-cas.js` | Chambres 3D des 85 autres cas complets avec un examen (les 43 cas sans examen physique noté restent en écran classique) |

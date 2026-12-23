@@ -873,3 +873,4 @@ function mount(container, opts = {}) {
 }
 window.Room3D = { mount: (...a) => { try { return mount(...a); } catch (e) { console.error('Chambre 3D indisponible', e); return null; } }, supported, HEART, LUNG };
 window.dispatchEvent(new Event('room3d-ready'));
+export { roundBox, sweep, loft, canvasTex }; // réutilisés par l'hôpital 3D

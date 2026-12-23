@@ -236,7 +236,7 @@ const etatH = k => { const p = stage.p[k], F = Hopital.sexe(stage, k) === 'F'; r
 
 function renderHopital() {
   stopStation();
-  if (stage) return stage.fini ? renderFinStage() : stage.soir ? renderSoir() : renderPlan();
+  if (stage) return stage.fini ? renderFinStage() : stage.soir ? renderSoir() : renderService();
   const best = m => { const p = progress[`hopital~interne~${m}`]; return p ? `Meilleure semaine : ${p.best.toFixed(1).replace('.', ',')}/20` : 'Pas encore faite'; };
   const AUTRES = [['❤️', 'Cardiologie'], ['🫁', 'Pneumologie'], ['🧸', 'Pédiatrie'], ['🧠', 'Neurologie']];
   let mode = 'entrainement';
@@ -252,7 +252,7 @@ function renderHopital() {
   const ui = () => $app.querySelectorAll('[data-mode]').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; ui(); }); ui();
   document.getElementById('home').onclick = () => renderHome();
-  document.getElementById('h-go').onclick = () => { stage = Hopital.nouveau('interne', mode); stage.jours0 = joursJoues(); sauveStage(); renderPlan(); };
+  document.getElementById('h-go').onclick = () => { pose3d = {}; stage = Hopital.nouveau('interne', mode); stage.jours0 = joursJoues(); sauveStage(); renderService(); };
   window.scrollTo(0, 0);
 }
 
@@ -272,6 +272,7 @@ function renderPlan(infos = []) {
   const arr = ks.filter(k => Hopital.present(S.p[k])), nTot = arr.reduce((a, k) => a + Hopital.nonLus(S, k).length, 0);
   $app.innerHTML = `<div class="debrief garde hv h-large">${barreH('← Faire une pause')}
     ${infos.length ? `<div class="g-infos" role="status">${infos.map(i => `<p>${i}</p>`).join('')}</div>` : ''}
+    ${peut3d() ? '<button class="btn h-vers3d" id="h-3d">🚶 Se balader dans l’hôpital en 3D</button>' : ''}
     <div class="h-plan"><div class="h-rang">${ks.slice(0, 3).map(chambre).join('')}</div>
       <div class="h-couloir"><span>Médecine interne</span></div>
       <div class="h-rang">${ks.slice(3).map(chambre).join('')}</div>
@@ -279,15 +280,62 @@ function renderPlan(infos = []) {
     <p class="small muted h-bas">${tard ? 'La journée est finie : tu peux encore écrire dans les dossiers, puis passer aux transmissions du soir.' : 'Touche une chambre pour ouvrir le dossier, voir le patient et prescrire.'} <button class="lien" id="h-stop">Abandonner cette semaine</button></p></div>`;
   document.getElementById('h-ret').onclick = () => renderHome();
   document.getElementById('h-stop').onclick = () => confirmModal('Abandonner cette semaine ? Elle sera effacée et ne sera pas notée.', 'Abandonner', () => { stage = null; sauveStage(); renderHopital(); });
-  $app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => renderDossier(b.dataset.k));
+  $app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (peut3d()) pose3d = window.Hopital3D.placeLit(ks.indexOf(b.dataset.k)); renderDossier(b.dataset.k); });
   $app.querySelectorAll('[data-salle]').forEach(b => b.onclick = () => {
     const s = b.dataset.salle;
     if (s === 'trans') return openTransmissions(); if (s === 'bureau') return openResultats();
     if (s === 'attendre') { const nv = Hopital.avancer(S, 60); sauveStage(); return renderPlan(nv.length ? phrasesH(nv) : ['Une heure passe. Rien de nouveau.']); }
-    const non = arr.filter(k => S.p[k].v[S.jour] == null);
-    confirmModal(non.length ? `Finir la journée ? Tu n’es pas passé·e voir ${non.map(nomH).join(', ')}.` : 'Finir la journée et passer aux transmissions du soir ?', 'Finir la journée', () => { Hopital.finJournee(S); sauveStage(); renderSoir(); });
+    finirJournee();
   });
+  const b3 = document.getElementById('h-3d'); if (b3) b3.onclick = () => { vue3d(true); renderService(); };
   window.scrollTo(0, 0);
+}
+function finirJournee() {
+  const S = stage, non = Object.keys(S.p).filter(k => Hopital.present(S.p[k]) && S.p[k].v[S.jour] == null);
+  confirmModal(non.length ? `Finir la journée ? Tu n’es pas passé·e voir ${non.map(nomH).join(', ')}.` : 'Finir la journée et passer aux transmissions du soir ?', 'Finir la journée', () => { Hopital.finJournee(S); sauveStage(); pose3d = {}; renderSoir(); });
+}
+
+// ───────── L'hôpital en 3D : même semaine, vue à la première personne (js/hopital3d.js) ─────────
+let h3d = null, pose3d = {}; // pose3d : où se trouve l'étudiant, gardé quand il ouvre un dossier
+const peut3d = () => !!(window.Hopital3D && window.Hopital3D.supported());
+const vue3d = v => { if (v !== undefined) store.set('hopital3d', v); return store.get('hopital3d', true); };
+const etatChambre = k => { const S = stage, p = S.p[k], F = Hopital.sexe(S, k) === 'F'; return !Hopital.present(p) ? etatH(k) : Hopital.appel(S, k) ? 'Appel' : p.v[S.jour] != null ? (F ? 'Vue aujourd’hui' : 'Vu aujourd’hui') : 'À voir'; };
+function gens3d() {
+  const S = stage;
+  return Object.keys(S.p).map(k => { const c = casH(k), la = Hopital.present(S.p[k]), a = c.patient.age, F = c.patient.sex === 'F';
+    return { k, ch: Hopital.D(S, k).ch, nom: shortName(c), la, ferme: S.t >= Hopital.FIN, appel: !!(la && Hopital.appel(S, k)), etat: etatChambre(k), femme: F, peau: (c.look || {}).skin || '#e8b897', cheveux: (c.look || {}).hair || (a > 65 ? '#d9d9d6' : '#5b3b26'), tenue: F ? '#cfe3f3' : '#dcebe4' }; });
+}
+function renderService(infos = []) {
+  if (!vue3d()) return renderPlan(infos);
+  if (!window.Hopital3D && document.readyState !== 'complete') { addEventListener('load', () => { if (stage && !current && !document.querySelector('.debrief, .h3d')) renderService(infos); }, { once: true }); $app.innerHTML = ''; return; }
+  if (!peut3d()) return renderPlan(infos);
+  stopStation(); const S = stage; if (h3d) { h3d.dispose(); h3d = null; }
+  const tactile = matchMedia('(pointer: coarse)').matches;
+  $app.innerHTML = `<div class="h3d"><div class="h3d-vue" id="h3d-vue"></div>
+    <div class="h3d-haut"><button class="btn" id="h-ret" aria-label="Faire une pause">← Pause</button><b class="g-heure" id="h3d-heure"></b><button class="btn" id="h-plan">🗺️ Plan</button></div>
+    <div class="h3d-infos" id="h3d-infos" role="status" hidden></div>
+    <div class="h3d-aide">${tactile ? 'Pouce gauche : marcher. Pouce droit : regarder.' : 'Flèches ou ZQSD : marcher. Glisser : regarder. Maj : courir. <button class="lien" id="h3d-viser">Regarder sans cliquer</button>'}</div></div>`;
+  const heure = () => { document.getElementById('h3d-heure').textContent = `${majus(HOPITAL.jourDe(S.jour))} ${Hopital.heure(S.t)}`; };
+  const dire = l => { const $i = document.getElementById('h3d-infos'); if (!$i || !l.length) return; $i.innerHTML = `${l.map(i => `<p>${i}</p>`).join('')}<button class="btn" id="h3d-ok">Fermer</button>`; $i.hidden = false; document.getElementById('h3d-ok').onclick = () => { $i.hidden = true; }; };
+  h3d = window.Hopital3D.mount(document.getElementById('h3d-vue'), { patients: gens3d(), pose: pose3d, pause: () => !$modal.hidden, on: {
+    lit: k => (S.t >= Hopital.FIN || !Hopital.present(S.p[k]) ? renderDossier(k) : visiter(k)), dossier: k => renderDossier(k),
+    transmissions: openTransmissions, resultats: openResultats, nResultats: () => Object.keys(S.p).reduce((a, k) => a + (Hopital.present(S.p[k]) ? Hopital.nonLus(S, k).length : 0), 0),
+    cafe() { if (S.t >= Hopital.FIN) return dire(['Il est tard. Rentre chez toi : la sortie est dans le hall.']); const nv = Hopital.avancer(S, 60); sauveStage(); heure(); h3d.maj(gens3d()); dire(nv.length ? phrasesH(nv) : ['Une heure passe. Rien de nouveau.']); },
+    sortie: finirJournee, ascenseur: choixEtage, lance() { const a = document.querySelector('.h3d-aide'); if (a && tactile) a.hidden = true; },
+    lent() { dire(['L’image est lente sur cet appareil. Le bouton « Plan » permet de jouer sans la 3D.']); },
+  } });
+  if (!h3d) return renderPlan(infos);
+  heure(); dire(infos);
+  document.getElementById('h-ret').onclick = () => renderHome();
+  document.getElementById('h-plan').onclick = () => { vue3d(false); renderPlan(); };
+  const $v = document.getElementById('h3d-viser'); if ($v) $v.onclick = () => { $v.blur(); h3d.viser(); };
+  window.scrollTo(0, 0);
+}
+function choixEtage(ici) {
+  const E = [['5', 'Pédiatrie'], ['4', 'Cardiologie'], ['3', 'Médecine interne', 'etage'], ['2', 'Pneumologie'], ['1', 'Neurologie'], ['0', 'Hall', 'hall']];
+  openModal(`<h3>Ascenseur</h3><div class="h3d-etages">${E.map(([n, t, id]) => `<button class="btn ${id === 'etage' ? 'primary' : ''}" ${id && id !== ici ? `data-etage="${id}"` : 'disabled'}><b>${n}</b> ${t}${id ? (id === ici ? ' <small>tu es ici</small>' : '') : ' <small>bientôt</small>'}</button>`).join('')}</div><div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
+  document.getElementById('m-close').onclick = closeModal;
+  document.querySelectorAll('[data-etage]').forEach(b => b.onclick = () => { closeModal(); if (h3d) h3d.aller(b.dataset.etage); });
 }
 function openTransmissions() {
   const S = stage;
@@ -298,14 +346,14 @@ function openResultats() {
   const S = stage, l = Object.keys(S.p).flatMap(k => Hopital.pretes(S, k).map(r => ({ k, r }))).sort((a, b) => b.r.at - a.r.at);
   openModal(`<h3>🧪 Résultats</h3><div class="h-trans">${l.length ? l.slice(0, 20).map(({ k, r }) => `<p>${r.vu ? '' : '<span class="h-nv">Nouveau</span> '}<b>${nomH(k)}</b>, ${esc(r.l)} (${HOPITAL.jourDe(r.j)}) : ${esc(r.txt)}</p>`).join('') : '<p class="muted">Rien pour l’instant. Demande des examens dans les dossiers.</p>'}</div><div class="row"><button class="btn primary" id="m-close">Fermer</button></div>`);
   l.forEach(x => { x.r.vu = true; }); sauveStage();
-  document.getElementById('m-close').onclick = () => { closeModal(); if (!current && document.querySelector('.h-plan')) renderPlan(); };
+  document.getElementById('m-close').onclick = () => { closeModal(); if (!current && document.querySelector('.h-plan')) renderPlan(); else if (h3d) h3d.maj(gens3d()); };
 }
 
 function renderDossier(k, infos = []) {
   stopStation(); const S = stage, p = S.p[k], d = Hopital.D(S, k), c = casH(k), la = Hopital.present(p), x = la ? d.jour(p, S.jour) : null, ap = la && Hopital.appel(S, k), vu = p.v[S.jour] != null;
   const res = Hopital.pretes(S, k).slice().reverse(), att = p.res.filter(r => !Hopital.pretes(S, k).includes(r));
   const gestes = la ? d.ordres.filter(o => o.geste && p.f[o.id] && p.f[o.id].j === S.jour && !(p.g || {})[o.id] && STATION_BY_ID[o.geste]) : [];
-  $app.innerHTML = `<div class="debrief garde hv h-large">${barreH('← Plan du service')}
+  $app.innerHTML = `<div class="debrief garde hv h-large">${barreH('← Retour dans le service')}
     <div class="h-tete"><span class="h-num">${d.ch}</span><div><h2>${nomH(k)}, ${esc(ageDe(c))}</h2><p class="muted">${esc(d.motif)}</p></div></div>
     ${ap ? `<div class="h-appel" role="status">📟 <b>L’infirmier·e t’appelle :</b> « ${esc(ap.txt)} » Réponds-lui ci-dessous.</div>` : ''}
     ${infos.length ? `<div class="g-infos" role="status">${infos.map(i => `<p>${i}</p>`).join('')}</div>` : ''}
@@ -319,7 +367,7 @@ function renderDossier(k, infos = []) {
     ${res.length || att.length ? `<div class="card"><h3>Résultats</h3><div class="h-trans">${att.map(r => `<p class="muted">⏳ ${esc(r.l)} : en attente</p>`).join('')}${res.map(r => `<p>${r.vu ? '' : '<span class="h-nv">Nouveau</span> '}<b>${esc(r.l)}</b> (${HOPITAL.jourDe(r.j)}) : ${esc(r.txt)}</p>`).join('')}</div></div>` : ''}
     <div class="card"><h3>Dossier</h3>${d.dossier.map(t => `<p>${esc(t)}</p>`).join('')}<p><b>Traitement à l’arrivée dans le service</b></p><ul class="h-ttt">${d.ttt.map((t, i) => `<li class="${p.arr.includes(i) ? 'arr' : ''}">${esc(t)}${p.arr.includes(i) ? ' <small>modifié ou arrêté</small>' : ''}</li>`).join('')}</ul></div></div>`;
   if (res.some(r => !r.vu)) { res.forEach(r => { r.vu = true; }); sauveStage(); }
-  document.getElementById('h-ret').onclick = () => renderPlan();
+  document.getElementById('h-ret').onclick = () => renderService();
   if (la) {
     document.getElementById('h-voir').onclick = () => visiter(k);
     $app.querySelectorAll('[data-geste]').forEach(b => b.onclick = () => gesteH(k, b.dataset.geste));
@@ -368,7 +416,7 @@ function renderSoir() {
     const avant = Object.fromEntries(ks.map(k => [k, S.p[k].hist.length])); Hopital.nuit(S); if (S.fini) return cloreStage(); sauveStage();
     // La nuit : l'infirmier·e décrit seulement, à l'étudiant de trouver ce qui se passe (la cause est dite le soir en entraînement, à la fin en mode Réel)
     const ev = ks.flatMap(k => S.p[k].hist.slice(avant[k]).map(h => !Hopital.present(S.p[k]) ? `⚠️ <b>${nomH(k)}</b> : ${esc(h.txt)}` : `⚠️ <b>${nomH(k)}</b> va moins bien ce matin. Lis les transmissions.`));
-    renderPlan([`☀️ ${majus(HOPITAL.jourDe(S.jour))}, 8 h 30. Commence par les transmissions.`, ...ev]);
+    renderService([`☀️ ${majus(HOPITAL.jourDe(S.jour))}, 8 h 30. Commence par les transmissions.`, ...ev]);
   };
   if (ent) document.getElementById('h-back').onclick = ouvreRetour;
   $app.querySelectorAll('[data-cr]').forEach(b => b.onclick = () => correctionVisite(b.dataset.cr, j, renderSoir));
@@ -377,7 +425,7 @@ function renderSoir() {
 function ouvreRetour() {
   openModal(`<h3>↩️ Revenir en arrière</h3><p>Tout ce qui a été fait après sera effacé.</p><div class="h-trans">${Object.keys(stage.saves).map(j => `<button class="btn" data-j="${j}">${majus(HOPITAL.jourDe(+j))} matin</button>`).join(' ')}</div><div class="row"><button class="btn" id="m-close">Annuler</button></div>`);
   document.getElementById('m-close').onclick = closeModal;
-  document.querySelectorAll('.h-trans [data-j]').forEach(b => b.onclick = () => { closeModal(); const j0 = stage.jours0; stage = Hopital.revenir(stage, +b.dataset.j); stage.jours0 = j0; sauveStage(); renderPlan([`Tu es revenu·e à ${HOPITAL.jourDe(stage.jour)} matin.`]); });
+  document.querySelectorAll('.h-trans [data-j]').forEach(b => b.onclick = () => { closeModal(); const j0 = stage.jours0; pose3d = {}; stage = Hopital.revenir(stage, +b.dataset.j); stage.jours0 = j0; sauveStage(); renderService([`Tu es revenu·e à ${HOPITAL.jourDe(stage.jour)} matin.`]); });
 }
 function correctionVisite(k, j, retour) {
   const c = { ...casH(k), title: `${shortName(casH(k))}, visite de ${HOPITAL.jourDe(j)}`, debrief: '', dx: null, write: null };
