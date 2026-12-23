@@ -64,7 +64,8 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/nuit3d.js` | Les étages la nuit en 3D |
 | `js/hopital.js` | Hôpital vivant : temps, ordres écrits librement, nuits, sauvegarde, note, et écrans (plan, dossier, soir, bilan) |
 | `js/rooms-garde.js` | Chambres 3D des cas complets, en garde ou lancés seuls (les autres patients reprennent `js/rooms.js`) |
-| `js/rooms-cas.js` | Chambres 3D des 85 autres cas complets avec un examen (les 43 cas sans examen physique noté restent en écran classique) |
+| `js/rooms-cas.js` | Chambres 3D des 85 autres cas complets avec un examen (45 cas sans examen physique noté restent en écran classique) |
+| `js/rooms-cas2.js` | Chambres 3D de 38 patients ajoutés en décembre (`js/cases/sdd-8.js` à `sdd-11.js`) |
 | `js/appels.js` | Les 31 stations d'appel téléphonique entre soignants (méthode SAED) : correspondant, éléments attendus, questions posées, consignes à redire, exemple d'appel, et déroulé de la conversation |
 | `js/gestes.js` | Les 32 stations Procédure : matériel à choisir (et intrus), étapes dans l'ordre, erreurs dangereuses, imprévu, et déroulé du geste |
 | `js/ecoute.js` | Page « Bruits d'auscultation » : écouter chaque bruit avec son tracé |
