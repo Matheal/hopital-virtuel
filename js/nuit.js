@@ -179,6 +179,7 @@ function renderBilanNuit() {
   $app.innerHTML = `<div class="debrief garde bloc"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
     <div class="card"><div class="score-hero"><div class="score-ring" style="--p:${Math.round(b.total * 5)};--sc:${b.total >= 14 ? 'var(--green)' : b.total >= 10 ? 'var(--amber)' : 'var(--red)'}"><div><b>${b.total.toFixed(1)}</b><span>/ 20</span></div></div><div><div class="small muted">🌙 ${Nuit.THEMES[S.theme][1]} · ${Nuit.MODES[S.mode][1]}</div><div class="verdict">${mot}</div></div></div>
       <div class="bars">${Object.entries(Nuit.CATS).filter(([q]) => b.cats[q]).map(([q, [, t]]) => { const x = b.cats[q], v = 20 * x.a / x.b; return `<div class="bar-row"><span>${t}</span><div class="bar"><i style="width:${v * 5}%"></i></div><span class="pts">${n(v)}/20</span></div>`; }).join('')}</div></div>
+    ${Surprises.carte(S.surp)}
     ${carteGains(Carriere.etat(avant, S.jours0 || []), maCarriere())}
     ${S.appels.map(a => `<details class="card b-bil"><summary><h3>${['🟢', '🟠', '🔴'][NUIT_CAS[a.k].u]} ${Nuit.hh(a.at)} · ${esc(NUIT_CAS[a.k].p.name)}</h3></summary><p class="small">« ${esc(NUIT_CAS[a.k].ap)} »</p>${S.r.filter(x => x.a === a.k).map(ligne).join('')}</details>`).join('')}
     <details class="card b-bil" open><summary><h3>🌅 La relève</h3></summary>${S.r.filter(x => x.cat === 'releve').map(ligne).join('') || '<p>Aucun patient à transmettre.</p>'}</details>

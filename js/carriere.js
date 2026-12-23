@@ -72,6 +72,8 @@ const Carriere = (() => {
     ['img16', '👁️', 'Œil de radiologue', 'Avoir 16/20 ou plus à l’imagerie en mode Réel', e => [e.imgReel >= 16 ? 1 : 0, 1]],
     ['dz1', '🚨', 'Sang-froid', 'Terminer une prise en charge au déchocage', e => [e.dz, 1]],
     ['dz7', '🫀', 'Toutes les urgences vitales', 'Avoir 10/20 ou plus avec les sept patients du déchocage', e => [e.dzCas.size, 7]],
+    ['sm1', '🚑', 'Première sortie', 'Terminer une sortie avec le SAMU', e => [e.sm, 1]],
+    ['sm8', '📻', 'Tous les appels', 'Avoir 10/20 ou plus aux huit sorties du SAMU', e => [e.smCas.size, 8]],
     ['dz16', '📣', 'Chef d’équipe', 'Avoir 16/20 ou plus au déchocage en mode Réel', e => [e.dzReel >= 16 ? 1 : 0, 1]],
     ['mat1', '🤰', 'Première naissance', 'Terminer une garde à la maternité', e => [e.mats, 1]],
     ['mat3', '👶', 'Trois berceaux', 'Avoir 10/20 ou plus aux trois gardes de maternité', e => [e.matThemes.size, 3]],
@@ -84,7 +86,7 @@ const Carriere = (() => {
 
   // État complet à partir d'une progression { id: {best, attempts, date} }
   function etat(prog, jours = [], auj = jour(Date.now())) {
-    const e = { essais: 0, xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0, stages: 0, stageReel: 0, blocs: 0, blocReel: 0, blocOps: new Set(), imgs: 0, imgReel: 0, imgThemes: new Set(), dz: 0, dzReel: 0, dzCas: new Set(), mats: 0, matReel: 0, matThemes: new Set(), nuits: 0, nuitReel: 0 };
+    const e = { essais: 0, xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0, stages: 0, stageReel: 0, blocs: 0, blocReel: 0, blocOps: new Set(), imgs: 0, imgReel: 0, imgThemes: new Set(), dz: 0, dzReel: 0, dzCas: new Set(), sm: 0, smCas: new Set(), mats: 0, matReel: 0, matThemes: new Set(), nuits: 0, nuitReel: 0 };
     const doms = new Set(), sdd = new Set(), val = {};
     for (const id in prog) {
       const c = byId(id), p = prog[id]; if (c || (/~/.test(id) && !/^(perso|remise)~/.test(id))) e.essais += p.attempts || 1; // parties terminées : font avancer l'histoire
@@ -93,6 +95,7 @@ const Carriere = (() => {
       if (Nuit.estNuit(id)) { e.xp += Nuit.xp(id, p); e.nuits += p.attempts || 1; if (id === 'nuit~longue~reel') e.nuitReel = Math.max(e.nuitReel, p.best); continue; }
       if (Maternite.estMat(id)) { e.xp += Maternite.xp(id, p); e.mats += p.attempts || 1; if (p.best >= 10) e.matThemes.add(id.split('~')[1]); if (id.endsWith('~reel')) e.matReel = Math.max(e.matReel, p.best); continue; }
       if (Dechoc.estDz(id)) { e.xp += Dechoc.xp(id, p); e.dz += p.attempts || 1; if (p.best >= 10) e.dzCas.add(id.split('~')[1]); if (id.endsWith('~reel')) e.dzReel = Math.max(e.dzReel, p.best); continue; }
+      if (Dechoc.estSm(id)) { e.xp += Dechoc.xp(id, p); e.sm += p.attempts || 1; if (p.best >= 10) e.smCas.add(id.split('~')[1]); continue; }
       if (Bloc.estBloc(id)) { e.xp += Bloc.xp(id, p); e.blocs += p.attempts || 1; if (p.best >= 10) e.blocOps.add(id.split('~')[1]); if (id.endsWith('~reel')) e.blocReel = Math.max(e.blocReel, p.best); continue; }
       if (Garde.estGarde(id)) { e.xp += Garde.xp(id, p); e.gardes += p.attempts || 1; e.gardeBest = Math.max(e.gardeBest, p.best); continue; }
       if (!c) continue;

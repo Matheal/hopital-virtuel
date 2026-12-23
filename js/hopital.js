@@ -545,6 +545,7 @@ function renderFinStage() {
     <div class="card"><div class="score-hero"><div class="score-ring" style="--p:${Math.round(s.total * 5)};--sc:${s.total >= 14 ? 'var(--green)' : s.total >= 10 ? 'var(--amber)' : 'var(--red)'}"><div><b>${s.total.toFixed(1)}</b><span>/ 20</span></div></div>
       <div><div class="small muted">${Hopital.MODES[S.mode].ic} ${Hopital.SERVICES[S.service].nom}, mode ${Hopital.MODES[S.mode].nom}</div><div class="verdict">${morts ? `Semaine terminée, ${morts} décès` : s.total >= 16 ? 'Semaine maîtrisée 👏' : s.total >= 12 ? 'Bonne semaine' : s.total >= 10 ? 'Semaine difficile' : 'Semaine à refaire'}</div></div></div>
       <div class="bars">${[['Décisions', s.decision], ['Visites', s.visites], ['Appels', s.appels]].map(([a, b]) => `<div class="bar-row"><span>${a}</span><div class="bar"><i style="width:${b * 5}%"></i></div><span class="pts">${n(b)}/20</span></div>`).join('')}</div></div>
+    ${Surprises.carte(S.surp)}
     ${carteGains(Carriere.etat(av, S.jours0 || []), maCarriere())}
     ${ks.map(k => { const p = S.p[k], er = Hopital.erreurs(S, k); return `<article class="card h-soir"><h3>${nomH(k)} <small>${n(Hopital.notePatient(S, k))}/20</small></h3><p><b>${p.etat === 'la' ? (p.fin ? esc(p.fin) : 'Toujours dans le service') : etatH(k) + (p.etat === 'sorti' ? '' : ' : ' + esc(p.fin))}</b></p>
       ${p.hist.length ? `<h4>Ce qui s’est passé</h4><ul class="g-ch h-dec">${p.hist.map(h => `<li>${h.cause ? '⚠️' : '➡️'} <b>${h.j > 5 ? 'Vendredi soir' : majus(HOPITAL.jourDe(h.j))}</b> : ${esc(h.txt)}</li>`).join('')}</ul>` : ''}

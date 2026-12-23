@@ -9,6 +9,7 @@ import { batirUrgences, ENTREE as ENTREE_URG } from './urgences3d.js';
 import { batirBloc, ENTREE_BLOC } from './bloc3d.js';
 import { batirImagerie, ENTREE_IMG } from './imagerie3d.js';
 import { batirDechoc, ENTREE_DZ } from './dechoc3d.js';
+import { batirSamu, entreeSamu, NUIT_SM } from './samu3d.js';
 import { batirMaternite, ENTREE_MAT } from './maternite3d.js';
 import { batirNuit, ENTREE_NUIT } from './nuit3d.js';
 
@@ -59,8 +60,8 @@ function mount(boite, opts = {}) {
   const dom = rendu.domElement; dom.style.touchAction = 'none'; dom.className = 'h3d-toile'; boite.appendChild(dom);
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe8ee');
   const pm = new THREE.PMREMGenerator(rendu); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45;
-  scene.add(opts.nuit ? new THREE.HemisphereLight('#93a9dd', '#3b4668', 0.95) : new THREE.HemisphereLight('#fff6e6', '#d9e6df', 1.35));
-  const l1 = new THREE.DirectionalLight('#fff0d6', opts.nuit ? 0.5 : 1.15); l1.position.set(0.5, 1, 0.75); const l2 = new THREE.DirectionalLight('#d6ecff', opts.nuit ? 0.25 : 0.55); l2.position.set(-0.8, 0.5, -0.6); scene.add(l1, l2);
+  const sombre = opts.nuit || opts.samu && NUIT_SM.includes(opts.samu.lieu); scene.add(sombre ? new THREE.HemisphereLight('#93a9dd', '#3b4668', 0.95) : new THREE.HemisphereLight('#fff6e6', '#d9e6df', 1.35));
+  const l1 = new THREE.DirectionalLight('#fff0d6', sombre ? 0.5 : 1.15); l1.position.set(0.5, 1, 0.75); const l2 = new THREE.DirectionalLight('#d6ecff', sombre ? 0.25 : 0.55); l2.position.set(-0.8, 0.5, -0.6); scene.add(l1, l2);
   const cam = new THREE.PerspectiveCamera(62, 1, 0.06, 60); cam.rotation.order = 'YXZ';
 
   // ───────── Assemblage : tout ce qui ne bouge pas est fondu en un seul objet par étage ─────────
@@ -113,11 +114,11 @@ function mount(boite, opts = {}) {
   const texte = (w, h, fn) => canvasTex(w, h, fn);
   const police = (g, t, poids = 700) => { g.font = `${poids} ${t}px system-ui, -apple-system, sans-serif`; };
   const panneau = (lignes, fond = C.vert, encre = '#fff', w = 512, h = 128, t = 60) => texte(w, h, (g) => { g.fillStyle = fond; g.fillRect(0, 0, w, h); g.fillStyle = encre; g.textAlign = 'center'; g.textBaseline = 'middle'; lignes.forEach((l, i) => { police(g, t); while (g.measureText(l).width > w - 30) police(g, --t); g.fillText(l, w / 2, h / 2 + (i - (lignes.length - 1) / 2) * t * 1.2); }); });
-  const ville = canvasTex(1024, 384, (g, w, h) => {
-    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#7cc7f2'); s.addColorStop(0.7, '#d8f0f7'); s.addColorStop(1, '#ffe9c7'); g.fillStyle = s; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#fff'; for (const [x, y, r] of [[90, 80, 24], [120, 72, 32], [155, 84, 22], [560, 110, 20], [590, 100, 30], [625, 112, 20], [860, 70, 22], [890, 62, 30]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-    for (let i = 0; i < 15; i++) { const x = i * 72 + 6, t = 170 + (i * 47 % 80), b = 48 + (i * 13 % 18); g.fillStyle = i % 3 ? '#9db8c9' : '#b3c9d6'; g.fillRect(x, t, b, h - t); g.fillStyle = '#ffe9a8'; for (let k = 0; k < 10; k++) if ((k * 7 + i) % 3) g.fillRect(x + 8 + (k % 2) * 20, t + 14 + Math.floor(k / 2) * 26, 10, 12); }
-    g.fillStyle = '#5aa86f'; for (let x = 0; x < w; x += 46) { g.beginPath(); g.arc(x, h - 6, 40 + (x * 13 % 17), 0, 7); g.fill(); }
+  const soir = !!opts.samu && ['cuisine', 'chambre'].includes(opts.samu.lieu), ville = canvasTex(1024, 384, (g, w, h) => {
+    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, soir ? '#0d1730' : '#7cc7f2'); s.addColorStop(0.7, soir ? '#1c2a4c' : '#d8f0f7'); s.addColorStop(1, soir ? '#33406a' : '#ffe9c7'); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    g.fillStyle = soir ? '#1f2d50' : '#fff'; for (const [x, y, r] of [[90, 80, 24], [120, 72, 32], [155, 84, 22], [560, 110, 20], [590, 100, 30], [625, 112, 20], [860, 70, 22], [890, 62, 30]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    for (let i = 0; i < 15; i++) { const x = i * 72 + 6, t = 170 + (i * 47 % 80), b = 48 + (i * 13 % 18); g.fillStyle = soir ? (i % 3 ? '#16203c' : '#1d294a') : i % 3 ? '#9db8c9' : '#b3c9d6'; g.fillRect(x, t, b, h - t); g.fillStyle = '#ffe9a8'; for (let k = 0; k < 10; k++) if ((k * 7 + i) % 3) g.fillRect(x + 8 + (k % 2) * 20, t + 14 + Math.floor(k / 2) * 26, 10, 12); }
+    g.fillStyle = soir ? '#14263a' : '#5aa86f'; for (let x = 0; x < w; x += 46) { g.beginPath(); g.arc(x, h - 6, 40 + (x * 13 % 17), 0, 7); g.fill(); }
   });
   const fenetre = (x, z, w = 1.5, h = 1.15, y = 1.75) => { image(ville, w, h, [x, y, z]); for (const [a, b, i, j] of [[w + 0.12, 0.07, 0, h / 2], [w + 0.12, 0.07, 0, -h / 2], [0.07, h + 0.1, -w / 2, 0], [0.07, h + 0.1, w / 2, 0], [0.04, h, 0, 0]]) bloc(a, b, 0.07, C.blanc, [x + i, y + j, z + 0.01]); bloc(w + 0.2, 0.04, 0.16, C.bois, [x, y - h / 2 - 0.05, z + 0.07]); };
   const plante = (x, z, t = 1) => { tache(0.7 * t, 0.7 * t, x, z); met('dur', tube(0.13 * t, 0.32 * t, 0.17 * t), C.corail, [x, 0.16 * t, z]); for (let i = 0; i < 11; i++) { const a = i * 2.4, h = (0.55 + (i % 4) * 0.13) * t, e = (0.2 + (i % 3) * 0.06) * t; met('dur', sweep([V(0, 0.3 * t, 0), V(Math.cos(a) * e * 0.35, 0.3 * t + h * 0.6, Math.sin(a) * e * 0.35), V(Math.cos(a) * e, 0.3 * t + h, Math.sin(a) * e)], [0.012 * t, 0.04 * t, 0.004], 6, 6), i % 2 ? '#3f9b62' : '#5bb877', [x, 0, z], { s: [1, 1, 1] }); } solide(x - 0.16 * t, z - 0.16 * t, x + 0.16 * t, z + 0.16 * t); };
@@ -267,7 +268,7 @@ function mount(boite, opts = {}) {
     const jambes = [-1, 1].map(s => { const h = piv(0.88, s * 0.085, () => met('dur', sweep([V(0, 0.02, 0), V(0, -0.2, 0.004), V(0, -0.41, 0)], [0.09, 0.08, 0.068], 12, 8), o.pantalon, [0, 0, 0])), b = piv(-0.41, 0, () => { met('dur', sweep([V(0, 0.01, 0), V(0, -0.2, -0.006), V(0, -0.4, 0)], [0.067, 0.062, 0.052], 12, 8), o.pantalon, [0, 0, 0]); bloc(0.095, 0.075, 0.25, o.chaussures || '#f4f6f5', [0, -0.43, 0.045], { r: 0.03 }); }, h); return { h, b }; });
     const bras = [-1, 1].map(s => { const h = piv(1.345, s * 0.2, () => met('dur', sweep([V(-s * 0.012, 0, 0), V(s * 0.025, -0.13, 0), V(s * 0.04, -0.27, 0)], [0.062, 0.054, 0.046], 10, 8), o.blouse || o.manches ? (o.blouse ? '#fbfcfc' : o.haut) : o.haut, [0, 0, 0])), b = piv(-0.26, s * 0.038, () => { met('dur', sweep([V(0, 0, 0), V(0, -0.12, 0.004), V(-s * 0.008, -0.24, 0.01)], o.blouse || o.manches ? [0.046, 0.042, 0.037] : [0.037, 0.032, 0.026], 10, 8), o.blouse ? '#fbfcfc' : o.manches ? o.haut : peau, [0, 0, 0]); met('dur', bille(0.04, 12), peau, [-s * 0.008, -0.275, 0.014], { s: [0.75, 1.15, 0.9] }); }, h); return { h, b }; });
     if (o.taille) g.scale.setScalar(o.taille); N.g.add(g); const d = trajet[depart % trajet.length];
-    N.passants.push({ id, g, tete, jambes, bras, trajet, i: (depart + 1) % trajet.length, x: d[0], z: d[1], cap: 0, v: 0, allure: o.allure || 1.05, attente: depart * 0.7, pas: 0, fauteuil: !!o.fauteuil, cache: false, bloque: 0 });
+    N.passants.push({ civil: !o.badge && !o.blouse, id, g, tete, jambes, bras, trajet, i: (depart + 1) % trajet.length, x: d[0], z: d[1], cap: 0, v: 0, allure: o.allure || 1.05, attente: depart * 0.7, pas: 0, fauteuil: !!o.fauteuil, cache: false, bloque: 0 });
   }
   const combine = (p, rot = 0) => dans(p, [0, rot, 0], () => { bloc(0.2, 0.05, 0.22, C.sombre, [0, 0.03, 0], { r: 0.015, rot: [0.12, 0, 0] }); bloc(0.055, 0.045, 0.22, '#33494f', [-0.065, 0.075, 0], { r: 0.018, rot: [0.12, 0, 0] }); for (let i = 0; i < 9; i++) bloc(0.018, 0.01, 0.018, '#e9f1ef', [0.02 + (i % 3) * 0.027, 0.065 - Math.floor(i / 3) * 0.003, -0.03 + Math.floor(i / 3) * 0.028]); });
 
@@ -283,9 +284,9 @@ function mount(boite, opts = {}) {
       o(256, 132, 52, 44, col); o(256, 214, 27, 28, '#fff3e2'); if (nom === 'chouette') { for (const s of [-1, 1]) o(256 + s * 20, 128, 20, 20, '#fff'); g.fillStyle = '#f2a93c'; g.beginPath(); g.moveTo(248, 142); g.lineTo(264, 142); g.lineTo(256, 158); g.fill(); } else { o(256, 150, 24, 18, '#fff3e2'); o(256, 142, 6, 5, '#24363b'); } yeux(256, 127, 20, 7); }
   }); };
   // Mode garde : seulement les urgences (js/urgences3d.js)
-  const kit = opts.garde || opts.bloc || opts.imagerie || opts.dechoc || opts.maternite || opts.nuit ? { C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, fenetre, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit, matr, dormeur, sous: (m, fn) => dans(m[0], m[1], fn), repere: () => M.clone() } : null;
+  const kit = opts.garde || opts.bloc || opts.imagerie || opts.dechoc || opts.maternite || opts.nuit || opts.samu ? { fond: c => { scene.background = new THREE.Color(c); }, C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, fenetre, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit, matr, dormeur, sous: (m, fn) => dans(m[0], m[1], fn), repere: () => M.clone() } : null;
   // Un lieu bâti à part (urgences, bloc) remplace le hall et l'étage
-  const urg = opts.garde ? batirUrgences(kit, gens, on, opts.garde.type === 'pedia') : opts.bloc ? batirBloc(kit, opts.bloc, on) : opts.imagerie ? batirImagerie(kit, opts.imagerie, on) : opts.dechoc ? batirDechoc(kit, opts.dechoc, on) : opts.maternite ? batirMaternite(kit, opts.maternite, on) : opts.nuit ? batirNuit(kit, opts.nuit, on) : null, LIEU = opts.bloc ? 'bloc' : opts.imagerie ? 'imagerie' : opts.dechoc ? 'dechoc' : opts.maternite ? 'maternite' : opts.nuit ? 'nuit' : 'urgences', ENTREE = opts.bloc ? ENTREE_BLOC : opts.imagerie ? ENTREE_IMG : opts.dechoc ? ENTREE_DZ : opts.maternite ? ENTREE_MAT : opts.nuit ? ENTREE_NUIT : ENTREE_URG;
+  const urg = opts.garde ? batirUrgences(kit, gens, on, opts.garde.type === 'pedia') : opts.bloc ? batirBloc(kit, opts.bloc, on) : opts.imagerie ? batirImagerie(kit, opts.imagerie, on) : opts.dechoc ? batirDechoc(kit, opts.dechoc, on) : opts.maternite ? batirMaternite(kit, opts.maternite, on) : opts.nuit ? batirNuit(kit, opts.nuit, on) : opts.samu ? batirSamu(kit, opts.samu, on) : null, LIEU = opts.bloc ? 'bloc' : opts.imagerie ? 'imagerie' : opts.dechoc ? 'dechoc' : opts.maternite ? 'maternite' : opts.nuit ? 'nuit' : opts.samu ? 'samu' : 'urgences', ENTREE = opts.bloc ? ENTREE_BLOC : opts.imagerie ? ENTREE_IMG : opts.dechoc ? ENTREE_DZ : opts.maternite ? ENTREE_MAT : opts.nuit ? ENTREE_NUIT : opts.samu ? entreeSamu(opts.samu.lieu) : ENTREE_URG;
   if (!urg) {
   // ───────── Étage du service ─────────
   const FIN = 29;
@@ -461,6 +462,7 @@ function mount(boite, opts = {}) {
   function anime(L, dt) {
     if (L.asc) L.asc.passe = 0;
     L.passants.forEach((p, n) => {
+      if (p.chute) return;
       const c = p.trajet[p.i], dx = c[0] - p.x, dz = c[1] - p.z, d = Math.hypot(dx, dz), quitte = p.trajet[(p.i + p.trajet.length - 1) % p.trajet.length]; let but = 0;
       if (p.attente > 0) { p.attente -= dt; if (quitte[3] === 'asc') { p.cache = p.attente > 1 && p.attente < (quitte[2] || 9) - 1.2; if (p.attente < 1.2 || !p.cache) L.asc.passe = 1; } }
       else if (d < (c[2] || c[3] || Math.abs(c[1]) > DZ && niveau === 'etage' ? 0.08 : 0.3) || (d < 0.8 && !c[3] && L.passants.some(q => q !== p && !q.cache && Math.hypot(q.x - c[0], q.z - c[1]) < 0.45))) { p.i = (p.i + 1) % p.trajet.length; p.attente = c[2] || 0; }
@@ -537,7 +539,10 @@ function mount(boite, opts = {}) {
   image1();
   // Commencer ou finir une discussion ; bouge(ms) anime la bouche pendant la réponse
   const parle = id => { discute = id ? Object.values(niveaux).flatMap(q => q.gens).find(q => q.id === id) || null : null; if (!id) pose.tangage = clamp(pose.tangage, -0.15, 0.15); }, bouge = ms => { parleJusqua = t + ms / 1000; };
-  return { maj, aller, dispose, parle, bouge, pose, viser, placer, get niveau() { return niveau; }, get vise() { return vise && vise.id; }, entend, _t: { etape, niveaux, touches, rendu, scene, cam, agir, dessine: () => rendu.render(scene, cam) } };
+  // Surprises : lumière qui baisse, visiteur qui tombe
+  const lumiere = v => { rendu.toneMappingExposure = 1.02 * v; lueur.color.setScalar(v); };
+  const tombe = v => { const L = niveaux[niveau]; if (!v) { for (const n in niveaux) for (const p of niveaux[n].passants) if (p.chute) { p.chute = false; p.g.rotation.x = 0; p.g.position.y = 0; p.attente = 2; } return true; } const l = L.passants.filter(p => p.civil && !p.cache).sort((a, b) => Math.hypot(a.x - pose.x, a.z - pose.z) - Math.hypot(b.x - pose.x, b.z - pose.z)), p = l[0]; if (!p) return false; p.chute = true; p.attente = 1e9; p.v = 0; p.g.rotation.x = -PI / 2; p.g.position.y = 0.16; return true; };
+  return { lumiere, tombe, maj, aller, dispose, parle, bouge, pose, viser, placer, get niveau() { return niveau; }, get vise() { return vise && vise.id; }, entend, _t: { etape, niveaux, touches, rendu, scene, cam, agir, dessine: () => rendu.render(scene, cam) } };
 }
 
 window.Hopital3D = { mount: (...a) => { try { return mount(...a); } catch (e) { console.error('Hôpital 3D indisponible', e); return null; } }, supported, placeLit, DEPART, repousse };

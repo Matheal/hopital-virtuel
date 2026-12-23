@@ -16,7 +16,7 @@ const Perso = (() => {
     if (Hopital.estStage(id) || Maternite.estMat(id)) return ['equipe', 4];
     if (Imagerie.estImg(id)) return ['diag', 3];
     if (Bloc.estBloc(id)) return ['gestes', 4];
-    if (Nuit.estNuit(id) || Dechoc.estDz(id) || Garde.estGarde(id)) return ['sang', 3];
+    if (Nuit.estNuit(id) || Dechoc.estDz(id) || Dechoc.estSm(id) || Garde.estGarde(id)) return ['sang', 3];
     const c = byId(id); if (!c) return null;
     return c.domain ? [PAR_DOMAINE[c.domain], 1] : ['diag', 0.5];
   }

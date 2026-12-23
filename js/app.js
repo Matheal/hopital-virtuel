@@ -83,6 +83,7 @@ function renderHome(keepScroll) {
         <button class="banner room-banner" id="btn-nuit">🌙 <b>${nuitG ? 'Reprendre la garde de nuit.' : 'Garde de nuit.'}</b> ${nuitG ? (nuitG.clos ? 'Ton bilan t’attend' : objectifN(nuitG)) : 'Quatre étages, un téléphone, et c’est toi qu’on appelle'} →</button>
         <button class="banner room-banner" id="btn-mat">🤰 <b>${maternite ? 'Reprendre à la maternité.' : 'Maternité.'}</b> ${maternite ? (maternite.clos ? 'Ton bilan t’attend' : objectifM(maternite)) : 'Lis les tracés, suis une naissance, accueille le bébé, vois les mères'} →</button>
         <button class="banner room-banner" id="btn-dz">🚨 <b>${dechoc ? 'Reprendre au déchocage.' : 'Déchocage.'}</b> ${dechoc ? (dechoc.clos ? 'Ton bilan t’attend' : 'Ton patient t’attend') : 'Un patient en danger, une équipe, et tes ordres en temps réel'} →</button>
+        <button class="banner room-banner" id="btn-sm">🚑 <b>${samu ? 'Reprendre avec le SAMU.' : 'SAMU.'}</b> ${samu ? (samu.clos ? 'Ton bilan t’attend' : objectifSm(samu)) : 'Réponds à l’appel, pars en ambulance, soigne sur place et choisis l’hôpital'} →</button>
         <button class="banner room-banner" id="btn-bloc">😷 <b>${bloc ? 'Reprendre au bloc.' : 'Bloc opératoire.'}</b> ${bloc ? esc(BLOC_CAS[bloc.op].t) : 'Trois interventions à suivre, du vestiaire à la salle de réveil : asepsie, check-list, aide opératoire'} →</button>
         <button class="banner room-banner" id="btn-img">🩻 <b>${imagerie ? 'Reprendre à l’imagerie.' : 'Imagerie.'}</b> ${imagerie ? objectifI(imagerie) : 'Lis de vrais clichés, conclus, et téléphone quand ça presse'} →</button>
         <button class="banner room-banner" id="btn-ecoute">🎧 <b>Bruits d’auscultation.</b> Écoute chaque souffle et chaque bruit respiratoire, avec sa définition →</button>
@@ -121,6 +122,7 @@ function renderHome(keepScroll) {
   document.getElementById('btn-nuit').onclick = renderNuitAccueil;
   document.getElementById('btn-mat').onclick = renderMaterniteAccueil;
   document.getElementById('btn-dz').onclick = renderDechocAccueil;
+  document.getElementById('btn-sm').onclick = renderSamuAccueil;
   document.getElementById('btn-bloc').onclick = renderBlocAccueil;
   document.getElementById('btn-img').onclick = renderImagerieAccueil;
   document.getElementById('btn-ecoute').onclick = renderEcoute;
@@ -935,7 +937,7 @@ const fmtPts = n => (Math.round(n * 100) / 100).toString().replace('.', ',');
 const $modal = document.getElementById('modal'), $mbody = document.getElementById('modal-body');
 function openModal(html) { $mbody.innerHTML = html; $modal.hidden = false; }
 function closeModal() { $modal.hidden = true; $mbody.innerHTML = ''; $modal.querySelector('.modal-card').classList.remove('wide'); }
-$modal.addEventListener('click', e => { if (e.target === $modal) closeModal(); });
+$modal.addEventListener('click', e => { if (e.target === $modal && !$modal.dataset.surp) closeModal(); });
 
 function confirmModal(text, okLabel, onOk) {
   openModal(`<p>${esc(text)}</p><div class="row"><button class="btn" id="m-cancel">Annuler</button><button class="btn primary" id="m-ok">${esc(okLabel)}</button></div>`);
@@ -994,7 +996,7 @@ function renderChambres() {
   window.scrollTo(0, 0);
 }
 // Remise à zéro : scores, XP, grades, badges, série de jours, garde et semaine d'interne en cours. Les réglages, le compte et les groupes sont gardés.
-function effaceSuivi() { perso.faits = {}; if (perso.maj) sauvePerso(); store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); bloc = null; store.set('bloc', null); imagerie = null; store.set('imagerie', null); dechoc = null; store.set('dechoc', null); maternite = null; store.set('maternite', null); nuitG = null; store.set('nuit', null); stage = null; store.set('hopital', null); autresStages = {}; store.set('hopitalAutres', null); delete settings.stetho; saveSettings(); }
+function effaceSuivi() { perso.faits = {}; if (perso.maj) sauvePerso(); store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); bloc = null; store.set('bloc', null); imagerie = null; store.set('imagerie', null); dechoc = null; store.set('dechoc', null); samu = null; store.set('samu', null); maternite = null; store.set('maternite', null); nuitG = null; store.set('nuit', null); stage = null; store.set('hopital', null); autresStages = {}; store.set('hopitalAutres', null); delete settings.stetho; saveSettings(); }
 function reinitialiser() {
   const n = Object.keys(progress).length, quoi = `Tu repars de zéro : ${n ? `${n} score${n > 1 ? 's' : ''}, ` : 'scores, '}XP, grade, badges, série de jours, histoire, garde et semaine d’interne en cours seront effacés. C’est définitif. Tes réglages sont gardés. `;
   confirmModal(quoi + (Cloud.loggedIn ? 'Ça vaut aussi pour ton compte, donc pour tes autres appareils et ton classement entre amis.' : Cloud.enabled ? 'Tu n’es pas connecté·e : si tu as un compte, connecte-toi d’abord, sinon ses anciens scores reviendront à la prochaine connexion.' : ''), 'Tout effacer', async () => {
@@ -1014,11 +1016,13 @@ function openSettings() {
     ${row('autoSend', 'Envoi automatique après dictée', 'Ta phrase dictée est envoyée dès que tu as fini de parler.')}
     ${row('timed', 'Chronomètre', 'Stations chronométrées comme à l’ECOS.')}
     ${row('ai', 'IA si l’app ne comprend pas', 'Avec un compte connecté : une phrase non comprise est envoyée à Google Gemini (offre gratuite), qui choisit l’action correspondante. Seule la phrase est envoyée, jamais ton nom.')}
+    ${Surprises.reglage()}
     ${row('help', 'Aide pendant la station', 'Affiche la liste de ce que l’app reconnaît (désactivé = conditions réelles).')}
     <div class="row" style="justify-content:space-between;margin-top:12px">
       <button class="btn danger" id="reset">Repartir de zéro</button>
       <button class="btn primary" id="m-close">Fermer</button></div>`);
   $mbody.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { settings[i.dataset.k] = i.checked; saveSettings(); });
+  Surprises.brancher();
   $mbody.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => {
     setTheme(b.dataset.themeSet);
     $mbody.querySelectorAll('[data-theme-set]').forEach(x => x.classList.toggle('on', x === b));
@@ -1032,6 +1036,7 @@ chargeGarde();
 chargeBloc();
 chargeImagerie();
 chargeDechoc();
+chargeSamu();
 chargeMaternite();
 chargeNuit();
 chargeStage();

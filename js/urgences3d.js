@@ -9,17 +9,8 @@ const AT = 9, FOND = 21, ZA = 4.6, ZC = 1.7, ZB = 5.8; // fin de la salle d'atte
 const ATTENTE = [[1.8, -1], [4.3, -1], [6.8, -1], [2.2, 1], [4.8, 1]], BOX = [[9, -1], [13, -1], [17, -1], [13, 1], [17, 1]];
 export const ENTREE = { niveau: 'urgences', x: 1.0, z: 0, lacet: -PI / 2, tangage: -0.02 };
 
-export function batirUrgences(k, gens, on, pedia) {
-  const { C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit } = k;
-  const ROUGE = C.vert, etats = {}; let L;
-  const nuit = canvasTex(1024, 384, (g, w, h) => {
-    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#0b1530'); s.addColorStop(1, '#2c3a63'); g.fillStyle = s; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#f6edc6'; g.beginPath(); g.arc(800, 70, 26, 0, 7); g.fill(); for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(i * 173 % w, i * 61 % 170, 2, 2); }
-    for (let i = 0; i < 15; i++) { const x = i * 72 + 4, t = 150 + i * 47 % 90, b = 54 + i * 13 % 14; g.fillStyle = i % 2 ? '#131d38' : '#1a2646'; g.fillRect(x, t, b, h - t); for (let j = 0; j < 14; j++) if ((j * 7 + i * 3) % 5 < 2) { g.fillStyle = '#ffd98a'; g.fillRect(x + 9 + j % 2 * 22, t + 12 + (j >> 1) * 26, 10, 12); } }
-  });
-
-  // ───────── Quelqu'un d'assis, tourné vers +z, siège à l'origine ─────────
-  function assis(o, age = 40) {
+// ───────── Quelqu'un d'assis, tourné vers +z, siège à l'origine (sert aussi au SAMU) ─────────
+export const assisDe = ({ objet, met, tube, bille, bloc, visage }) => function assis(o, age = 40) {
     const peau = o.peau || '#e3b08c', e = age >= 15 ? 1 : 0.5 + 0.034 * age, g = new THREE.Group();
     const corps = objet(() => {
       met('dur', loft([[0, 0.17, 0.125, 0.125], [0.15, 0.162, 0.115, 0.11], [0.3, 0.155, 0.112, 0.098], [0.48, 0.188, 0.12, 0.1], [0.585, 0.165, 0.085, 0.085], [0.635, 0.062, 0.055, 0.055]], 20, 20), o.haut, [0, 0, 0]); met('dur', tube(0.05, 0.12, 0.047), peau, [0, 0.655, 0]);
@@ -29,7 +20,18 @@ export function batirUrgences(k, gens, on, pedia) {
       }
     });
     const tete = visage(o, peau); tete.position.y = 0.662; tete.rotation.x = o.penche || 0.08; tete.scale.setScalar(1 + (1 - e) * 0.5); g.add(corps, tete); g.scale.setScalar(e); g.position.set(0, 0.5, -0.02); const q = new THREE.Group(); q.add(g); return q;
-  }
+  };
+
+export function batirUrgences(k, gens, on, pedia) {
+  const { C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit } = k;
+  const ROUGE = C.vert, etats = {}; let L;
+  const nuit = canvasTex(1024, 384, (g, w, h) => {
+    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#0b1530'); s.addColorStop(1, '#2c3a63'); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f6edc6'; g.beginPath(); g.arc(800, 70, 26, 0, 7); g.fill(); for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(i * 173 % w, i * 61 % 170, 2, 2); }
+    for (let i = 0; i < 15; i++) { const x = i * 72 + 4, t = 150 + i * 47 % 90, b = 54 + i * 13 % 14; g.fillStyle = i % 2 ? '#131d38' : '#1a2646'; g.fillRect(x, t, b, h - t); for (let j = 0; j < 14; j++) if ((j * 7 + i * 3) % 5 < 2) { g.fillStyle = '#ffd98a'; g.fillRect(x + 9 + j % 2 * 22, t + 12 + (j >> 1) * 26, 10, 12); } }
+  });
+
+  const assis = assisDe(k);
   const bebe = (o) => objet(() => { met('dur', new THREE.CapsuleGeometry(0.075, 0.2, 6, 14), o.haut, [0.03, 0.75, 0.2], { rot: [0, 0, PI / 2 - 0.35] }); met('dur', bille(0.072, 18), o.peau, [-0.13, 0.84, 0.2]); met('dur', bille(0.074, 16), o.cheveux, [-0.142, 0.853, 0.188], { s: [0.98, 0.98, 0.98] }); for (const s of [-1, 1]) met('dur', bille(0.008, 8), '#2a2a2e', [-0.135 + s * 0.024, 0.85, 0.268]); });
   const chaise = (c = C.ciel) => objet(() => siegeNu(c));
   const siegeNu = c => { bloc(0.52, 0.09, 0.5, c, [0, 0.45, 0], { r: 0.035 }); bloc(0.52, 0.5, 0.08, c, [0, 0.75, -0.24], { r: 0.035, rot: [-0.12, 0, 0] }); for (const a of [-0.2, 0.2]) for (const b of [-0.18, 0.18]) met('dur', tube(0.018, 0.42), C.metal, [a, 0.21, b]); tache(0.8, 0.8, 0, 0); };

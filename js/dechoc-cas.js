@@ -23,7 +23,7 @@ const ACTES = {
   attelle: ['Immobilisation du membre', '\\battelle\\b|\\bimmobilis\\w*( \\w+){0,3} (jambe|cuisse|membre|cou|rachis)|\\bcollier\\b|\\btraction\\b', 40, 'as', { fait: 'C’est immobilisé.' }],
   isol: ['Précautions gouttelettes', '\\bisol\\w*|\\bgouttelettes?\\b|\\b(mets?|mettez|mettre|mettons|port\\w*|tout le monde)( \\w+){0,3} masques?( chirurgica\\w*)?\\b(?! (a|haute|o2))', 8, 'as', { fait: 'Tout le monde a un masque, la porte est fermée.' }],
   objet: ['Objet dans la bouche', '\\b(mets?|mettre|mettez|glisse\\w*|coince\\w*|place\\w*)( \\w+){0,4} (dans|entre) (la |sa |les |ses )?(bouche|dents|machoires?)|\\bouvr\\w*( \\w+){0,2} (bouche|machoires?) de force|\\btien\\w*( \\w+){0,3} (langue|bras|jambes)( \\w+)? de force|\\bmaintien\\w*( \\w+){0,2} de force', 5, 'as', { fait: 'On n’y arrive pas, il serre les dents.' }],
-  assis: ['Patient assis ou levé', '\\bassi(s|e|ed\\w*|eds|ez)\\b|\\bmets?( \\w+){0,2} debout|\\bdemi ?assi\\w*|\\bredress\\w*', 8, 'as', { fait: 'Le dossier est relevé.' }],
+  assis: ['Patient assis ou levé', '\\bassi(se?|e|ed\\w*|eds|ez)\\b|\\bassey\\w*|\\bassoi\\w*|\\bmets?( \\w+){0,2} debout|\\bdemi ?assi\\w*|\\bredress\\w*', 8, 'as', { fait: 'Le dossier est relevé.' }],
   // ── Médicaments ──
   adre: ['Adrénaline', '\\badrenaline\\b|\\badre\\b|\\bepinephrine\\b', 12, 'ide', { rep: 1, dose: { u: 'mg' } }],
   norad: ['Noradrénaline', '\\bnorad\\w*|\\bnora\\b|\\bvasopresseurs?\\b|\\blevophed\\b', 60, 'ide', { iv: 1, fait: 'La noradrénaline est branchée à la seringue électrique.' }],
@@ -31,7 +31,7 @@ const ACTES = {
   atrop: ['Atropine', '\\batropine\\b', 12, 'ide', { iv: 1, rep: 1, fait: 'Atropine passée.' }],
   calc: ['Calcium', '\\bcalcium\\b|\\bgluconate\\b|\\bcacl2?\\b|\\bchlorure de ca', 30, 'ide', { iv: 1, rep: 1, fait: 'Le calcium est passé.' }],
   insu: ['Insuline et glucose', '\\binsulin\\w*|\\bactrapid\\b|\\bnovorapid\\b|\\bumuline\\b', 40, 'ide', { iv: 1, fait: 'L’insuline est branchée.' }],
-  gluc: ['Glucose', '\\bg(10|30)\\b|\\bglucos\\w*|\\bserum glucose|\\bresucr\\w*|\\bg ?30 ?%?', 20, 'ide', { iv: 1, fait: 'Le glucose est passé.' }],
+  gluc: ['Glucose', '\\bg(10|30)\\b|\\bglucos\\w*|\\bserum glucose|\\bresucr\\w*|\\bsucre( \\w+){0,3} (veine|perfusion|intraveineux)\\b|\\bg ?30 ?%?', 20, 'ide', { iv: 1, fait: 'Le glucose est passé.' }],
   salbu: ['Salbutamol en aérosol', '\\bsalbutamol\\b|\\bventoline\\b|\\bterbutaline\\b|\\bbricanyl\\b|\\baerosol\\w*|\\bnebulis\\w*|\\bbeta ?2', 25, 'ide', { rep: 1, fait: 'L’aérosol tourne.' }],
   bicar: ['Bicarbonate', '\\bbicar\\w*|\\balcalinis\\w*', 60, 'ide', { iv: 1, fait: 'Le bicarbonate passe.' }],
   kayex: ['Résine échangeuse', '\\bkayexalate\\b|\\bresines?\\b|\\bpatiromer\\b|\\blokelma\\b', 40, 'ide', { fait: 'C’est donné, mais ça agira dans plusieurs heures.' }],
@@ -68,7 +68,7 @@ const ACTES = {
   tdm: ['Scanner', '\\bscanners?\\b|\\btdm\\b|\\bbody ?scan\\b', 20, 'as', { ex: 1, rep: 1 }],
   pl: ['Ponction lombaire', '\\bponction lombaire\\b|\\bpl\\b', 60, 'med', { fait: 'On installe le matériel de ponction lombaire.' }],
   eeg: ['EEG', '\\beeg\\b|\\belectroencephalo\\w*', 20, 'ide', { fait: 'L’EEG est demandé, il sera fait en réanimation.' }],
-  histo: ['Histoire du patient', '\\bantecedents?\\b|\\ballergi(e|es|que)\\b.*\\?|\\btraitements? (habituel|en cours|a la maison)|\\b(famille|temoins?|proches?|pompiers?)\\b|\\bque s est il passe|\\bqu est ce qui s est passe|\\bdepuis (quand|combien)|\\bprend( il| elle)?( des)? (medicaments|traitement)|\\bpoids\\b|\\bpese\\b', 10, 'as', { ex: 1, rep: 1 }],
+  histo: ['Histoire du patient', '\\bantecedents?\\b|\\ballergi(e|es|que)\\b.*\\?|\\btraitements? (habituel|en cours|a la maison)|\\b(famille|temoins?|proches?|pompiers?)\\b|\\bque s est il passe|\\bqu est ce qui s est passe|\\bdepuis (quand|combien)|\\bprend( il| elle)?( \\w+){0,3} (medicaments?|traitements?)|\\b(ses|son|quels?|quel est (le|son)) (traitements?|medicaments?)\\b|\\bpoids\\b|\\bpese\\b', 10, 'as', { ex: 1, rep: 1 }],
   // ── Appels ──
   rea: ['Appel de la réanimation', '\\brea(nimat\\w*)?\\b(?! cardio)|\\breanimation\\b(?! cardio)|\\brenforts?\\b|\\bsenior\\b|\\banesthesiste\\b', 20, 'as', { fait: 'La réanimation est prévenue, ils préparent un lit.' }],
   cardio: ['Appel du cardiologue', '\\bcardiolog\\w*|\\bcoro\\w*|\\bangioplast\\w*|\\bsalle de cath\\w*', 20, 'as', { fait: 'Le cardiologue de garde a l’appel.' }],

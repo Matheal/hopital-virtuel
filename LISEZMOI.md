@@ -57,6 +57,10 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/dechoc-cas.js` | Déchocage : les ordres compris par l'équipe et les sept patients (évolution, résultats, attendus, erreurs, sources) |
 | `js/dechoc.js` | Déchocage : lecture des ordres, temps réel, arrêt cardiaque, notation, scope et écrans |
 | `js/dechoc3d.js` | La salle de déchocage en 3D |
+| `js/samu-cas.js` | SAMU : gestes du terrain, sacs, questions et conseils de l'appel, les huit sorties |
+| `js/samu.js` | SAMU : appel, route, soins sur place, transport, bilan et écrans (avec le moteur du déchocage) |
+| `js/samu3d.js` | SAMU : la régulation, l'ambulance et les huit lieux en 3D |
+| `js/surprises.js` | Les événements surprises : contenu, fréquence (Aucune, Rares, Fréquentes) et affichage ; jamais pendant une station |
 | `js/maternite-cas.js` | Maternité : tracés du cœur fœtal, accouchements, nouveau-nés, suites de couches, sources |
 | `js/maternite.js` | Maternité : dessin des tracés, notation et écrans |
 | `js/maternite3d.js` | La maternité en 3D : salle de naissance, accueil du nouveau-né, chambres, poste de soins |
