@@ -38,7 +38,7 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/sounds.js` | Lecture des sons : auscultation, scope, matériel |
 | `js/carriere.js` | Carrière : XP, grades, services éclairés, badges, série de jours (tout est recalculé à partir des scores) |
 | `js/garde.js` | Mode garde : priorités de tri des patients (`TRI`), déroulé, salle d'attente et bilan |
-| `js/rooms-garde.js` | Chambres 3D propres au Mode garde (les autres patients reprennent `js/rooms.js`) |
+| `js/rooms-garde.js` | Chambres 3D des cas complets, en garde ou lancés seuls (les autres patients reprennent `js/rooms.js`) |
 | `js/ecoute.js` | Page « Bruits d'auscultation » : écouter chaque bruit avec son tracé |
 | `js/voice.js` | Dictée vocale et voix du patient (gratuites, intégrées au navigateur) |
 | `js/app.js` | Interface : hôpital, porte de station, station, débrief |
@@ -60,7 +60,7 @@ Copie un bloc `C({...})` d'un fichier de `js/cases/` (ex. `neuro-1.js`), change 
 - Modèle de tête « Face Cap » de Bannaflak (bannaflak.com/face-cap), fourni avec les exemples de Three.js : `models/facecap.glb`.
 - Réglage par cas avec le champ `look` : `{ skin: '#f0c2a6', pain: 0–1, flush: 0–1, sweat: 0–1, palsy: 'R', reliefBy: ['tt_…'] }`.
   Cyanose, pâleur, somnolence, dyspnée et arrêt sont calculés automatiquement à partir des constantes.
-- Les enfants de moins de 15 ans ont un modèle 3D à leur âge dans les stations d'examen de la chambre 3D ; dans les autres stations, l'icône classique reste affichée.
+- Les enfants de moins de 15 ans ont un modèle 3D à leur âge dans la chambre 3D (stations d'examen, cas complets, gardes) ; dans les autres stations et en mode « Rapide », l'icône classique reste affichée.
 - Désactivable dans ⚙️ Réglages → « Patient en 3D ».
 
 ## Comptes, amis et défis

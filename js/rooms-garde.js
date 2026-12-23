@@ -1,4 +1,4 @@
-// Chambres 3D des patients du Mode garde qui n'ont pas de station d'examen en chambre (les autres reprennent js/rooms.js).
+// Chambres 3D des cas complets (Mode garde et cas lancés seuls) qui n'ont pas de station d'examen en chambre (les autres reprennent js/rooms.js).
 // Mêmes règles : percu = ce qu'on ressent, SANS conclure ; constats = ce que l'étudiant doit dire lui-même.
 // Signes visibles ajoutés : ictere, mollet (côté gonflé), facePeri (paralysie faciale périphérique), convulse, brasBrules, plaieMain, cheville, bosseAine, court (jambe raccourcie),
 // sequence : gestes montrés l'un après l'autre pendant l'examen neurologique.
@@ -384,5 +384,7 @@ const ROOMS_GARDE = (() => {
   return R;
 })();
 
-// Chambre d'un patient de garde : celle écrite ci-dessus, sinon celle de sa station d'examen.
+// Chambre d'un cas complet, en garde ou lancé seul : celle écrite ci-dessus, sinon celle de sa station d'examen.
 const chambreGarde = id => { const r = ROOMS_GARDE[id] || ROOMS[id + '~examen']; return r ? { ...r, garde: true } : null; };
+// Chambre de n'importe quelle station : station d'examen (js/rooms.js) ou cas complet. null : écran classique.
+const chambreDe = id => ROOMS[id] || chambreGarde(id);

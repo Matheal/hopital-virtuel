@@ -21,7 +21,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('hv.' + k)) ?? d; } catch { return d; } },
   set(k, v) { localStorage.setItem('hv.' + k, JSON.stringify(v)); },
 };
-const settings = Object.assign({ p3d: true, tts: true, autoSend: true, help: false, timed: true, ai: true, room: true, sfx: true, bips: true }, store.get('settings', {}));
+const settings = Object.assign({ p3d: true, tts: true, autoSend: true, help: false, timed: true, ai: true, room: true, sfx: true, bips: true, rapide: false }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 let progress = store.get('progress', {});
 let filter = store.get('filter', 'all');
@@ -328,6 +328,8 @@ function vignetteHtml(c) {
 function renderBrief(id) {
   const c = byId(id), s = SVC[c.service], d = c.domain ? DOMAINS[c.domain] : null;
   const p = progress[c.id];
+  // Cas complet : chambre 3D par défaut, ou écran classique (« Rapide ») où le résultat de l'examen est donné
+  const choix = settings.p3d && settings.room && !!chambreGarde(c.id);
   $app.innerHTML = `
   <div class="brief">
     <button class="btn ghost" id="back">← ${esc(c.short)}</button>
@@ -347,6 +349,7 @@ function renderBrief(id) {
         <div class="tips">💬 Parle ou écris comme en vrai${c.stationType === 'SANS' ? ' : énonce à voix haute ton raisonnement (« je demande un ECG pour… », « je mets en place… »)' : ' : interroge, examine (« j\'ausculte… »), explique'}. Rien n'est proposé, comme le jour J.
           ${Voice.canListen() ? '' : '<br>🎤 La dictée vocale n’est pas disponible dans ce navigateur (utilise Safari ou Chrome).'}</div>
       </div>
+      ${choix ? `<div class="door-mode"><div class="seg" role="group" aria-label="Façon de jouer"><button data-rapide="">🎮 Chambre 3D</button><button data-rapide="1">⚡ Rapide</button></div><span class="small muted" id="mode-txt"></span></div>` : ''}
       <div class="door-foot">
         <label class="toggle"><input type="checkbox" id="opt-timed" ${settings.timed ? 'checked' : ''}> Chronomètre</label>
         <label class="toggle"><input type="checkbox" id="opt-tts" ${settings.tts ? 'checked' : ''}> Voix à haute voix</label>
@@ -358,7 +361,12 @@ function renderBrief(id) {
   document.getElementById('back').onclick = () => renderPatient(c.caseId || c.id);
   document.getElementById('opt-timed').onchange = e => { settings.timed = e.target.checked; saveSettings(); };
   document.getElementById('opt-tts').onchange = e => { settings.tts = e.target.checked; saveSettings(); };
-  document.getElementById('enter').onclick = () => startStation(id);
+  const modeUi = () => {
+    $app.querySelectorAll('[data-rapide]').forEach(b => { const on = !!b.dataset.rapide === !!settings.rapide; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    document.getElementById('mode-txt').textContent = settings.rapide ? 'Écran classique : le résultat de l’examen t’est donné.' : 'Tu examines le patient et tu dis toi-même ce que tu trouves.';
+  };
+  if (choix) { modeUi(); $app.querySelectorAll('[data-rapide]').forEach(b => b.onclick = () => { settings.rapide = !!b.dataset.rapide; saveSettings(); modeUi(); }); }
+  document.getElementById('enter').onclick = () => startStation(id, choix && settings.rapide ? { classic: true } : {});
   window.scrollTo(0, 0);
 }
 
@@ -375,11 +383,11 @@ function startStation(id, opts = {}) {
   if (opts.vitals) Object.assign(st.v, opts.vitals); // garde : patient aggravé par l'attente
   const speakerLabel = c.speaker ? c.speaker.label : shortName(c);
   const noPatient = c.stationType === 'SANS';
-  const use3d = !noPatient && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && (opts.garde ? chambreGarde(c.id) : ROOMS[c.id]))) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
+  const use3d = !noPatient && settings.p3d && (c.patient.age >= 15 || (settings.room && !opts.classic && chambreDe(c.id))) && c.format !== 'interpretation' && !!(window.Patient3D ? Patient3D.supported() : true);
   const hasMon = !!c.vitals;
-  // Chambre 3D jouable (js/room3d.js) pour les stations décrites dans js/rooms.js ; sinon affichage classique.
-  const room = !opts.classic && use3d && settings.room && (opts.garde ? chambreGarde(c.id) : ROOMS[c.id]) || null;
-  if (room && room.v && !(opts.garde && c.vitals)) Object.assign(st.v, room.v); // consultation sans constantes de départ : pouls et respiration du patient 3D
+  // Chambre 3D jouable (js/room3d.js) pour les stations d'examen (js/rooms.js) et les cas complets (js/rooms-garde.js) ; sinon affichage classique.
+  const room = !opts.classic && use3d && settings.room && chambreDe(c.id) || null;
+  if (room && room.v && !(room.garde && c.vitals)) Object.assign(st.v, room.v); // consultation sans constantes de départ : pouls et respiration du patient 3D
   $app.innerHTML = `
   <div class="station${use3d ? ' has3d' : ''}${room ? ' room' : ''}">
     <header class="st-top">
@@ -948,7 +956,7 @@ function openSettings() {
     <div class="setting"><span>Thème<small>Clair, sombre, ou comme ton appareil.</small></span>
       <span class="seg" role="group" aria-label="Thème">${['auto', 'light', 'dark'].map(t => `<button data-theme-set="${t}" class="${theme === t ? 'on' : ''}">${{ auto: 'Auto', light: 'Clair', dark: 'Sombre' }[t]}</button>`).join('')}</span></div>
     ${row('p3d', 'Patient en 3D', 'Visage réaliste animé (désactive-le si ton appareil rame).')}
-    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations 🎮 (tous les examens cliniques, adultes et enfants).')}
+    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations d’examen, les cas complets et les gardes, adultes et enfants.')}
     ${row('sfx', 'Sons de la chambre', 'Auscultation, bips du scope, matériel. Un casque aide beaucoup.')}
     ${row('tts', 'Voix du patient', 'Le patient répond à voix haute (synthèse vocale de l’appareil).')}
     ${row('autoSend', 'Envoi automatique après dictée', 'Ta phrase dictée est envoyée dès que tu as fini de parler.')}
