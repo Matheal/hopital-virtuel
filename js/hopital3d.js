@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from '../vendor/three/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from '../vendor/three/jsm/utils/BufferGeometryUtils.js';
 import { roundBox, sweep, loft, canvasTex } from './room3d.js';
-import { batirUrgences, ENTREE } from './urgences3d.js';
+import { batirUrgences, ENTREE as ENTREE_URG } from './urgences3d.js';
+import { batirBloc, ENTREE_BLOC } from './bloc3d.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -40,6 +41,7 @@ function mount(boite, opts = {}) {
   if (!supported()) return null;
   const svc = opts.service || { id: 'interne', nom: 'Médecine interne', etage: '3', etages: [], equipe: {} }, cardio = svc.id === 'cardio', pneumo = svc.id === 'pneumo', neuro = svc.id === 'neuro', pedia = svc.id === 'pedia', nomDe = (q, d) => ((svc.equipe || {})[q] || {}).nom || d;
   const TON = cardio ? '#1f4f86' : pneumo ? '#4b3684' : neuro ? '#8a4313' : pedia ? '#8d2a55' : '#17695f', TEINTES = { ...C }; if (cardio) Object.assign(C, { haut: '#e1ecf7', bas: '#8db7dd', vert: '#2f6fb3', ciel: '#a9cbe8' }); if (pneumo) Object.assign(C, { haut: '#ece8f5', bas: '#b2a2d8', vert: '#6a4fae', ciel: '#cdc0ea' }); if (neuro) Object.assign(C, { haut: '#faeee0', bas: '#e6b98c', vert: '#b8611f', ciel: '#f2d2ae' }); if (pedia) Object.assign(C, { haut: '#fff7df', bas: '#f7d57e', vert: '#c23a6e', ciel: '#f7bfcf' }); // chaque étage a sa couleur ; le hall garde celle de l'hôpital
+  if (opts.bloc) Object.assign(C, { haut: '#e8f1f3', bas: '#9cc6d3', vert: '#4f93b0', ciel: '#b9dbe6' });
   if (opts.garde) Object.assign(C, { haut: '#eef3f6', bas: '#8fb3c7', vert: '#b9362d', ciel: '#bcd4e0' });
   const on = opts.on || {}, muets = opts.muets || new Set(), sons = opts.sons || null; let gens = opts.patients || [];
   let rendu; try { rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch { return null; }
@@ -211,11 +213,13 @@ function mount(boite, opts = {}) {
 
   // ───────── Collègues : un corps debout qui respire, une tête qui suit du regard ─────────
   const visage = (o, peau) => objet(() => {
-    met('dur', bille(0.106, 24), peau, [0, 0.12, 0.004], { s: [0.92, 1.16, 1.02] }); met('dur', bille(0.112, 22), o.cheveux, [0, 0.15, -0.024], { s: [0.99, 1.06, 1.0] }); met('dur', bille(0.1, 20), o.cheveux, [0.012, 0.212, 0.038], { s: [0.86, 0.3, 0.72], rot: [0.42, 0, -0.1] });
+    met('dur', bille(0.106, 24), peau, [0, 0.12, 0.004], { s: [0.92, 1.16, 1.02] }); met('dur', bille(0.112, 22), o.coiffe || o.cheveux, [0, 0.15, -0.024], { s: [0.99, 1.06, 1.0] }); met('dur', bille(0.1, 20), o.coiffe || o.cheveux, [0.012, 0.212, 0.038], { s: [0.86, 0.3, 0.72], rot: [0.42, 0, -0.1] });
     if (o.chignon) met('dur', bille(0.05, 14), o.cheveux, [0, 0.215, -0.115]); if (o.longs) for (const s of [-1, 1]) met('dur', sweep([V(s * 0.085, 0.2, -0.02), V(s * 0.108, 0.09, -0.02), V(s * 0.095, -0.02, -0.02)], [0.04, 0.036, 0.018], 10, 8), o.cheveux, [0, 0, 0]);
     for (const s of [-1, 1]) { met('dur', bille(0.0165, 12), '#ffffff', [s * 0.037, 0.132, 0.093], { s: [1.15, 0.85, 0.6] }); met('dur', bille(0.0095, 10), '#2c2320', [s * 0.036, 0.132, 0.1015], { s: [1, 1, 0.6] }); bloc(0.034, 0.0065, 0.008, o.sourcils || o.cheveux, [s * 0.038, 0.162, 0.102], { rot: [0, s * 0.3, -s * 0.02] }); if (!o.longs) met('dur', bille(0.02, 10), peau, [s * 0.098, 0.115, 0], { s: [0.5, 1.2, 0.9] }); }
     met('dur', new THREE.TorusGeometry(0.026, 0.0034, 6, 16, PI * 0.62), '#9c4a44', [0, 0.09, 0.1035], { rot: [0.2, 0, PI * 1.19] });
     met('dur', bille(0.0155, 12), peau, [0, 0.103, 0.111], { s: [0.95, 1.1, 1.1] });
+    if (o.coiffe) { met('dur', bille(0.121, 22), o.coiffe, [0, 0.172, -0.022], { s: [1, 0.92, 1.04] }); met('dur', new THREE.TorusGeometry(0.108, 0.012, 8, 26), o.coiffe, [0, 0.182, 0.004], { rot: [PI / 2 - 0.12, 0, 0] }); }
+    if (o.masque) { met('dur', bille(0.075, 18), '#a9d3e2', [0, 0.078, 0.05], { s: [1.08, 0.82, 0.98] }); for (const s of [-1, 1]) bloc(0.006, 0.006, 0.1, '#e8f3f6', [s * 0.09, 0.1, 0.03], { rot: [0.1, 0, 0] }); }
     if (o.lunettes) { for (const s of [-1, 1]) met('dur', new THREE.TorusGeometry(0.025, 0.0032, 6, 20), C.sombre, [s * 0.037, 0.131, 0.108]); bloc(0.022, 0.004, 0.004, C.sombre, [0, 0.134, 0.111]); }
     });
   function personne(id, p, rot, o, nom) {
@@ -224,10 +228,10 @@ function mount(boite, opts = {}) {
       for (const s of [-1, 1]) {
         met('dur', sweep([V(s * 0.085, 0.88, 0), V(s * 0.095, 0.48, 0.012), V(s * 0.095, 0.08, 0)], [0.09, 0.072, 0.06], 12, 10), o.pantalon, [0, 0, 0]); bloc(0.1, 0.075, 0.25, o.chaussures || '#f4f6f5', [s * 0.097, 0.04, 0.045], { r: 0.03 });
         const e = V(s * 0.185, 1.345, 0), c = V(s * 0.25, 1.1, -0.015), m = o.tient ? V(s * 0.1, 1.03, 0.235) : V(s * 0.225, 0.86, 0.06);
-        met('dur', sweep([e, c.clone().lerp(e, 0.45), c], [0.062, 0.054, 0.047], 10, 8), o.blouse ? '#fbfcfc' : o.haut, [0, 0, 0]); met('dur', sweep([c, c.clone().lerp(m, 0.5), m], o.blouse ? [0.047, 0.043, 0.04] : [0.036, 0.031, 0.025], 10, 8), o.blouse ? '#fbfcfc' : peau, [0, 0, 0]); met('dur', bille(0.04, 12), peau, [m.x, m.y - (o.tient ? 0 : 0.035), m.z + 0.012], { s: [0.75, 1.15, 0.9] });
+        met('dur', sweep([e, c.clone().lerp(e, 0.45), c], [0.062, 0.054, 0.047], 10, 8), o.blouse ? o.casaque || '#fbfcfc' : o.haut, [0, 0, 0]); met('dur', sweep([c, c.clone().lerp(m, 0.5), m], o.blouse ? [0.047, 0.043, 0.04] : [0.036, 0.031, 0.025], 10, 8), o.blouse ? o.casaque || '#fbfcfc' : peau, [0, 0, 0]); met('dur', bille(0.04, 12), o.gants || peau, [m.x, m.y - (o.tient ? 0 : 0.035), m.z + 0.012], { s: [0.75, 1.15, 0.9] });
       }
       met('dur', loft([[0.80, 0.165, 0.115, 0.115], [0.95, 0.158, 0.105, 0.105], [1.1, 0.152, 0.11, 0.095], [1.28, 0.188, 0.12, 0.1], [1.385, 0.165, 0.085, 0.085], [1.435, 0.062, 0.055, 0.055]], 24, 24), o.haut, [0, 0, 0]);
-      if (o.blouse) { met('dur', loft([[0.5, 0.215, 0.15, 0.145], [0.85, 0.19, 0.135, 0.13], [1.1, 0.17, 0.127, 0.112], [1.28, 0.203, 0.133, 0.115], [1.385, 0.178, 0.095, 0.096], [1.425, 0.09, 0.05, 0.066]], 24, 26), '#fbfcfc', [0, 0, 0]); bloc(0.012, 0.72, 0.012, '#cfd8da', [0, 0.9, 0.137]); for (const s of [-1, 1]) bloc(0.1, 0.09, 0.012, '#eef2f2', [s * 0.1, 0.83, 0.128], { rot: [0, s * 0.35, 0], r: 0.005 }); }
+      if (o.blouse) { met('dur', loft([[0.5, 0.215, 0.15, 0.145], [0.85, 0.19, 0.135, 0.13], [1.1, 0.17, 0.127, 0.112], [1.28, 0.203, 0.133, 0.115], [1.385, 0.178, 0.095, 0.096], [1.425, 0.09, 0.05, 0.066]], 24, 26), o.casaque || '#fbfcfc', [0, 0, 0]); if (!o.casaque) bloc(0.012, 0.72, 0.012, '#cfd8da', [0, 0.9, 0.137]); if (!o.casaque) for (const s of [-1, 1]) bloc(0.1, 0.09, 0.012, '#eef2f2', [s * 0.1, 0.83, 0.128], { rot: [0, s * 0.35, 0], r: 0.005 }); }
       else bloc(0.075, 0.07, 0.012, '#ffffff', [-0.08, 1.17, 0.108], { rot: [0.08, -0.25, 0], r: 0.004 });
       bloc(0.05, 0.07, 0.01, o.badge || C.corail, [0.085, 1.2, o.blouse ? 0.133 : 0.112], { rot: [0.05, 0.25, 0], r: 0.004 }); bloc(0.036, 0.024, 0.004, '#fff', [0.086, 1.205, o.blouse ? 0.1395 : 0.1185], { rot: [0.05, 0.25, 0] });
       if (o.steto) { met('dur', sweep([V(0.09, 1.2, 0.137), V(0.085, 1.38, 0.09), V(0.03, 1.445, -0.06), V(-0.03, 1.445, -0.06), V(-0.085, 1.38, 0.09), V(-0.07, 1.14, 0.142)], [0.009, 0.009, 0.009, 0.009, 0.009, 0.009], 8, 30), C.sombre, [0, 0, 0]); met('dur', tube(0.024, 0.012), C.metal, [-0.07, 1.125, 0.146], { rot: [PI / 2, 0, 0] }); }
@@ -271,7 +275,9 @@ function mount(boite, opts = {}) {
       o(256, 132, 52, 44, col); o(256, 214, 27, 28, '#fff3e2'); if (nom === 'chouette') { for (const s of [-1, 1]) o(256 + s * 20, 128, 20, 20, '#fff'); g.fillStyle = '#f2a93c'; g.beginPath(); g.moveTo(248, 142); g.lineTo(264, 142); g.lineTo(256, 158); g.fill(); } else { o(256, 150, 24, 18, '#fff3e2'); o(256, 142, 6, 5, '#24363b'); } yeux(256, 127, 20, 7); }
   }); };
   // Mode garde : seulement les urgences (js/urgences3d.js)
-  const urg = opts.garde ? batirUrgences({ C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit, matr, repere: () => M.clone() }, gens, on, opts.garde.type === 'pedia') : null;
+  const kit = opts.garde || opts.bloc ? { C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit, matr, dormeur, sous: (m, fn) => dans(m[0], m[1], fn), repere: () => M.clone() } : null;
+  // Un lieu bâti à part (urgences, bloc) remplace le hall et l'étage
+  const urg = opts.garde ? batirUrgences(kit, gens, on, opts.garde.type === 'pedia') : opts.bloc ? batirBloc(kit, opts.bloc, on) : null, LIEU = opts.bloc ? 'bloc' : 'urgences', ENTREE = opts.bloc ? ENTREE_BLOC : ENTREE_URG;
   if (!urg) {
   // ───────── Étage du service ─────────
   const FIN = 29;
@@ -347,7 +353,7 @@ function mount(boite, opts = {}) {
     dans([0, 0, -Z], [0, 0, 0], () => {
       ascenseur(-1.6, '0', true); const g = N.asc; ascenseur(1.6, '0', false); N.asc = g;
       image(panneau(['Hôpital Virtuel'], '#17695f', '#ffffff', 1024, 160, 120), 4.6, 0.72, [0, 3.1, 0.092], [0, 0, 0]);
-      image(texte(512, 640, (c, w, ht) => { c.fillStyle = '#17695f'; c.fillRect(0, 0, w, ht); c.fillStyle = '#fff'; police(c, 46); c.fillText('Étages', 34, 72); svc.etages.forEach(([n, t, o], i) => { const y = 112 + i * 84; c.fillStyle = o ? '#ffffff' : 'rgba(255,255,255,.13)'; c.beginPath(); c.roundRect(24, y, w - 48, 72, 14); c.fill(); c.fillStyle = o ? '#17695f' : '#d3ebe6'; police(c, 40); c.fillText(n, 48, y + 50); police(c, 34, 600); c.fillText(t, 104, y + 48); if (!o) { police(c, 24, 500); c.textAlign = 'right'; c.fillText('bientôt', w - 44, y + 46); c.textAlign = 'left'; } }); }), 1.44, 1.8, [4.4, 1.62, 0.108]);
+      image(texte(512, 640, (c, w, ht) => { c.fillStyle = '#17695f'; c.fillRect(0, 0, w, ht); c.fillStyle = '#fff'; police(c, 46); c.fillText('Étages', 34, 72); svc.etages.forEach(([n, t, o], i) => { const y = 108 + i * 74; c.fillStyle = o ? '#ffffff' : 'rgba(255,255,255,.13)'; c.beginPath(); c.roundRect(24, y, w - 48, 64, 14); c.fill(); c.fillStyle = o ? '#17695f' : '#d3ebe6'; police(c, 40); c.fillText(n, 44, y + 46); police(c, 34, 600); c.fillText(t, 104, y + 44); if (!o) { police(c, 24, 500); c.textAlign = 'right'; c.fillText('bientôt', w - 44, y + 46); c.textAlign = 'left'; } }); }), 1.44, 1.8, [4.4, 1.62, 0.108]);
     });
     // Porte des urgences
     dans([X, 0, -3.1], [0, -PI / 2, 0], () => {
@@ -375,7 +381,7 @@ function mount(boite, opts = {}) {
 
   // ───────── État des chambres ─────────
   function maj(l) {
-    if (l) gens = l; if (urg) return urg.maj(gens, (opts.garde.heure || (() => ''))()); const E = niveaux.etage;
+    if (l) gens = l; if (urg) return urg.maj(gens, opts.garde && opts.garde.heure ? opts.garde.heure() : ''); const E = niveaux.etage;
     for (const p of gens) {
       const { cv, tx } = E.plaques[p.k], g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 256); g.fillStyle = p.appel ? '#c8402f' : TON; g.fillRect(0, 0, 150, 256);
       g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.textAlign = 'center'; police(g, 92); g.fillText(p.ch, 75, 132); g.textAlign = 'left'; g.fillStyle = C.sombre; let t = 58; police(g, t); while (g.measureText(p.nom).width > 330) police(g, --t); g.fillText(p.nom, 172, 98); g.fillStyle = p.appel ? '#c8402f' : '#4f6b6a'; t = 38; police(g, t, 600); while (g.measureText(p.etat).width > 330) police(g, --t, 600); g.fillText(p.etat, 172, 168); tx.needsUpdate = true;
@@ -396,8 +402,8 @@ function mount(boite, opts = {}) {
   hud.innerHTML = '<div class="h3d-mire" aria-hidden="true"></div><button class="btn primary h3d-agir" hidden></button><div class="h3d-manche" aria-hidden="true"><i></i></div><div class="h3d-noir" aria-hidden="true"></div>'; boite.appendChild(hud);
   const $agir = hud.querySelector('.h3d-agir'), $manche = hud.querySelector('.h3d-manche'), $noir = hud.querySelector('.h3d-noir'); $manche.hidden = !tactile;
   let discute = null, parleJusqua = 0;
-  let vivant = true, raf = 0, niveau = urg ? 'urgences' : 'hall', vise = null, occupe = false; const pose = opts.pose || {}, touches = new Set(), vit = V(0, 0, 0), manche = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, regard = { id: null, x: 0, y: 0, bouge: 0 };
-  const placer = p => { niveau = niveaux[p.niveau] ? p.niveau : urg ? 'urgences' : 'hall'; Object.assign(pose, { ...(urg ? ENTREE : DEPART), ...p, niveau }); for (const n in niveaux) niveaux[n].g.visible = n === niveau; repousse(pose, niveaux[niveau].murs); vit.set(0, 0, 0); for (const n in niveaux) for (const q of niveaux[n].portes) q.a = 0; };
+  let vivant = true, raf = 0, niveau = urg ? LIEU : 'hall', vise = null, occupe = false; const pose = opts.pose || {}, touches = new Set(), vit = V(0, 0, 0), manche = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, regard = { id: null, x: 0, y: 0, bouge: 0 };
+  const placer = p => { niveau = niveaux[p.niveau] ? p.niveau : urg ? LIEU : 'hall'; Object.assign(pose, { ...(urg ? ENTREE : DEPART), ...p, niveau }); for (const n in niveaux) niveaux[n].g.visible = n === niveau; repousse(pose, niveaux[niveau].murs); vit.set(0, 0, 0); for (const n in niveaux) for (const q of niveaux[n].portes) q.a = 0; };
   placer(pose.niveau ? pose : urg ? ENTREE : DEPART);
   const bloque = () => occupe || (opts.pause && opts.pause());
   const agir = () => { if (vise && !bloque()) { touches.clear(); if (document.pointerLockElement === dom) document.exitPointerLock(); vise.fn(); } };

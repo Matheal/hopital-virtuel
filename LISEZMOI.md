@@ -47,6 +47,9 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/sons3d.js` | Sons de l'hôpital 3D, calculés et situés dans l'espace (sonnette, scope, pas, portes, ascenseur) |
 | `js/hopital3d.js` | Hôpital en 3D à la première personne : hall, ascenseur, étage, marche, collisions, points d'action |
 | `js/urgences3d.js` | Les urgences en 3D pour le mode garde : salle d'attente, tri, cinq box, poste de soins |
+| `js/bloc-cas.js` | Bloc opératoire : les trois interventions (patient, check-list avec ses pièges, questions, prescriptions attendues) et leurs sources |
+| `js/bloc.js` | Bloc opératoire : déroulé, notation, dessins du champ opératoire et écrans |
+| `js/bloc3d.js` | Le bloc en 3D : vestiaire, auge, accueil des patients, salle 1, salle de réveil |
 | `js/hopital.js` | Hôpital vivant : temps, ordres écrits librement, nuits, sauvegarde, note, et écrans (plan, dossier, soir, bilan) |
 | `js/rooms-garde.js` | Chambres 3D des cas complets, en garde ou lancés seuls (les autres patients reprennent `js/rooms.js`) |
 | `js/rooms-cas.js` | Chambres 3D des 85 autres cas complets avec un examen (les 43 cas sans examen physique noté restent en écran classique) |

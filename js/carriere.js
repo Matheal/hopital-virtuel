@@ -64,16 +64,20 @@ const Carriere = (() => {
     ['garde10', '☕', 'Dix nuits', 'Terminer 10 gardes', e => [e.gardes, 10]],
     ['stage1', '🏥', 'Première semaine', 'Terminer une semaine dans l’hôpital vivant', e => [e.stages, 1]],
     ['stage14', '🩺', 'Interne de confiance', 'Avoir 14/20 ou plus à une semaine en mode Réel', e => [e.stageReel >= 14 ? 1 : 0, 1]],
+    ['bloc1', '😷', 'Mains propres', 'Terminer une intervention au bloc', e => [e.blocs, 1]],
+    ['bloc3', '🧤', 'Aide opératoire', 'Avoir 10/20 ou plus à trois interventions différentes', e => [e.blocOps.size, 3]],
+    ['bloc16', '🔦', 'Rien ne t’échappe', 'Avoir 16/20 ou plus au bloc en mode Réel', e => [e.blocReel >= 16 ? 1 : 0, 1]],
     ['sdd', '📋', 'Cent situations', 'Rencontrer 100 situations de départ', e => [e.sdd, 100]],
   ].map(([id, ic, nom, but, f]) => ({ id, ic, nom, but, f }));
 
   // État complet à partir d'une progression { id: {best, attempts, date} }
   function etat(prog, jours = [], auj = jour(Date.now())) {
-    const e = { xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0, stages: 0, stageReel: 0 };
+    const e = { xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0, stages: 0, stageReel: 0, blocs: 0, blocReel: 0, blocOps: new Set() };
     const doms = new Set(), sdd = new Set(), val = {};
     for (const id in prog) {
       const c = byId(id), p = prog[id];
       if (Hopital.estStage(id)) { e.xp += Hopital.xp(id, p); e.stages += p.attempts || 1; if (id.endsWith('~reel')) e.stageReel = Math.max(e.stageReel, p.best); continue; }
+      if (Bloc.estBloc(id)) { e.xp += Bloc.xp(id, p); e.blocs += p.attempts || 1; if (p.best >= 10) e.blocOps.add(id.split('~')[1]); if (id.endsWith('~reel')) e.blocReel = Math.max(e.blocReel, p.best); continue; }
       if (Garde.estGarde(id)) { e.xp += Garde.xp(id, p); e.gardes += p.attempts || 1; e.gardeBest = Math.max(e.gardeBest, p.best); continue; }
       if (!c) continue;
       const station = !!STATION_BY_ID[id], ok = p.best >= VALIDE;
