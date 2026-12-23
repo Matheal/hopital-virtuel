@@ -3,7 +3,7 @@
 const Hopital = (() => {
   const OUVERTURE = 8 * 60 + 30, FIN = 600, JOURS = 5; // la journée va de 8 h 30 à 18 h 30
   const MODES = { reel: { nom: 'Réel', ic: '🏥' }, entrainement: { nom: 'Entraînement', ic: '🎓' } };
-  const SERVICES_H = { interne: HOPITAL.interne, cardio: HOPITAL.cardio, pneumo: HOPITAL.pneumo, neuro: HOPITAL.neuro };
+  const SERVICES_H = { interne: HOPITAL.interne, cardio: HOPITAL.cardio, pneumo: HOPITAL.pneumo, neuro: HOPITAL.neuro, pedia: HOPITAL.pedia };
   const idScore = S => `hopital~${S.service}~${S.mode}`, estStage = id => id.startsWith('hopital~');
   const xp = (id, p) => Math.round(p.best * 15) + (p.best >= 10 ? 30 * Math.min(5, (p.attempts || 1) - 1) : 0);
 
@@ -64,6 +64,7 @@ const Hopital = (() => {
   const NE_PAS_ARRETER = /\b(pas|sans) (l |le |la |les |d )?(arret\w*|stop\w*|suspend\w*|interromp\w*)/;
   function clauses(texte) {
     const t = String(texte).replace(/(\d)[.,](\d)/g, '$1 $2')
+      .replace(/([^.;,:!?]+?)\s+(à|a) la place (de l['’]|de la |des |du |de |d['’])\s*([^.;,:!?]+)/gi, 'arrête $4. donne $1')
       .replace(/\b(je )?(remplace\w*|relaie\w*|relaye\w*|switch\w*)\s+(.+?)\s+(par|vers|avec|pour)\s+/gi, 'arrête $3. donne ')
       .replace(/\brelais\s+(?:de |du |de l[’'])?(.+?)\s+par\s+/gi, 'arrête $1. donne ');
     const bruts = t.split(/[.;:!?\n,+]|\s-\s|\bet\b|\bpuis\b|\bainsi que\b|\bmais\b/i).map(x => NLP.normalize(x)).filter(Boolean);
@@ -157,17 +158,30 @@ const Hopital = (() => {
 
   // ───────── Visite : un cas dérivé du cas complet, avec l'état du jour ─────────
   // Questions simples du quotidien, posées seulement aux patients qui ont une réponse du jour (a.q_…)
-  const COURANTES = [['q_repas', 'A mangé ou bu', 'mange;mangez;manger;repas;bu$;boire;boit;boivez'], ['q_vue', 'Vue', 'voyez;voit;vue;vision;lire'], ['q_ouie', 'Audition', 'entendez;entend;audition;sourd'], ['q_marche', 'Marche', 'marchez;marche;marcher;lever;levez;debout']].map(([id, label, kw]) => ({ id, cat: 'interro', label, kw, def: '', own: true }));
+  const COURANTES = [['q_repas', 'A mangé ou bu', 'mange;mangez;manger;repas;bu$;boire;boit;boivez'], ['q_vue', 'Vue', 'voyez;voit;vue;vision;lire'], ['q_ouie', 'Audition', 'entendez;entend;audition;sourd'], ['q_marche', 'Marche', 'marchez;marche;marcher;lever;levez;debout'], ['q_mal', 'A mal', 'mal$;douleur$;douloureux'], ['q_ecole', 'École', 'ecole;classe;maitresse']].map(([id, label, kw]) => ({ id, cat: 'interro', label, kw, def: '', own: true }));
+  // Un parent répond à la place de l'enfant : réponses banales à la troisième personne, remplacées par celles du cas et du jour
+  const parParent = ({ patient: { sex, age, ageLabel } }) => { const Il = sex === 'F' ? 'Elle' : 'Il', il = Il.toLowerCase(), e = sex === 'F' ? 'e' : '', petit = age < 3; return {
+    sg_sommeil: `${Il} dort mal ici, avec le bruit et les soins.`, irradiation: petit ? `${Il} pleure, mais je ne sais pas où ${il} a mal.` : `${Il} ne me montre pas d’autre endroit.`, localisation: petit ? `${Il} est trop petit${e} pour montrer où ${il} a mal.` : `${Il} dit que ça va.`, intensite: petit ? `${Il} grimace quand on ${sex === 'F' ? 'la' : 'le'} touche.` : `${Il} montre un visage qui sourit.`,
+    sg_fievre: 'Non, pas de fièvre.', sg_toux: `Non, ${il} ne tousse pas.`, sg_dyspnee: `Non, ${il} respire bien.`, sg_malaise: `Non, ${il} n’a pas fait de malaise.`, sg_palpitations: `${Il} ne s’en plaint pas.`, sg_cephalees: petit ? `${Il} ne peut pas me le dire.` : `Non, ${il} n’a pas mal à la tête.`, sg_urinaire: petit ? 'Ses couches sont mouillées.' : `Non, ${il} fait pipi normalement.`, sg_digestif: 'Non, ses selles sont normales.', sg_gorge: `${Il} avale bien.`, sg_aeg: `${Il} est fatigué${e} depuis que c’est commencé.`,
+    traitements: `Non, ${il} ne prend rien d’habitude.`, atcd_chir: `Non, ${il} n’a jamais été opéré${e}.`, allergies: 'Non, pas d’allergie connue.', profession: age < 6 ? 'Je travaille, une nounou nous aide.' : `${Il} va à l’école, ${il} aime bien.`, mode_vie: `${Il} vit avec nous à la maison.`, alcool: 'Vous parlez de nous ? Un verre de temps en temps, le week-end.', tabac: 'Non, personne ne fume à la maison.', sg_cognitif: `${Il} nous reconnaît bien.`, sg_ictere: `Non, ${il} n’est pas jaune.`, dernier_repas: `${Il} a pris un peu ce matin.`,
+    trauma: `Non, ${il} n’est pas tombé${e}.`, gyneco_grossesse: 'La grossesse s’est bien passée.', vaccins: age < 0.15 || /semaines/.test(ageLabel || '') ? `${Il} est trop petit${e}, les premiers vaccins sont à 2 mois.` : `Oui, ${il} est à jour.`, immobilisation: 'Non.', ped_comportement: `${Il} est un peu plus calme que d’habitude.`, ...(age >= 3 ? { ped_couches: `${Il} n’a plus de couches depuis longtemps.` } : {}),
+    ...(age >= 6 ? { q_ecole: `Oui, ${il} est en ${age < 7 ? 'CP' : 'CM1'}, ${il} aime bien.` } : {}),
+    q_marche: age < 1 ? `${Il} est trop petit${e} pour marcher !` : age < 3 ? `${Il} marche depuis ses 13 mois.` : `Oui, ${il} se lève.`, q_vue: `${Il} nous suit bien des yeux.`, q_ouie: `Oui, ${il} se tourne quand on parle.`,
+  }; };
+  const nomCas = ({ patient: q }) => q.age < 15 ? q.name.split(' ')[0] : `${q.sex === 'F' ? 'Mme' : 'M.'} ${q.name.split(' ').slice(-1)[0]}`;
+  const ageTxt = c => c.patient.ageLabel || c.patient.age + ' ans';
   function visite(S, k, base) {
     const d = D(S, k), p = S.p[k], x = d.jour(p, S.jour), c = { ...base };
     for (const q of ['speaker', 'course', 'events', 'write', 'icono']) if (q !== 'speaker' || !x.proche) delete c[q];
+    const rep = { ...(x.proche && base.patient.age < 15 ? parParent(base) : {}), ...base.answers, ...x.a };
+    if (x.proche && base.patient.age < 15) rep.q_mal = rep.localisation;
     const j1 = S.jour === 1 && !Object.keys(p.v).length;
     return Object.assign(c, {
       id: `hopital~${S.service}~${k}~${S.jour}`, chambre: d.base, salle: x.salle || {}, look: { ...base.look, sweat: x.alerte ? 0.5 : 0 }, title: d.motif, short: `Chambre ${d.ch}`,
-      context: `Vous êtes interne en ${SERVICES_H[S.service].loc}, ${HOPITAL.jourDe(S.jour)} matin. ${base.patient.sex === 'F' ? 'Mme' : 'M.'} ${base.patient.name.split(' ').slice(-1)[0]}, ${base.patient.age} ans, chambre ${d.ch} : ${d.motif.toLowerCase()}.<br><b>L’infirmier·e :</b> « ${x.tr} »`,
-      tasks: [x.proche ? 'Interrogez son proche et examinez le patient.' : 'Interrogez et examinez le patient.', 'Dites ce que vous trouvez.', 'Expliquez-lui la suite. Les prescriptions se font ensuite, dans son dossier.'],
-      vitals: { ...x.v }, answers: { ...base.answers, ...x.a }, duration: 300, docs: [], media: {}, fx: {}, dx: null, format: 'clinique', sdd: base.sdd || [], domain: undefined, stationType: undefined,
-      extraIntents: COURANTES.filter(q => q.id in x.a), allowCats: ['com', 'interro', 'exam'], horsTxt: '📋 Ça se fait dans son dossier : tu pourras le demander en sortant de la chambre.',
+      context: `Vous êtes interne en ${SERVICES_H[S.service].loc}, ${HOPITAL.jourDe(S.jour)} matin. ${nomCas(base)}, ${ageTxt(base)}, chambre ${d.ch} : ${d.motif.toLowerCase()}.<br><b>L’infirmier·e :</b> « ${x.tr} »`,
+      tasks: [x.proche && base.patient.age < 15 ? 'Interrogez son parent et examinez l’enfant.' : x.proche ? 'Interrogez son proche et examinez le patient.' : 'Interrogez et examinez le patient.', 'Dites ce que vous trouvez.', `Expliquez-${x.proche && base.patient.age < 15 ? 'leur' : 'lui'} la suite. Les prescriptions se font ensuite, dans son dossier.`],
+      vitals: { ...x.v }, answers: rep, duration: 300, docs: [], media: {}, fx: {}, dx: null, format: 'clinique', sdd: base.sdd || [], domain: undefined, stationType: undefined,
+      extraIntents: COURANTES.filter(q => q.id in rep), allowCats: ['com', 'interro', 'exam'], horsTxt: '📋 Ça se fait dans son dossier : tu pourras le demander en sortant de la chambre.',
       grid: parseGrid(x.g, j1 ? [] : ['com_identite', 'com_consentement'], {}, false),
     });
   }
@@ -253,18 +267,17 @@ function vaService(svc, mode) {
 }
 const semaineDe = svc => (stage && stage.service === svc ? stage : autresStages[svc] || null);
 // Étages de l'hôpital, avec les services ouverts
-const ETAGES = [['5', 'Pédiatrie'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie', 'pneumo'], ['1', 'Neurologie', 'neuro'], ['0', 'Hall', 'hall']];
+const ETAGES = [['5', 'Pédiatrie', 'pedia'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie', 'pneumo'], ['1', 'Neurologie', 'neuro'], ['0', 'Hall', 'hall']];
 function renderChoixService(svc = 'interne') {
   stopStation();
   const best = m => { const p = progress[`hopital~${svc}~${m}`]; return p ? `Meilleure semaine : ${p.best.toFixed(1).replace('.', ',')}/20` : 'Pas encore faite'; };
-  const AUTRES = [['🧸', 'Pédiatrie']];
   let mode = 'entrainement';
   $app.innerHTML = `<div class="debrief garde hv"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
     <section class="h-hero"><h2>Ta semaine d’interne</h2><p>Du lundi au vendredi, tu suis six patients. Ce que tu fais ou oublies un jour change les jours suivants.</p></section>
     <h3>Le service</h3>
-    <div class="h-services">${Object.entries(Hopital.SERVICES).map(([s, x]) => { const w = semaineDe(s); return `<button class="card h-serv" data-svc="${s}"><span>${x.ic}</span><b>${x.nom}</b><small>${w ? (w.fini ? 'Bilan à lire' : `En cours : ${HOPITAL.jourDe(w.jour)}`) : `${Object.keys(x.patients).length} patients`}</small></button>`; }).join('')}${AUTRES.map(([i, n]) => `<div class="card h-serv bientot"><span>${i}</span><b>${n}</b><small>Bientôt</small></div>`).join('')}</div>
+    <div class="h-services">${Object.entries(Hopital.SERVICES).map(([s, x]) => { const w = semaineDe(s); return `<button class="card h-serv" data-svc="${s}"><span>${x.ic}</span><b>${x.nom}</b><small>${w ? (w.fini ? 'Bilan à lire' : `En cours : ${HOPITAL.jourDe(w.jour)}`) : `${Object.keys(x.patients).length} patients`}</small></button>`; }).join('')}</div>
     <div id="h-diff"><h3>La difficulté</h3>
-    <div class="g-choix">${[['entrainement', '🎓', 'Entraînement', 'Chaque soir, on te dit ce que tu as oublié. Tu peux revenir au matin d’un jour déjà joué.'], ['reel', '🏥', 'Réel', 'Aucun retour en arrière. Les oublis ne te sont dits qu’à la fin. Un patient peut mourir.']].map(([m, i, n, t]) => `<button class="card g-type" data-mode="${m}"><span>${i}</span><b>${n}</b><span class="h-desc">${t}</span><small data-best="${m}"></small></button>`).join('')}</div></div>
+    <div class="g-choix">${[['entrainement', '🎓', 'Entraînement', 'Chaque soir, on te dit ce que tu as oublié. Tu peux revenir au matin d’un jour déjà joué.'], ['reel', '🏥', 'Réel', 'Aucun retour en arrière. Les oublis ne te sont dits qu’à la fin. Un patient peut mourir, sauf en pédiatrie.']].map(([m, i, n, t]) => `<button class="card g-type" data-mode="${m}"><span>${i}</span><b>${n}</b><span class="h-desc">${t}</span><small data-best="${m}"></small></button>`).join('')}</div></div>
     <button class="btn primary big h-go" id="h-go"></button>
     <p class="small muted">Tu peux t’arrêter quand tu veux, tout est enregistré sur cet appareil. Chaque service garde sa propre semaine. Une journée prend environ 20 à 30 minutes.</p>
     <p class="small muted">Patients écrits par une IA à partir des recommandations, et simplifiés : dans la vraie vie, un oubli augmente un risque, il ne provoque pas toujours une complication. Vérifie avec tes cours.</p></div>`;
@@ -322,13 +335,13 @@ const peut3d = () => !!(window.Hopital3D && window.Hopital3D.supported());
 const vue3d = v => { if (v !== undefined) store.set('hopital3d', v); return store.get('hopital3d', true); };
 const etatChambre = k => { const S = stage, p = S.p[k], F = Hopital.sexe(S, k) === 'F'; return !Hopital.present(p) ? etatH(k) : Hopital.appel(S, k) ? 'Appel' : p.v[S.jour] != null ? (F ? 'Vue aujourd’hui' : 'Vu aujourd’hui') : 'À voir'; };
 // Ce que le scope de la chambre fait entendre : le pouls, et une alarme si une mesure est grave
-const scopeDe = v => ({ fc: v.fc, spo2: v.spo2, alarme: v.spo2 < 90 || v.fc >= 115 || v.fc <= 50 || v.pas <= 92 || v.fr >= 28 });
+const scopeDe = (v, s = {}) => ({ fc: v.fc, spo2: v.spo2, alarme: v.spo2 < 90 || v.fc >= (s.fc || 115) || v.fc <= (s.fcb || 50) || v.pas <= (s.pas || 92) || v.fr >= (s.fr || 28) }); // s : seuils par âge, en pédiatrie
 const muets3d = new Set(); let sons3d = null, muetsJour = 0;
 function gens3d() {
   if (muetsJour !== stage.jour) { muetsJour = stage.jour; muets3d.clear(); } // un scope coupé hier resonne aujourd'hui
   const S = stage;
   return Object.keys(S.p).map(k => { const c = casH(k), la = Hopital.present(S.p[k]), a = c.patient.age, F = c.patient.sex === 'F';
-    return { k, ch: Hopital.D(S, k).ch, nom: shortName(c), la, ferme: S.t >= Hopital.FIN, appel: !!(la && Hopital.appel(S, k)), etat: etatChambre(k), femme: F, peau: (c.look || {}).skin || '#e8b897', cheveux: (c.look || {}).hair || (a > 65 ? '#d9d9d6' : '#5b3b26'), tenue: F ? '#cfe3f3' : '#dcebe4', isole: !!(la && (S.service === 'neuro' ? (S.p[k].f.deglut || {}).j === S.jour : S.p[k].f.isol)), ...(la ? scopeDe(Hopital.D(S, k).jour(S.p[k], S.jour).v) : {}) }; });
+    return { k, age: a, ch: Hopital.D(S, k).ch, nom: shortName(c), la, ferme: S.t >= Hopital.FIN, appel: !!(la && Hopital.appel(S, k)), etat: etatChambre(k), femme: F, peau: (c.look || {}).skin || '#e8b897', cheveux: (c.look || {}).hair || (a > 65 ? '#d9d9d6' : '#5b3b26'), tenue: F ? '#cfe3f3' : '#dcebe4', isole: !!(la && (S.service === 'neuro' ? (S.p[k].f.deglut || {}).j === S.jour : S.p[k].f.isol)), ...(la ? scopeDe(Hopital.D(S, k).jour(S.p[k], S.jour).v, Hopital.D(S, k).seuils) : {}) }; });
 }
 function renderService(infos = []) {
   if (!vue3d()) return renderPlan(infos);
@@ -385,7 +398,7 @@ function ouvreDiscussion(qui) {
     if (S.t >= Hopital.FIN && !/^(infirmier|accueil)$/.test(qui)) return repond(['La journée est finie. On en reparle demain matin.']);
     let r = Collegues.repond(S, qui, txt, M.memo);
     if (r.rate && settings.ai && Cloud.enabled && Cloud.loggedIn && navigator.onLine) { // phrase non comprise : IA de secours, comme dans le dossier
-      $p.dataset.occupe = 1; const c = casH(r.k), i = await Cloud.understand(r.rate, Hopital.actions(S, r.k), `ordre médical dit à l’infirmier pour un patient de ${c.patient.age} ans : ${Hopital.D(S, r.k).motif}`).catch(() => null); delete $p.dataset.occupe;
+      $p.dataset.occupe = 1; const c = casH(r.k), i = await Cloud.understand(r.rate, Hopital.actions(S, r.k), `ordre médical dit à l’infirmier pour un patient de ${c.patient.ageLabel || c.patient.age + ' ans'} : ${Hopital.D(S, r.k).motif}`).catch(() => null); delete $p.dataset.occupe;
       if (!la()) return; if (i && i.id && i.confiance >= 0.8) { const z = Collegues.donne(S, r.k, r.rate, i.id); if (z.ordre) r = z; }
     }
     const nv = r.min ? Hopital.avancer(S, r.min) : []; sauveStage(); majVue(); repond(r.dit); if (nv.length) phrasesH(nv).forEach(x => { const d = document.createElement('p'); d.className = 'info'; d.innerHTML = x; $l.append(d); $l.scrollTop = $l.scrollHeight; });
@@ -459,7 +472,7 @@ function renderDossier(k, infos = []) {
       e.preventDefault(); const txt = $t.value.trim(); if (!txt) return;
       let r = Hopital.ordre(S, k, txt);
       if (!r.compris && settings.ai && Cloud.enabled && Cloud.loggedIn && navigator.onLine) {
-        $f.querySelector('button').disabled = true; const i = await Cloud.understand(txt, Hopital.actions(S, k), `ordre médical écrit dans le dossier de ${c.patient.age} ans : ${d.motif}`).catch(() => null);
+        $f.querySelector('button').disabled = true; const i = await Cloud.understand(txt, Hopital.actions(S, k), `ordre médical écrit dans le dossier de ${c.patient.ageLabel || c.patient.age + ' ans'} : ${d.motif}`).catch(() => null);
         if (stage !== S || !document.getElementById('h-form')) return;
         if (i && i.id && i.confiance >= 0.8) r = Hopital.ordre(S, k, txt, i.id);
       }

@@ -208,7 +208,7 @@ C({
 C({
   id: 'pedia-douleur-fracture', s: 'pedia', lvl: 'debutant', fmt: 'clinique', sdd: [261, 258, 34],
   short: 'Il est tombé de la trottinette, l’avant-bras est déformé', title: 'Douleur aiguë de l’enfant (fracture de l’avant-bras)',
-  p: ['Noah Bernard', 6, 'M'], sp: 'Père', look: { pain: 0.8 },
+  p: ['Noah Bernard', 6, 'M'], sp: 'Père', voice: 'm', look: { pain: 0.8 },
   ctx: "Vous êtes interne aux urgences pédiatriques. Noah, 6 ans, est tombé de trottinette sur la main droite. L'avant-bras est déformé. Il pleure. Prenez-le en charge, notamment sa douleur.",
   a: {
     motif: "(Le père) Il est tombé de trottinette, il s'est réceptionné sur la main. Son bras est tordu.",

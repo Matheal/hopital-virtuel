@@ -42,6 +42,7 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/hopital-cardio.js` | Hôpital vivant : les 6 patients de cardiologie, même format |
 | `js/hopital-pneumo.js` | Hôpital vivant : les 6 patients de pneumologie, même format |
 | `js/hopital-neuro.js` | Hôpital vivant : les 6 patients de neurologie, même format |
+| `js/hopital-pedia.js` | Hôpital vivant : les 6 enfants de pédiatrie, même format, avec des seuils d'alerte par âge |
 | `js/collegues.js` | Hôpital vivant : ce que comprennent et répondent l'infirmier·e, le senior, l'accueil et les correspondants au téléphone |
 | `js/sons3d.js` | Sons de l'hôpital 3D, calculés et situés dans l'espace (sonnette, scope, pas, portes, ascenseur) |
 | `js/hopital3d.js` | Hôpital en 3D à la première personne : hall, ascenseur, étage, marche, collisions, points d'action |

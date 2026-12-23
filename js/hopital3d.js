@@ -1,4 +1,4 @@
-// L'hôpital en 3D : hall, ascenseur, étage du service en cours (médecine interne, cardiologie, pneumologie ou neurologie), visités à la première personne. Tout est modélisé ici, sans fichier 3D.
+// L'hôpital en 3D : hall, ascenseur, étage du service en cours (médecine interne, cardiologie, pneumologie, neurologie ou pédiatrie), visités à la première personne. Tout est modélisé ici, sans fichier 3D.
 // window.Hopital3D.mount(conteneur, opts) → { maj, aller, dispose, pose }
 // Repère : x = le long du couloir (ascenseur en 0), z négatif = côté nord, lacet 0 = regarder vers -z.
 import * as THREE from 'three';
@@ -37,8 +37,8 @@ function supported() { return !!(window.Room3D && window.Room3D.supported()); }
 
 function mount(boite, opts = {}) {
   if (!supported()) return null;
-  const svc = opts.service || { id: 'interne', nom: 'Médecine interne', etage: '3', etages: [], equipe: {} }, cardio = svc.id === 'cardio', pneumo = svc.id === 'pneumo', neuro = svc.id === 'neuro', nomDe = (q, d) => ((svc.equipe || {})[q] || {}).nom || d;
-  const TON = cardio ? '#1f4f86' : pneumo ? '#4b3684' : neuro ? '#8a4313' : '#17695f', TEINTES = { ...C }; if (cardio) Object.assign(C, { haut: '#e1ecf7', bas: '#8db7dd', vert: '#2f6fb3', ciel: '#a9cbe8' }); if (pneumo) Object.assign(C, { haut: '#ece8f5', bas: '#b2a2d8', vert: '#6a4fae', ciel: '#cdc0ea' }); if (neuro) Object.assign(C, { haut: '#faeee0', bas: '#e6b98c', vert: '#b8611f', ciel: '#f2d2ae' }); // chaque étage a sa couleur ; le hall garde celle de l'hôpital
+  const svc = opts.service || { id: 'interne', nom: 'Médecine interne', etage: '3', etages: [], equipe: {} }, cardio = svc.id === 'cardio', pneumo = svc.id === 'pneumo', neuro = svc.id === 'neuro', pedia = svc.id === 'pedia', nomDe = (q, d) => ((svc.equipe || {})[q] || {}).nom || d;
+  const TON = cardio ? '#1f4f86' : pneumo ? '#4b3684' : neuro ? '#8a4313' : pedia ? '#8d2a55' : '#17695f', TEINTES = { ...C }; if (cardio) Object.assign(C, { haut: '#e1ecf7', bas: '#8db7dd', vert: '#2f6fb3', ciel: '#a9cbe8' }); if (pneumo) Object.assign(C, { haut: '#ece8f5', bas: '#b2a2d8', vert: '#6a4fae', ciel: '#cdc0ea' }); if (neuro) Object.assign(C, { haut: '#faeee0', bas: '#e6b98c', vert: '#b8611f', ciel: '#f2d2ae' }); if (pedia) Object.assign(C, { haut: '#fff7df', bas: '#f7d57e', vert: '#c23a6e', ciel: '#f7bfcf' }); // chaque étage a sa couleur ; le hall garde celle de l'hôpital
   const on = opts.on || {}, muets = opts.muets || new Set(), sons = opts.sons || null; let gens = opts.patients || [];
   let rendu; try { rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch { return null; }
   const petit = Math.min(innerWidth, innerHeight) < 700, tactile = matchMedia('(pointer: coarse)').matches, calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -134,6 +134,34 @@ function mount(boite, opts = {}) {
   });
 
   // ───────── Lit et patient (modèle simple ; l'examen se fait dans la chambre détaillée) ─────────
+  // Taille d'un enfant : le corps rétrécit plus que la tête
+  const mesure = a => (a == null || a >= 15 ? [1, 1] : a < 1 ? [0.44, 0.68] : [0.42 + 0.036 * a, 0.78 + 0.013 * a]);
+  const reduit = (k, piv, fn) => { const avant = M; M = avant.clone().multiply(matr(piv, [0, 0, 0], [k, k, k])).multiply(matr(piv.map(v => -v))); fn(); M = avant; };
+  function dormeur(p) {
+    const [kc, kt] = mesure(p.age);
+    reduit(kc, [0, 0.09, -0.47], () => {
+      met('dur', new THREE.CapsuleGeometry(0.165, 0.3, 6, 16), p.tenue, [0, 0.13, -0.2], { rot: [PI / 2, 0, 0], s: [1.15, 1, 0.78] });
+      met('dur', tube(0.05, 0.12), p.peau, [0, 0.17, -0.47], { rot: [PI / 2, 0, 0] });
+      for (const s of [-1, 1]) met('dur', sweep([V(s * 0.19, 0.17, -0.38), V(s * 0.29, 0.12, -0.12), V(s * 0.25, 0.13, 0.14), V(s * 0.17, 0.2, 0.3)], [0.05, 0.043, 0.035, 0.034], 10, 12), p.peau, [0, 0, 0]);
+    });
+    reduit(kt, [0, 0.13, -0.5], () => {
+      dans([0, 0.245, -0.62], [-0.25, 0, 0], () => { // visage tourné vers le plafond, un peu relevé
+        met('dur', bille(0.108, 22), p.peau, [0, 0, 0], { s: [0.92, 1, 1.12] });
+        if (p.cheveux) { met('dur', bille(0.116, 20), p.cheveux, [0, -0.026, -0.03], { s: [0.98, 0.98, 1.1] }); if (p.femme) for (const s of [-1, 1]) met('dur', bille(0.055, 12), p.cheveux, [s * 0.095, -0.05, 0.04], { s: [0.7, 0.8, 1.7] }); }
+        for (const s of [-1, 1]) { met('dur', bille(0.012, 10), '#2a2a2e', [s * 0.036, 0.1, 0]); met('dur', bille(0.02, 10), p.peau, [s * 0.1, 0.01, 0.005]); bloc(0.03, 0.006, 0.007, p.cheveux || '#8c8378', [s * 0.036, 0.1, -0.026]); }
+        met('dur', bille(0.017, 10), p.peau, [0, 0.108, 0.026], { s: [0.9, 1, 1.2] }); bloc(0.036, 0.006, 0.008, '#a8564e', [0, 0.099, 0.062]);
+      });
+    });
+  }
+  // Lit de bébé à barreaux
+  function berceau(p) {
+    const y = 0.72; bloc(0.72, 0.06, 1.24, C.blanc, [0, y - 0.1, 0], { r: 0.02 }); bloc(0.64, 0.1, 1.14, '#ffffff', [0, y - 0.02, 0], { r: 0.04 }); tache(1.2, 1.8, 0, 0);
+    for (const x of [-0.35, 0.35]) for (const z of [-0.6, 0.6]) { met('dur', tube(0.02, 1.16), C.blanc, [x, 0.66, z]); met('dur', tube(0.05, 0.035), C.sombre, [x, 0.05, z], { rot: [0, 0, PI / 2] }); }
+    for (const x of [-0.35, 0.35]) { bloc(0.03, 0.03, 1.2, C.vert, [x, 1.2, 0], { r: 0.012 }); for (let i = 0; i < 11; i++) met('dur', tube(0.008, 0.52, 0.008, 8), C.blanc, [x, 0.94, -0.5 + i * 0.1]); }
+    for (const z of [-0.6, 0.6]) bloc(0.7, 0.5, 0.025, z < 0 ? C.ciel : C.bas, [0, 0.95, z], { r: 0.02 });
+    if (p) dans([0, y + 0.01, 0.16], [0.12, 0, 0], () => { bloc(0.6, 0.03, 0.4, '#eaf6ff', [0, 0.02, -0.5], { r: 0.012 }); dormeur(p); });
+    bloc(p ? 0.46 : 0.6, p ? 0.1 : 0.03, p ? 0.5 : 0.66, C.ciel, [0, y + (p ? 0.08 : 0.04), p ? 0.18 : 0.2], { r: p ? 0.045 : 0.012 });
+  }
   function lit(p) {
     bloc(0.95, 0.09, 2.1, '#e9f1ef', [0, 0.48, 0], { r: 0.03 }); bloc(0.9, 0.13, 1.25, '#ffffff', [0, 0.6, 0.42], { r: 0.045 });
     for (const x of [-0.4, 0.4]) for (const z of [-0.85, 0.85]) { met('dur', tube(0.024, 0.36), C.metal, [x, 0.27, z]); met('dur', tube(0.06, 0.04), C.sombre, [x, 0.06, z], { rot: [0, 0, PI / 2] }); }
@@ -144,17 +172,10 @@ function mount(boite, opts = {}) {
     dans([0, 0.58, -0.16], [p ? 0.52 : 0.03, 0, 0], () => {
       bloc(0.9, 0.12, 0.88, '#ffffff', [0, 0, -0.42], { r: 0.045 }); bloc(0.6, 0.12, 0.34, '#eaf6ff', [0, 0.1, -0.68], { r: 0.055 });
       if (!p) return;
-      met('dur', new THREE.CapsuleGeometry(0.165, 0.3, 6, 16), p.tenue, [0, 0.13, -0.2], { rot: [PI / 2, 0, 0], s: [1.15, 1, 0.78] });
-      met('dur', tube(0.05, 0.12), p.peau, [0, 0.17, -0.47], { rot: [PI / 2, 0, 0] });
-      dans([0, 0.245, -0.62], [-0.25, 0, 0], () => { // visage tourné vers le plafond, un peu relevé
-        met('dur', bille(0.108, 22), p.peau, [0, 0, 0], { s: [0.92, 1, 1.12] });
-        if (p.cheveux) { met('dur', bille(0.116, 20), p.cheveux, [0, -0.026, -0.03], { s: [0.98, 0.98, 1.1] }); if (p.femme) for (const s of [-1, 1]) met('dur', bille(0.055, 12), p.cheveux, [s * 0.095, -0.05, 0.04], { s: [0.7, 0.8, 1.7] }); }
-        for (const s of [-1, 1]) { met('dur', bille(0.012, 10), '#2a2a2e', [s * 0.036, 0.1, 0]); met('dur', bille(0.02, 10), p.peau, [s * 0.1, 0.01, 0.005]); bloc(0.03, 0.006, 0.007, p.cheveux || '#8c8378', [s * 0.036, 0.1, -0.026]); }
-        met('dur', bille(0.017, 10), p.peau, [0, 0.108, 0.026], { s: [0.9, 1, 1.2] }); bloc(0.036, 0.006, 0.008, '#a8564e', [0, 0.099, 0.062]);
-      });
-      for (const s of [-1, 1]) met('dur', sweep([V(s * 0.19, 0.17, -0.38), V(s * 0.29, 0.12, -0.12), V(s * 0.25, 0.13, 0.14), V(s * 0.17, 0.2, 0.3)], [0.05, 0.043, 0.035, 0.034], 10, 12), p.peau, [0, 0, 0]);
+      dormeur(p);
     });
-    bloc(p ? 0.8 : 0.9, p ? 0.2 : 0.06, 1.2, C.ciel, [0, p ? 0.74 : 0.69, 0.42], { r: p ? 0.09 : 0.028 }); bloc(p ? 0.82 : 0.91, p ? 0.17 : 0.05, 0.22, '#ffffff', [0, p ? 0.775 : 0.71, -0.1], { r: p ? 0.07 : 0.02 });
+    const kc = p ? mesure(p.age)[0] : 1; if (kc < 1) { const z = -0.57 + 0.37 * kc; bloc(0.9, 0.06, 1.24, C.ciel, [0, 0.69, 0.4], { r: 0.028 }); bloc(0.8 * kc + 0.12, 0.17 * kc + 0.03, 1.15 * kc, C.ciel, [0, 0.72, z + 0.6 * kc], { r: 0.06 }); bloc(0.8 * kc + 0.14, 0.16 * kc + 0.03, 0.14, '#ffffff', [0, 0.735, z + 0.02], { r: 0.05 }); }
+    else { bloc(p ? 0.8 : 0.9, p ? 0.2 : 0.06, 1.2, C.ciel, [0, p ? 0.74 : 0.69, 0.42], { r: p ? 0.09 : 0.028 }); bloc(p ? 0.82 : 0.91, p ? 0.17 : 0.05, 0.22, '#ffffff', [0, p ? 0.775 : 0.71, -0.1], { r: p ? 0.07 : 0.02 }); }
   }
   function chambre(i) {
     const c = gens[i] || {}, k = c.k;
@@ -169,7 +190,7 @@ function mount(boite, opts = {}) {
     // Test de déglutition demandé aujourd'hui : panneau « à jeun » à côté de la porte
     if (neuro) { const g = objet(() => bloc(0.54, 0.38, 0.01, C.blanc, [2.3, 1.98, 0.08])); g.applyMatrix4(M); const f = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.34), new THREE.MeshBasicMaterial({ map: panneau(['À JEUN', 'Rien par la bouche', 'avant le test'], '#c8372d', '#ffffff', 512, 348, 58), toneMapped: false })); f.position.set(2.3, 1.98, 0.095); g.add(f); N.g.add(g); (N.isoles = N.isoles || {})[k] = g; g.visible = false; }
     // Lit : la tête contre le mur du fond ; deux versions, occupé ou vide
-    dans([3.35, 0, -PROF + 1.25], [0, 0, 0], () => { const m = M; const deux = [true, false].map(plein => { const g = objet(() => lit(plein ? c : null)); g.applyMatrix4(m); N.g.add(g); return g; }); N.lits[k] = deux; solide(-0.5, -1.15, 0.5, 1.12);
+    dans([3.35, 0, -PROF + 1.25], [0, 0, 0], () => { const m = M; const deux = [true, false].map(plein => { const g = objet(() => (c.age < 1 ? berceau : lit)(plein ? c : null)); g.applyMatrix4(m); N.g.add(g); return g; }); N.lits[k] = deux; solide(-0.5, -1.15, 0.5, 1.12);
       point('lit-' + k, [-0.4, 1.0, -0.5], () => { const x = gens.find(q => q.k === k); return x.la ? (x.ferme ? 'Ouvrir le dossier' : `Examiner ${x.nom}`) : 'Lit vide : lire le dossier'; }, () => on.lit && on.lit(k), { r: 2.0 });
       point('dossier-' + k, [0.2, 0.8, 1.15], () => 'Dossier et prescriptions', () => on.dossier && on.dossier(k), { r: 1.9 });
     });
@@ -236,6 +257,17 @@ function mount(boite, opts = {}) {
   }
   const combine = (p, rot = 0) => dans(p, [0, rot, 0], () => { bloc(0.2, 0.05, 0.22, C.sombre, [0, 0.03, 0], { r: 0.015, rot: [0.12, 0, 0] }); bloc(0.055, 0.045, 0.22, '#33494f', [-0.065, 0.075, 0], { r: 0.018, rot: [0.12, 0, 0] }); for (let i = 0; i < 9; i++) bloc(0.018, 0.01, 0.018, '#e9f1ef', [0.02 + (i % 3) * 0.027, 0.065 - Math.floor(i / 3) * 0.003, -0.03 + Math.floor(i / 3) * 0.028]); });
 
+  // Pédiatrie : fresques d'animaux entre les portes (dessins originaux)
+  const ANIMAUX = [['#bfe3f5', '#f2a14a', 'renard'], ['#d9f0c4', '#8a6bbd', 'chouette'], ['#ffd9c2', '#7fa6c9', 'elephant'], ['#e3d9f7', '#f3c33c', 'girafe'], ['#c9f0e6', '#e67a92', 'lapin']];
+  const fresque = i => { const [ciel, col, nom] = ANIMAUX[i % 5]; return canvasTex(512, 256, (g, w, h) => {
+    const o = (x, y, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); }, H2 = 256;
+    g.fillStyle = ciel; g.fillRect(0, 0, 512, H2); o(430, 52, 30, 30, '#ffe27a'); for (const [x, y] of [[90, 50], [330, 70]]) { o(x, y, 34, 15, '#fff'); o(x + 24, y - 9, 24, 16, '#fff'); } o(110, 270, 230, 70, '#8fcf8a'); o(400, 280, 260, 80, '#74bd78');
+    const yeux = (x, y, e, r) => { for (const s of [-1, 1]) { o(x + s * e, y, r, r, '#24363b'); o(x + s * e + 2, y - 2, r * 0.35, r * 0.35, '#fff'); } };
+    if (nom === 'elephant') { o(256, 180, 74, 48, col); for (const s of [-1, 1]) o(190 + s * 40, 130, 26, 34, '#a9c6de'); o(190, 134, 38, 36, col); g.strokeStyle = col; g.lineWidth = 16; g.lineCap = 'round'; g.beginPath(); g.moveTo(180, 160); g.quadraticCurveTo(160, 205, 136, 178); g.stroke(); for (const x of [212, 300]) { g.fillStyle = col; g.fillRect(x - 12, 200, 24, 40); } yeux(190, 128, 13, 5); }
+    else if (nom === 'girafe') { o(270, 200, 50, 28, col); g.fillStyle = col; g.fillRect(222, 82, 22, 120); for (const x of [238, 300]) g.fillRect(x - 7, 210, 14, 36); o(220, 76, 32, 21, col); for (const s of [-1, 1]) { g.fillRect(226 + s * 9, 42, 5, 20); o(228 + s * 9, 41, 6, 6, '#8a5a2c'); } for (const [x, y] of [[233, 112], [232, 146], [256, 192], [286, 204], [276, 188]]) o(x, y, 7, 7, '#c98a26'); yeux(218, 72, 10, 4); }
+    else { o(256, 206, 48, 44, col); if (nom === 'renard') { for (const s of [-1, 1]) { g.fillStyle = col; g.beginPath(); g.moveTo(256 + s * 14, 98); g.lineTo(256 + s * 46, 62); g.lineTo(256 + s * 50, 118); g.fill(); } o(326, 212, 38, 16, col); o(354, 208, 13, 11, '#fff'); } if (nom === 'lapin') for (const s of [-1, 1]) { o(256 + s * 20, 68, 13, 44, col); o(256 + s * 20, 70, 6, 32, '#ffd3dc'); } if (nom === 'chouette') for (const s of [-1, 1]) o(256 + s * 46, 200, 13, 34, '#6d4fa3');
+      o(256, 132, 52, 44, col); o(256, 214, 27, 28, '#fff3e2'); if (nom === 'chouette') { for (const s of [-1, 1]) o(256 + s * 20, 128, 20, 20, '#fff'); g.fillStyle = '#f2a93c'; g.beginPath(); g.moveTo(248, 142); g.lineTo(264, 142); g.lineTo(256, 158); g.fill(); } else { o(256, 150, 24, 18, '#fff3e2'); o(256, 142, 6, 5, '#24363b'); } yeux(256, 127, 20, 7); }
+  }); };
   // ───────── Étage du service ─────────
   const FIN = 29;
   batir('etage', () => {
@@ -247,6 +279,7 @@ function mount(boite, opts = {}) {
     mur('x', 0, 4, DZ, [{ c: 2.2, w: 1.04, plein: true }]); mur('x', 9, FIN, DZ, [...p.filter(q => q.cote === 's'), { c: 26.8, w: 1.04, plein: true }]);
     mur('z', -DZ, DZ, 0, [{ c: 0, w: 1.36, h: 2.2, cadre: false, plein: true }]); mur('z', -DZ, DZ, FIN);
     for (const [a, b, z] of [[5.8, 8.7, -DZ], [11, 13.6, -DZ], [16, 18.6, -DZ], [21, 24, -DZ], [9.3, 11.6, DZ], [14.3, 16.6, DZ], [19.3, 21.6, DZ]]) bloc(b - a, 0.09, 0.05, C.bois, [(a + b) / 2, 0.92, z + (z < 0 ? 0.13 : -0.13)], { r: 0.02 });
+    if (pedia) [[7.75, -DZ], [12.75, -DZ], [17.75, -DZ], [10.25, DZ], [15.25, DZ], [20.25, DZ], [22.9, -DZ]].forEach(([x, z], i) => dans([x, 1.62, z], [0, z < 0 ? 0 : PI, 0], () => { bloc(1.46, 0.76, 0.02, C.blanc, [0, 0, 0.09], { r: 0.008 }); image(fresque(i), 1.4, 0.7, [0, 0, 0.102]); }));
     // Cloisons et murs du fond
     for (const x of [4, 9, 14, 19, 24, FIN]) mur('z', -DZ - PROF, -DZ, x); mur('x', 4, FIN, -DZ - PROF);
     for (const x of [4, 9, 14, 19, 24]) mur('z', DZ, DZ + PROF, x); mur('x', 4, 24, DZ + PROF);
@@ -262,7 +295,7 @@ function mount(boite, opts = {}) {
       bloc(3.6, 1.0, 0.5, C.bas, [3.1, 0.5, -0.25], { r: 0.03, pied: true }); bloc(3.7, 0.06, 0.62, C.bois, [3.1, 1.03, -0.25], { r: 0.02 }); solide(1.3, -0.55, 4.92, 0.05); tache(4.4, 1.4, 3.1, -0.25);
       ecran([3.85, 1.06, -0.36], PI, 0.9); bloc(0.42, 0.02, 0.3, C.corail, [4.45, 1.07, -0.2], { rot: [0, 0.2, 0], r: 0.006 }); bloc(0.36, 0.012, 0.26, '#fff', [4.45, 1.087, -0.2], { rot: [0, 0.2, 0] }); combine([1.75, 1.06, -0.2], 0.2);
       point('telephone-poste', [1.75, 1.15, -0.1], () => 'Téléphoner', () => on.telephone && on.telephone(), { r: 1.7 });
-      personne('infirmier', [2.95, 0, -0.92], 0, { haut: '#ffffff', pantalon: '#ffffff', peau: '#d9a27c', cheveux: '#4a2f22', chignon: true, badge: '#2f9fe0', steto: true, ...(cardio ? { chignon: false, peau: '#8a5a3c', cheveux: '#1f1815' } : pneumo ? { chignon: false, longs: true, peau: '#f0c8ac', cheveux: '#c98a3c' } : neuro ? { peau: '#a8714c', cheveux: '#241a16' } : {}) }, nomDe('infirmier', 'Camille'));
+      personne('infirmier', [2.95, 0, -0.92], 0, { haut: '#ffffff', pantalon: '#ffffff', peau: '#d9a27c', cheveux: '#4a2f22', chignon: true, badge: '#2f9fe0', steto: true, ...(cardio ? { chignon: false, peau: '#8a5a3c', cheveux: '#1f1815' } : pneumo ? { chignon: false, longs: true, peau: '#f0c8ac', cheveux: '#c98a3c' } : neuro ? { peau: '#a8714c', cheveux: '#241a16' } : pedia ? { haut: '#f7bfcf', peau: '#edbf9f', cheveux: '#8a3f22' } : {}) }, nomDe('infirmier', 'Camille'));
       point('transmissions', [4.45, 1.1, 0.0], () => 'Lire les transmissions', () => on.transmissions && on.transmissions(), { r: 1.9 });
       bloc(3.2, 0.9, 0.55, C.blanc, [2.9, 0.45, -PROF + 0.36], { r: 0.02 }); bloc(3.24, 0.05, 0.6, C.bois, [2.9, 0.92, -PROF + 0.37]); if (cardio) { bloc(3.0, 1.06, 0.06, C.sombre, [2.9, 1.78, -PROF + 0.13], { r: 0.02 }); const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 352; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; image(tx, 2.9, 0.997, [2.9, 1.78, -PROF + 0.165]); N.centrale = { cv, tx }; } else for (let i = 0; i < 4; i++) { bloc(0.74, 0.6, 0.32, i % 2 ? C.haut : C.blanc, [1.7 + i * 0.8, 1.75, -PROF + 0.25], { r: 0.015 }); bloc(0.12, 0.02, 0.02, C.metal, [1.7 + i * 0.8, 1.52, -PROF + 0.42]); } solide(1.2, -PROF, 4.6, -PROF + 0.7);
       ecran([2.2, 0.95, -PROF + 0.35], 0, 1); point('dossiers', [2.2, 1.2, -PROF + 0.45], () => 'Ordinateur : résultats et dossiers', () => on.ordinateur && on.ordinateur(), { r: 1.9 }); siege(2.3, -PROF + 1.25, PI, C.vert); solide(2.05, -PROF + 1.0, 2.55, -PROF + 1.5); siege(4.3, -1.6, 0.3, C.vert); solide(4.05, -1.85, 4.55, -1.35);
@@ -280,7 +313,7 @@ function mount(boite, opts = {}) {
       ecran([3.1, 0.79, -PROF + 0.42], 0, 1.15); bloc(0.4, 0.02, 0.14, C.blanc, [3.1, 0.8, -PROF + 0.72], { r: 0.006 }); siege(3.1, -PROF + 1.45, PI, C.vert); solide(2.85, -PROF + 1.2, 3.35, -PROF + 1.7);
       point('resultats', [3.1, 1.05, -PROF + 0.5], () => on.nResultats && on.nResultats() ? `Ordinateur (${on.nResultats()} nouveau${on.nResultats() > 1 ? 'x' : ''} résultat${on.nResultats() > 1 ? 's' : ''})` : 'Ordinateur : résultats et dossiers', () => on.ordinateur && on.ordinateur(), { r: 2.1 });
       combine([4.25, 0.79, -PROF + 0.6], -0.3); point('telephone-bureau', [4.25, 0.9, -PROF + 0.6], () => 'Téléphoner', () => on.telephone && on.telephone(), { r: 1.8 });
-      personne('senior', [1.15, 0, -3.0], 0.25, { haut: '#6f9fc4', pantalon: '#33475a', chaussures: '#2a2d33', blouse: true, tient: true, steto: true, lunettes: true, peau: '#c98f68', cheveux: '#8b8782', ...(cardio ? { longs: true, peau: '#f0c3a2', cheveux: '#a2572f', haut: '#8d6bb0' } : pneumo ? { peau: '#b98058', cheveux: '#2a211c', haut: '#5b8f86' } : neuro ? { chignon: true, peau: '#e8bb9b', cheveux: '#d8d4cd', haut: '#b0563a' } : {}) }, nomDe('senior', 'Dr Morel'));
+      personne('senior', [1.15, 0, -3.0], 0.25, { haut: '#6f9fc4', pantalon: '#33475a', chaussures: '#2a2d33', blouse: true, tient: true, steto: true, lunettes: true, peau: '#c98f68', cheveux: '#8b8782', ...(cardio ? { longs: true, peau: '#f0c3a2', cheveux: '#a2572f', haut: '#8d6bb0' } : pneumo ? { peau: '#b98058', cheveux: '#2a211c', haut: '#5b8f86' } : neuro ? { chignon: true, peau: '#e8bb9b', cheveux: '#d8d4cd', haut: '#b0563a' } : pedia ? { peau: '#7a4c33', cheveux: '#1d1613', haut: '#e0a93c' } : {}) }, nomDe('senior', 'Dr Morel'));
       bloc(0.42, 2.0, 2.2, C.bois, [0.32, 1.0, -PROF + 1.4]); ['#ff7a63', '#1f9a8c', '#ffd27a', '#3d8bfd', '#c9b3ee', '#8fd6a4'].forEach((q, i) => { for (let y = 0; y < 3; y++) for (let j = 0; j < 3; j++) bloc(0.3, 0.3, 0.07, ['#ff7a63', '#1f9a8c', '#ffd27a', '#3d8bfd', '#c9b3ee', '#8fd6a4'][(i + y + j) % 6], [0.42, 0.62 + y * 0.55, -PROF + 0.5 + i * 0.32 + j * 0.085]); }); solide(0.08, -PROF + 0.28, 0.56, -PROF + 2.52);
       bloc(0.5, 0.9, 0.9, C.blanc, [LARG - 0.36, 0.45, -1.5], { r: 0.02 }); bloc(0.3, 0.36, 0.26, C.sombre, [LARG - 0.36, 1.09, -1.6], { r: 0.03 }); met('dur', tube(0.04, 0.09), C.corail, [LARG - 0.42, 0.95, -1.25]); solide(LARG - 0.62, -1.97, LARG, -1.03);
       point('cafe', [LARG - 0.4, 1.1, -1.5], () => 'Prendre un café (1 h passe)', () => on.cafe && on.cafe(), { r: 1.9 });
@@ -312,7 +345,7 @@ function mount(boite, opts = {}) {
       image(texte(512, 640, (c, w, ht) => { c.fillStyle = '#17695f'; c.fillRect(0, 0, w, ht); c.fillStyle = '#fff'; police(c, 46); c.fillText('Étages', 34, 72); svc.etages.forEach(([n, t, o], i) => { const y = 112 + i * 84; c.fillStyle = o ? '#ffffff' : 'rgba(255,255,255,.13)'; c.beginPath(); c.roundRect(24, y, w - 48, 72, 14); c.fill(); c.fillStyle = o ? '#17695f' : '#d3ebe6'; police(c, 40); c.fillText(n, 48, y + 50); police(c, 34, 600); c.fillText(t, 104, y + 48); if (!o) { police(c, 24, 500); c.textAlign = 'right'; c.fillText('bientôt', w - 44, y + 46); c.textAlign = 'left'; } }); }), 1.44, 1.8, [4.4, 1.62, 0.108]);
     });
     // Banque d'accueil
-    dans([-5.1, 0, -1.2], [0, 0.5, 0], () => { tache(3.8, 1.9, 0, 0); bloc(3, 1.02, 0.6, C.vert, [0, 0.51, 0], { r: 0.05, pied: true }); bloc(3.12, 0.07, 0.74, C.bois, [0, 1.05, 0], { r: 0.025 }); image(panneau(['Accueil'], C.vert, '#fff', 512, 128, 84), 1.5, 0.375, [0, 0.6, 0.303]); ecran([-0.7, 1.08, 0], PI, 1); bloc(0.3, 0.05, 0.2, C.corail, [0.95, 1.11, 0], { r: 0.01 }); personne('accueil', [0.25, 0, -0.62], 0, { haut: '#ff9b83', pantalon: '#33475a', chaussures: '#2a2d33', peau: '#f0c3a2', cheveux: '#b0703c', longs: true, badge: C.vert, loin: 3.1 }, 'Sacha'); });
+    dans([-5.1, 0, -1.2], [0, 0.5, 0], () => { tache(3.8, 1.9, 0, 0); bloc(3, 1.02, 0.6, C.vert, [0, 0.51, 0], { r: 0.05, pied: true }); bloc(3.12, 0.07, 0.74, C.bois, [0, 1.05, 0], { r: 0.025 }); image(panneau(['Accueil'], C.vert, '#fff', 512, 128, 84), 1.5, 0.375, [0, 0.6, 0.303]); ecran([-0.7, 1.08, 0], PI, 1); bloc(0.3, 0.05, 0.2, C.corail, [0.95, 1.11, 0], { r: 0.01 }); personne('accueil', [0.25, 0, -0.62], 0, { haut: '#ff9b83', pantalon: '#33475a', chaussures: '#2a2d33', peau: '#f0c3a2', cheveux: '#b0703c', longs: true, badge: C.vert, loin: 3.1 }, 'Dominique'); });
     for (let i = -2; i <= 2; i++) { const a = V(i * 0.6, 0, 0).applyMatrix4(matr([-5.1, 0, -1.2], [0, 0.5, 0])); solide(a.x - 0.42, a.z - 0.42, a.x + 0.42, a.z + 0.42); }
     // Salle d'attente, distributeur, plantes
     for (const z of [-0.6, 0.2, 1.0, 1.8]) siege(7.3, z, -PI / 2, z > 0.5 ? C.vert : C.corail); solide(6.95, -0.95, 7.95, 2.15); for (const z of [-0.6, 0.2, 1.0, 1.8]) siege(4.7, z, PI / 2, z < 0.5 ? C.vert : C.corail); solide(4.3, -0.95, 5.05, 2.15); bloc(0.7, 0.36, 1.1, C.bois, [6, 0.2, 0.6], { r: 0.03 }); tache(1.2, 1.7, 6, 0.6); bloc(0.24, 0.015, 0.32, C.corail, [6.05, 0.39, 0.5], { rot: [0, 0.3, 0] }); solide(5.65, 0.05, 6.35, 1.15);

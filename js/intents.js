@@ -29,7 +29,7 @@ I('mode_debut', 'interro', "Mode d'installation (brutal / progressif)", 'brutal|
 I('localisation', 'interro', 'Localisation de la douleur', 'ou$ mal;ou$ douleur;ou$ situe;localis;montrer|montrez;endroit;ou$ exactement', "Je ne saurais pas trop dire.");
 I('irradiation', 'interro', 'Irradiation', 'irradi;diffuse;propage;descend;remonte;ailleurs;part quelque', "Non, ça reste au même endroit.");
 I('caractere', 'interro', 'Type de douleur', 'type douleur;type mal;comment$ mal|douleur;quel genre|sorte mal|douleur;comme$;ressemble;serre|serrement|etau|oppress|brulure|pique|poignard|crampe;decrire|decrivez|decrire;caracter', "C'est difficile à décrire.");
-I('intensite', 'interro', 'Intensité (EVA)', 'intensite;eva$;note|noter;fort$|forte$;10$', "Je dirais 5 sur 10.");
+I('intensite', 'interro', 'Intensité (EVA)', 'intensite;echelle visages|visage|douleur;visages$;eva$;note|noter;fort$|forte$;10$', "Je dirais 5 sur 10.");
 I('facteurs', 'interro', 'Facteurs aggravants / calmants', 'soulage|calme|aggrave|augmente|diminue|ameliore;position douleur|mal;effort$;inspir|respirez fort;declenche douleur|mal;bougez|bouger mal', "Rien de particulier.");
 I('deja', 'interro', 'Épisodes antérieurs', 'deja$;premiere fois;auparavant;episode precedent;avant ca;deja arrive', "Non, c'est la première fois.");
 I('sg_fievre', 'interro', 'Fièvre / frissons', 'fievre;temperature;frisson;febri;chaud$', "Non, pas de fièvre.");
@@ -187,7 +187,7 @@ I('trauma', 'interro', 'Circonstances / traumatisme', 'chute|chut|tombe|tombee|t
 I('intox_quoi', 'interro', 'Toxique : quoi, combien, quand', 'avale|avalez|avaler combien compr|comprim|medicament;quoi pris|avale;combien compr|comprim|boite|boites|cachets;avale;ingere|ingestion;pris medicament|medicaments;intentionnel|volontaire|expres', "Je n'ai rien pris de particulier.");
 I('sg_cognitif', 'interro', 'Mémoire / orientation', 'memoire;oubli|oublie;orient;date aujourd|jour aujourd;confus|confusion', "La mémoire, ça va.");
 I('sg_ictere', 'interro', 'Ictère / urines foncées', 'jaune$|jaunisse;ictere;urines foncees|foncee;selles decolorees|claires', "Non, je ne suis pas jaune.");
-I('sg_sommeil', 'interro', 'Sommeil / ronflements', 'dormez|dormir|sommeil;ronfl;somnolence;endormez;reveil', "Je dors bien.");
+I('sg_sommeil', 'interro', 'Sommeil / ronflements', 'dormez|dormir|sommeil;dort$|dors$;ronfl;somnolence;endormez;reveil', "Je dors bien.");
 I('sg_articulaire', 'interro', 'Articulations / muscles', 'articul;muscle|musculaire;courbature', "Non.");
 I('gyneco_terme', 'interro', 'Terme de la grossesse', 'terme grossesse;semaines amenorrhee;combien semaines;mois grossesse;enceinte combien|depuis;sa$', "Je n'ai pas de grossesse en cours.");
 I('obs_mvt', 'interro', 'Mouvements fœtaux', 'bouger bebe;bebe bouge;mouvements|mouvement bebe|foetaux|foetal;sentez bebe', "Oui, il bouge bien.");
