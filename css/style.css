@@ -697,3 +697,7 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 @media (max-width: 760px) { .h3d-haut { left: 8px; right: 8px; gap: 6px; } .h3d-haut .btn { padding-inline: 11px; } .h3d-haut .g-heure { padding-inline: 10px; font-size: .92rem; } }
 
 #h-diff h3 { margin-top: 18px; }
+
+/* Urgences en 3D */
+.g-fiche .g-pat { margin-bottom: 14px; }
+@media (max-width: 760px), (pointer: coarse) { .h3d-aide.attend { visibility: hidden; } }

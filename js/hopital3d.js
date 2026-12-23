@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from '../vendor/three/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from '../vendor/three/jsm/utils/BufferGeometryUtils.js';
 import { roundBox, sweep, loft, canvasTex } from './room3d.js';
+import { batirUrgences, ENTREE } from './urgences3d.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -39,6 +40,7 @@ function mount(boite, opts = {}) {
   if (!supported()) return null;
   const svc = opts.service || { id: 'interne', nom: 'Médecine interne', etage: '3', etages: [], equipe: {} }, cardio = svc.id === 'cardio', pneumo = svc.id === 'pneumo', neuro = svc.id === 'neuro', pedia = svc.id === 'pedia', nomDe = (q, d) => ((svc.equipe || {})[q] || {}).nom || d;
   const TON = cardio ? '#1f4f86' : pneumo ? '#4b3684' : neuro ? '#8a4313' : pedia ? '#8d2a55' : '#17695f', TEINTES = { ...C }; if (cardio) Object.assign(C, { haut: '#e1ecf7', bas: '#8db7dd', vert: '#2f6fb3', ciel: '#a9cbe8' }); if (pneumo) Object.assign(C, { haut: '#ece8f5', bas: '#b2a2d8', vert: '#6a4fae', ciel: '#cdc0ea' }); if (neuro) Object.assign(C, { haut: '#faeee0', bas: '#e6b98c', vert: '#b8611f', ciel: '#f2d2ae' }); if (pedia) Object.assign(C, { haut: '#fff7df', bas: '#f7d57e', vert: '#c23a6e', ciel: '#f7bfcf' }); // chaque étage a sa couleur ; le hall garde celle de l'hôpital
+  if (opts.garde) Object.assign(C, { haut: '#eef3f6', bas: '#8fb3c7', vert: '#b9362d', ciel: '#bcd4e0' });
   const on = opts.on || {}, muets = opts.muets || new Set(), sons = opts.sons || null; let gens = opts.patients || [];
   let rendu; try { rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch { return null; }
   const petit = Math.min(innerWidth, innerHeight) < 700, tactile = matchMedia('(pointer: coarse)').matches, calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -268,6 +270,9 @@ function mount(boite, opts = {}) {
     else { o(256, 206, 48, 44, col); if (nom === 'renard') { for (const s of [-1, 1]) { g.fillStyle = col; g.beginPath(); g.moveTo(256 + s * 14, 98); g.lineTo(256 + s * 46, 62); g.lineTo(256 + s * 50, 118); g.fill(); } o(326, 212, 38, 16, col); o(354, 208, 13, 11, '#fff'); } if (nom === 'lapin') for (const s of [-1, 1]) { o(256 + s * 20, 68, 13, 44, col); o(256 + s * 20, 70, 6, 32, '#ffd3dc'); } if (nom === 'chouette') for (const s of [-1, 1]) o(256 + s * 46, 200, 13, 34, '#6d4fa3');
       o(256, 132, 52, 44, col); o(256, 214, 27, 28, '#fff3e2'); if (nom === 'chouette') { for (const s of [-1, 1]) o(256 + s * 20, 128, 20, 20, '#fff'); g.fillStyle = '#f2a93c'; g.beginPath(); g.moveTo(248, 142); g.lineTo(264, 142); g.lineTo(256, 158); g.fill(); } else { o(256, 150, 24, 18, '#fff3e2'); o(256, 142, 6, 5, '#24363b'); } yeux(256, 127, 20, 7); }
   }); };
+  // Mode garde : seulement les urgences (js/urgences3d.js)
+  const urg = opts.garde ? batirUrgences({ C, H, bloc, met, tube, bille, rond, tache, solide, image, point, objet, batir, mur, sol, plafond, neon, dans, texte, police, panneau, plante, siege, ecran, combine, drapeau, lit, visage, personne, passant, scope, fresque, niveaux, petit, matr, repere: () => M.clone() }, gens, on, opts.garde.type === 'pedia') : null;
+  if (!urg) {
   // ───────── Étage du service ─────────
   const FIN = 29;
   batir('etage', () => {
@@ -344,6 +349,11 @@ function mount(boite, opts = {}) {
       image(panneau(['Hôpital Virtuel'], '#17695f', '#ffffff', 1024, 160, 120), 4.6, 0.72, [0, 3.1, 0.092], [0, 0, 0]);
       image(texte(512, 640, (c, w, ht) => { c.fillStyle = '#17695f'; c.fillRect(0, 0, w, ht); c.fillStyle = '#fff'; police(c, 46); c.fillText('Étages', 34, 72); svc.etages.forEach(([n, t, o], i) => { const y = 112 + i * 84; c.fillStyle = o ? '#ffffff' : 'rgba(255,255,255,.13)'; c.beginPath(); c.roundRect(24, y, w - 48, 72, 14); c.fill(); c.fillStyle = o ? '#17695f' : '#d3ebe6'; police(c, 40); c.fillText(n, 48, y + 50); police(c, 34, 600); c.fillText(t, 104, y + 48); if (!o) { police(c, 24, 500); c.textAlign = 'right'; c.fillText('bientôt', w - 44, y + 46); c.textAlign = 'left'; } }); }), 1.44, 1.8, [4.4, 1.62, 0.108]);
     });
+    // Porte des urgences
+    dans([X, 0, -3.1], [0, -PI / 2, 0], () => {
+      for (const s of [-1, 1]) { bloc(0.8, 2.1, 0.05, '#d2dcdf', [s * 0.41, 1.06, 0.11], { r: 0.01 }); bloc(0.24, 0.6, 0.01, '#bfe3ea', [s * 0.41, 1.5, 0.14]); bloc(0.04, 0.4, 0.04, '#c9382f', [s * 0.1, 1.1, 0.16], { r: 0.01 }); } bloc(1.8, 0.08, 0.1, C.metal, [0, 2.16, 0.1]); image(panneau(['URGENCES'], '#c9382f', '#fff', 512, 120, 84), 1.7, 0.4, [0, 2.46, 0.1]);
+      point('urgences', [0, 1.2, 0.2], () => 'Aller aux urgences', () => on.urgences && on.urgences(), { r: 1.9 });
+    });
     // Banque d'accueil
     dans([-5.1, 0, -1.2], [0, 0.5, 0], () => { tache(3.8, 1.9, 0, 0); bloc(3, 1.02, 0.6, C.vert, [0, 0.51, 0], { r: 0.05, pied: true }); bloc(3.12, 0.07, 0.74, C.bois, [0, 1.05, 0], { r: 0.025 }); image(panneau(['Accueil'], C.vert, '#fff', 512, 128, 84), 1.5, 0.375, [0, 0.6, 0.303]); ecran([-0.7, 1.08, 0], PI, 1); bloc(0.3, 0.05, 0.2, C.corail, [0.95, 1.11, 0], { r: 0.01 }); personne('accueil', [0.25, 0, -0.62], 0, { haut: '#ff9b83', pantalon: '#33475a', chaussures: '#2a2d33', peau: '#f0c3a2', cheveux: '#b0703c', longs: true, badge: C.vert, loin: 3.1 }, 'Dominique'); });
     for (let i = -2; i <= 2; i++) { const a = V(i * 0.6, 0, 0).applyMatrix4(matr([-5.1, 0, -1.2], [0, 0.5, 0])); solide(a.x - 0.42, a.z - 0.42, a.x + 0.42, a.z + 0.42); }
@@ -357,12 +367,15 @@ function mount(boite, opts = {}) {
     plante(-7.3, -5.3, 1.6); plante(7.3, -5.3, 1.6); plante(2.2, 5.2, 1.3); plante(-2.2, 5.2, 1.3); plante(-7.3, 5.2, 1.4);
   });
 
+  }
+  if (urg) Object.assign(C, TEINTES);
+
   // ───────── Repère flottant sur le point visé ─────────
   const bouton = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(64, 64, g => { g.fillStyle = 'rgba(23,105,95,.35)'; g.beginPath(); g.arc(32, 32, 30, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 15, 0, 7); g.fill(); }), depthTest: false, transparent: true, toneMapped: false })); bouton.renderOrder = 9; bouton.visible = false; scene.add(bouton);
 
   // ───────── État des chambres ─────────
   function maj(l) {
-    if (l) gens = l; const E = niveaux.etage;
+    if (l) gens = l; if (urg) return urg.maj(gens, (opts.garde.heure || (() => ''))()); const E = niveaux.etage;
     for (const p of gens) {
       const { cv, tx } = E.plaques[p.k], g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 256); g.fillStyle = p.appel ? '#c8402f' : TON; g.fillRect(0, 0, 150, 256);
       g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.textAlign = 'center'; police(g, 92); g.fillText(p.ch, 75, 132); g.textAlign = 'left'; g.fillStyle = C.sombre; let t = 58; police(g, t); while (g.measureText(p.nom).width > 330) police(g, --t); g.fillText(p.nom, 172, 98); g.fillStyle = p.appel ? '#c8402f' : '#4f6b6a'; t = 38; police(g, t, 600); while (g.measureText(p.etat).width > 330) police(g, --t, 600); g.fillText(p.etat, 172, 168); tx.needsUpdate = true;
@@ -383,9 +396,9 @@ function mount(boite, opts = {}) {
   hud.innerHTML = '<div class="h3d-mire" aria-hidden="true"></div><button class="btn primary h3d-agir" hidden></button><div class="h3d-manche" aria-hidden="true"><i></i></div><div class="h3d-noir" aria-hidden="true"></div>'; boite.appendChild(hud);
   const $agir = hud.querySelector('.h3d-agir'), $manche = hud.querySelector('.h3d-manche'), $noir = hud.querySelector('.h3d-noir'); $manche.hidden = !tactile;
   let discute = null, parleJusqua = 0;
-  let vivant = true, raf = 0, niveau = 'hall', vise = null, occupe = false; const pose = opts.pose || {}, touches = new Set(), vit = V(0, 0, 0), manche = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, regard = { id: null, x: 0, y: 0, bouge: 0 };
-  const placer = p => { niveau = niveaux[p.niveau] ? p.niveau : 'hall'; Object.assign(pose, { ...DEPART, ...p, niveau }); for (const n in niveaux) niveaux[n].g.visible = n === niveau; repousse(pose, niveaux[niveau].murs); vit.set(0, 0, 0); for (const n in niveaux) for (const q of niveaux[n].portes) q.a = 0; };
-  placer(pose.niveau ? pose : DEPART);
+  let vivant = true, raf = 0, niveau = urg ? 'urgences' : 'hall', vise = null, occupe = false; const pose = opts.pose || {}, touches = new Set(), vit = V(0, 0, 0), manche = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, regard = { id: null, x: 0, y: 0, bouge: 0 };
+  const placer = p => { niveau = niveaux[p.niveau] ? p.niveau : urg ? 'urgences' : 'hall'; Object.assign(pose, { ...(urg ? ENTREE : DEPART), ...p, niveau }); for (const n in niveaux) niveaux[n].g.visible = n === niveau; repousse(pose, niveaux[niveau].murs); vit.set(0, 0, 0); for (const n in niveaux) for (const q of niveaux[n].portes) q.a = 0; };
+  placer(pose.niveau ? pose : urg ? ENTREE : DEPART);
   const bloque = () => occupe || (opts.pause && opts.pause());
   const agir = () => { if (vise && !bloque()) { touches.clear(); if (document.pointerLockElement === dom) document.exitPointerLock(); vise.fn(); } };
   $agir.onclick = agir;
@@ -422,6 +435,7 @@ function mount(boite, opts = {}) {
   const bruit = (nom, x, z, force, plus) => { if (sons) sons.joue(nom, { ...entend(x, z, force), ...plus }); };
   const minuteurs = {}, chaque = (cle, dt, s) => { minuteurs[cle] = (minuteurs[cle] || 0) + dt; if (minuteurs[cle] < s) return false; minuteurs[cle] = 0; return true; };
   function ambiance(dt) {
+    if (urg) return urg.vit(t, bruit);
     if (niveau !== 'etage') return;
     PLACES.forEach(([x, c], i) => { const p = gens[i]; if (!p || !p.la) return; const px = c === 'n' ? x + 1.2 : x + LARG - 1.2, s = c === 'n' ? -1 : 1, sx = c === 'n' ? x + 4.25 : x + LARG - 4.25, sz = s * (DZ + PROF - 0.45);
       if (p.appel && chaque('ap' + i, dt, 5.5)) bruit('sonnette', px, s * DZ * 0.9, 1.5); // au-dessus de la porte, côté couloir
@@ -486,7 +500,7 @@ function mount(boite, opts = {}) {
       p.tete.rotation.y += (but - p.tete.rotation.y) * q; p.tete.rotation.x = Math.sin(t * 1.1 + p.ph) * 0.02 + (parle ? Math.sin(t * 5.2) * 0.035 : 0); if (!calme) { p.buste.scale.y = 1 + Math.sin(t * 1.5 + p.ph) * 0.0028; p.buste.rotation.z = Math.sin(t * 0.55 + p.ph) * 0.008; }
       p.bouche.visible = parle; p.bouche.scale.y = parle ? 0.35 + Math.abs(Math.sin(t * 11) + Math.sin(t * 17.3)) * 0.38 : 0.28;
     }
-    const a = L.asc; const ab = Math.max(a.but, a.passe || 0); if (a.passe && !a.av && !a.but) bruit('ding', a.x, a.z, 0.7); if ((a.passe || 0) !== (a.av || 0) && !a.but) bruit('ascenseur', a.x, a.z, 0.8); a.av = a.passe || 0; a.a += (ab - a.a) * (1 - Math.exp(-dt * 3.2)); for (const p of a.p) p.position.x = p.userData.s * (0.31 + 0.56 * a.a) , p.visible = a.a < 0.985;
+    const a = L.asc; if (a) { const ab = Math.max(a.but, a.passe || 0); if (a.passe && !a.av && !a.but) bruit('ding', a.x, a.z, 0.7); if ((a.passe || 0) !== (a.av || 0) && !a.but) bruit('ascenseur', a.x, a.z, 0.8); a.av = a.passe || 0; a.a += (ab - a.a) * (1 - Math.exp(-dt * 3.2)); for (const p of a.p) p.position.x = p.userData.s * (0.31 + 0.56 * a.a) , p.visible = a.a < 0.985; }
     if (niveau === 'etage') for (const p of gens) if (p.appel) L.lampes[p.k].material.color.set(Math.sin(t * 6) > 0 ? '#ff3b2f' : '#7a221c');
     // Ce que je vise : le plus près du centre du regard, à portée
     let mieux = null, note = 0.72; const fx = -Math.sin(pose.lacet), fz = -Math.cos(pose.lacet);

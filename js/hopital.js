@@ -267,7 +267,7 @@ function vaService(svc, mode) {
 }
 const semaineDe = svc => (stage && stage.service === svc ? stage : autresStages[svc] || null);
 // Étages de l'hôpital, avec les services ouverts
-const ETAGES = [['5', 'Pédiatrie', 'pedia'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie', 'pneumo'], ['1', 'Neurologie', 'neuro'], ['0', 'Hall', 'hall']];
+const ETAGES = [['5', 'Pédiatrie', 'pedia'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie', 'pneumo'], ['1', 'Neurologie', 'neuro'], ['0', 'Hall, urgences', 'hall']];
 function renderChoixService(svc = 'interne') {
   stopStation();
   const best = m => { const p = progress[`hopital~${svc}~${m}`]; return p ? `Meilleure semaine : ${p.best.toFixed(1).replace('.', ',')}/20` : 'Pas encore faite'; };
@@ -354,12 +354,13 @@ function renderService(infos = []) {
     <div class="h3d-infos" id="h3d-infos" role="status" hidden></div>
     <div class="h3d-aide">${tactile ? 'Pouce gauche : marcher. Pouce droit : regarder.' : 'Flèches ou ZQSD : marcher. Glisser : regarder. Maj : courir. <button class="lien" id="h3d-viser">Regarder sans cliquer</button>'}</div></div>`;
   const heure = () => { document.getElementById('h3d-heure').textContent = `${majus(HOPITAL.jourDe(S.jour))} ${Hopital.heure(S.t)}`; };
-  const dire = l => { const $i = document.getElementById('h3d-infos'); if (!$i || !l.length) return; $i.innerHTML = `${l.map(i => `<p>${i}</p>`).join('')}<button class="btn" id="h3d-ok">Fermer</button>`; $i.hidden = false; document.getElementById('h3d-ok').onclick = () => { $i.hidden = true; }; };
+  const dire = l => { const $i = document.getElementById('h3d-infos'), $a = document.querySelector('.h3d-aide'); if (!$i || !l.length) return; if ($a) $a.classList.add('attend'); $i.innerHTML = `${l.map(i => `<p>${i}</p>`).join('')}<button class="btn" id="h3d-ok">Fermer</button>`; $i.hidden = false; document.getElementById('h3d-ok').onclick = () => { $i.hidden = true; if ($a) $a.classList.remove('attend'); }; };
   h3d = window.Hopital3D.mount(document.getElementById('h3d-vue'), { patients: gens3d(), service: { ...Hopital.SERVICES[S.service], id: S.service, etages: ETAGES, equipe: Collegues.equipe(S) }, pose: pose3d, muets: muets3d, sons: (sons3d = Sons3D.creer(store.get('hopital3dSons', settings.sfx))), pause: () => !$modal.hidden || !!document.querySelector('.h3d-parle'), on: {
     parler: ouvreDiscussion, telephone: ouvreTelephone, ordinateur: ouvreOrdinateur, chariot: ouvreChariot,
     lit: k => (S.t >= Hopital.FIN || !Hopital.present(S.p[k]) ? renderDossier(k) : visiter(k)), dossier: k => renderDossier(k),
     transmissions: openTransmissions, nResultats: () => Object.keys(S.p).reduce((a, k) => a + (Hopital.present(S.p[k]) ? Hopital.nonLus(S, k).length : 0), 0),
     cafe() { if (S.t >= Hopital.FIN) return dire(['Il est tard. Rentre chez toi : la sortie est dans le hall.']); const nv = Hopital.avancer(S, 60); sauveStage(); heure(); h3d.maj(gens3d()); dire(nv.length ? phrasesH(nv) : ['Une heure passe. Rien de nouveau.']); },
+    urgences: () => confirmModal(`${garde ? 'Reprendre ta garde' : 'Prendre une garde'} aux urgences ? Ta semaine est enregistrée, tu la retrouveras où tu en es.`, 'Aller aux urgences', renderGarde),
     sortie: finirJournee, ascenseur: choixEtage, lance() { const a = document.querySelector('.h3d-aide'); if (a && tactile) a.hidden = true; },
     lent() { dire(['L’image est lente sur cet appareil. Le bouton « Plan » permet de jouer sans la 3D.']); },
   } });

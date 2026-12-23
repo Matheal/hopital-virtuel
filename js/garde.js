@@ -212,7 +212,7 @@ function scenePatients(g) {
     <g><rect x="28" y="26" width="150" height="92" rx="6" fill="#15253f" stroke="#fff" stroke-width="7"/><circle cx="142" cy="52" r="12" fill="#f7edc4"/><path d="M34 114V84h18V70h20v24h16V78h22v20h18V86h20v28z" fill="#0c1729"/><path d="M58 78h5M58 87h5M94 86h5M94 96h5M134 94h5" stroke="#f2c55c" stroke-width="4"/><path d="M103 26v92" stroke="#fff" stroke-width="5"/></g>
     <g transform="translate(360 56)"><circle r="32" fill="#fff" stroke="#33505a" stroke-width="5"/>${Array.from({ length: 12 }, (_, i) => `<path d="M0-26v4" stroke="#33505a" stroke-width="2" transform="rotate(${i * 30})"/>`).join('')}<path d="M0 0v-15" stroke="#22303a" stroke-width="4" stroke-linecap="round" transform="rotate(${ah})"/><path d="M0 0v-23" stroke="#22303a" stroke-width="2.6" stroke-linecap="round" transform="rotate(${am})"/><circle r="3" fill="#e2483d"/></g>
     <g><rect x="530" y="24" width="162" height="136" rx="4" fill="#3f8f86"/><rect x="540" y="34" width="68" height="126" fill="#e9f3f1"/><rect x="614" y="34" width="68" height="126" fill="#e9f3f1"/><rect x="552" y="50" width="44" height="46" rx="4" fill="#9fc9d6"/><rect x="626" y="50" width="44" height="46" rx="4" fill="#9fc9d6"/><rect x="546" y="4" width="130" height="24" rx="5" fill="#c9382f"/><text x="611" y="21" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" font-family="inherit" letter-spacing="1.5">URGENCES</text></g>
-    ${l.map((p, i) => { const c = byIdSafe(p.id), v = Garde.constantes(c, p.aggr); return silhouette(c, 720 * (i + 1) / (n + 1), (v.gcs != null && v.gcs < 14) || (c.patient.age > 12 && v.pas < 95), p.aggr); }).join('')}
+    ${l.map((p, i) => { const c = byIdSafe(p.id), v = Garde.constantes(c, p.aggr); return silhouette(c, 720 * (i + 1) / (n + 1), couche(c, v), p.aggr); }).join('')}
   </svg>`;
 }
 function constantesHtml(v) {
@@ -230,6 +230,7 @@ function renderGarde() {
     <section class="g-hero"><h2>🌙 Mode garde</h2><p>Il est 20 h, tu prends la garde aux urgences. Plusieurs patients attendent : à toi de choisir qui voir en premier.</p></section>
     <div class="g-choix">${Object.entries(Garde.TYPES).flatMap(([t, T]) => Object.entries(Garde.DUREES).map(([d, D]) => `<button class="card g-type" data-t="${t}" data-d="${d}"><span>${T.ic}</span><b>${T.nom}</b><span class="g-dur">${D.nom} · ${D.n} patients</span><small>Jusqu’à ${d === 'courte' ? 35 : 60} min, tu peux t’arrêter entre deux patients</small><small>${meilleur(`garde~${t}~${d}`)}</small></button>`)).join('')}</div>
     <div class="card"><h3>Comment ça marche</h3><ul>
+      <li>Tu te déplaces dans les urgences en 3D : va voir chaque patient en salle d’attente, ou demande les fiches à Sam, au tri. Le bouton « Liste » permet de jouer sans la 3D.</li>
       <li>Lis le motif et les constantes de chacun, puis choisis. Aucune indication de priorité ne t’est donnée.</li>
       <li>Tu mènes la prise en charge complète : interrogatoire, examen, examens complémentaires, traitement.</li>
       <li>Pendant ce temps, les autres attendent. Un patient grave qu’on laisse attendre s’aggrave, puis le senior finit par le prendre à ta place.</li>
@@ -245,20 +246,66 @@ function renderGarde() {
   window.scrollTo(0, 0);
 }
 
-function renderSalle(infos = []) {
-  stopStation();
-  const l = Garde.attente(garde), vus = garde.patients.filter(p => p.etat === 'vu' || p.etat === 'chef'), T = Garde.TYPES[garde.type];
-  $app.innerHTML = `<div class="debrief garde"><div class="g-haut"><button class="btn ghost" id="home">← Faire une pause</button><b class="g-heure">🌙 ${heureGarde(garde.t)}</b><button class="btn ghost" id="g-stop">Abandonner</button></div>
-    <h2>${T.nom}</h2>${scenePatients(garde)}
-    ${infos.length ? `<div class="g-infos" role="status">${infos.map(i => `<p>${i}</p>`).join('')}</div>` : ''}
-    <h3>${l.length > 1 ? 'Qui vois-tu maintenant ?' : 'Dernier patient en attente'} <small class="muted">${vus.length}/${garde.patients.length} vus</small></h3>
-    <div class="g-liste">${l.map(p => { const c = byIdSafe(p.id), a = garde.t - p.t0; return `<article class="card g-pat ${p.aggr ? 'aggr' : ''}">
+// Fiche de tri d'un patient : ce que l'infirmier·e a noté à son arrivée
+const ficheTri = (p, bas) => { const c = byIdSafe(p.id), a = garde.t - p.t0; return `<article class="card g-pat ${p.aggr ? 'aggr' : ''}">
       <div class="g-nom"><b>${esc(nomDe(c))}, ${esc(ageDe(c))}</b><span>${a ? `Attend depuis ${Math.round(a)} min` : 'Vient d’arriver'}</span></div>
       <p class="g-motif">${esc(c.short)}</p><p class="small">${esc(accueilDe(c))}</p>
       ${p.aggr ? '<p class="g-deg">⚠️ L’infirmière te signale que son état se dégrade.</p>' : ''}
-      ${constantesHtml(Garde.constantes(c, p.aggr))}<button class="btn primary" data-prendre="${p.id}">Voir ce patient</button></article>`; }).join('')}</div>
+      ${constantesHtml(Garde.constantes(c, p.aggr))}${bas}</article>`; };
+
+// ───────── Les urgences en 3D (js/urgences3d.js) ─────────
+let u3d = null, poseU = {}, gardeU = null; // poseU : où se trouve l'étudiant, gardé pendant qu'il voit un patient
+const gardeEn3d = v => { if (v !== undefined) store.set('garde3d', v); return store.get('garde3d', true); };
+const couche = (c, v) => (v.gcs != null && v.gcs < 14) || (c.patient.age > 12 && v.pas < 95);
+function gensGarde(g) {
+  return g.patients.map(p => { const c = byIdSafe(p.id), v = Garde.constantes(c, p.aggr), a = c.patient.age, F = c.patient.sex === 'F', m = Math.round(g.t - (p.t0 || 0)); let h = 0; for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return { id: p.id, nom: nomDe(c), age: a, ageTxt: ageDe(c), femme: F, motif: c.short, etat: p.etat, aggr: !!p.aggr, mort: !!p.mort, couche: couche(c, v), attend: m ? `Attend depuis ${m} min` : 'Vient d’arriver', attendCourt: m ? `${m} min` : '0 min', peau: (c.look || {}).skin || '#e8b897', cheveux: (c.look || {}).hair || (a > 65 ? '#d9d9d6' : ['#3b2a1e', '#5b3b26', '#8a5a34', '#2b1d17'][h % 4]), haut: TENUES[h % 8], tenue: F ? '#cfe3f3' : '#dcebe4' }; });
+}
+function ouvreFiche(id) {
+  const p = Garde.attente(garde).find(x => x.id === id); if (!p) return;
+  openModal(`<div class="garde g-fiche">${ficheTri(p, '')}</div><div class="row"><button class="btn" id="m-close">Retour en salle d’attente</button><button class="btn primary" id="m-voir">L’installer en box et le voir</button></div>`.replace('et le voir', byIdSafe(id).patient.sex === 'F' ? 'et la voir' : 'et le voir'));
+  document.getElementById('m-close').onclick = closeModal; document.getElementById('m-voir').onclick = () => { closeModal(); voirPatient(id); };
+}
+function renderUrgences(infos = []) {
+  if (!window.Hopital3D && document.readyState !== 'complete') { addEventListener('load', () => { if (garde && !current && document.querySelector('.u3d-charge')) renderSalle(infos); }, { once: true }); $app.innerHTML = '<p class="u3d-charge muted">Ouverture des urgences…</p>'; return true; }
+  if (!peut3d()) return false;
+  stopStation(); const g = garde, tactile = matchMedia('(pointer: coarse)').matches; if (u3d) { u3d.dispose(); u3d = null; } if (gardeU !== g) { gardeU = g; poseU = {}; }
+  $app.innerHTML = `<div class="h3d"><div class="h3d-vue" id="h3d-vue"></div>
+    <div class="h3d-haut"><button class="btn" id="home" aria-label="Faire une pause">← Pause</button><b class="g-heure">🌙 ${heureGarde(g.t)}</b><span class="h3d-dr"><button class="btn" id="h-son"></button><button class="btn" id="g-liste">📋 Liste</button></span></div>
+    <div class="h3d-infos" id="h3d-infos" role="status" hidden></div>
+    <div class="h3d-aide">${tactile ? 'Pouce gauche : marcher. Pouce droit : regarder.' : 'Flèches ou ZQSD : marcher. Glisser : regarder. Maj : courir. <button class="lien" id="h3d-viser">Regarder sans cliquer</button>'}</div></div>`;
+  const dire = l => { const $i = document.getElementById('h3d-infos'), $a = document.querySelector('.h3d-aide'); if (!$i || !l.length) return; $a.classList.add('attend'); $i.innerHTML = `${l.map(i => `<p>${i}</p>`).join('')}<button class="btn" id="h3d-ok">Fermer</button>`; $i.hidden = false; document.getElementById('h3d-ok').onclick = () => { $i.hidden = true; $a.classList.remove('attend'); }; };
+  const sons = Sons3D.creer(store.get('hopital3dSons', settings.sfx)), l = () => Garde.attente(g);
+  u3d = window.Hopital3D.mount(document.getElementById('h3d-vue'), { patients: gensGarde(g), garde: { type: g.type, heure: () => heureGarde(g.t) }, service: { id: 'urgences', nom: 'Urgences', etage: '0', etages: [], equipe: {} }, pose: poseU, sons, pause: () => !$modal.hidden, on: {
+    fiche: ouvreFiche,
+    box(id) { const p = g.patients.find(x => x.id === id), n = esc(nomDe(byIdSafe(id))); dire([p.etat === 'chef' ? `👨‍⚕️ Dr Nadir s’occupe de ${n}.` : p.mort ? `${n} est décédé·e pendant la prise en charge. On en reparlera au bilan de garde.` : `Tu as fini avec ${n}. La correction t’attend au bilan de garde.`]); },
+    parler(q) {
+      if (q === 'senior') return dire([g.vus ? '👨‍⚕️ Dr Nadir : « Bien. Relis les constantes avant de choisir le suivant. »' : '👨‍⚕️ Dr Nadir : « C’est toi qui décides de l’ordre. Si quelqu’un attend trop, je le prendrai à ta place. »']);
+      openModal(`<h3>📋 Fiches de tri</h3><p>Sam : « ${l().length > 1 ? `${l().length} personnes attendent. Je te laisse choisir.` : 'Il ne reste que cette personne.'} »</p><div class="h3d-etages">${l().map(p => { const c = byIdSafe(p.id), m = Math.round(g.t - p.t0); return `<button class="btn" data-fiche="${p.id}">${p.aggr ? '⚠️ ' : ''}<b>${esc(nomDe(c))}</b>, ${esc(ageDe(c))} <small>${esc(c.short)}${m ? `, ${m} min` : ''}</small></button>`; }).join('')}</div><div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
+      document.getElementById('m-close').onclick = closeModal; document.querySelectorAll('[data-fiche]').forEach(b => b.onclick = () => ouvreFiche(b.dataset.fiche));
+    },
+    sortie: () => renderHome(), lance() { const a = document.querySelector('.h3d-aide'); if (a && tactile) a.hidden = true; }, lent() { dire(['L’image est lente sur cet appareil. Le bouton « Liste » permet de jouer sans la 3D.']); },
+  } });
+  if (!u3d) return false;
+  dire(infos.length ? infos : g.t || g.choix.length ? [] : ['🌙 Il est 20 h, ta garde commence. Va voir les patients qui attendent, ou demande les fiches à Sam, au tri.']);
+  document.getElementById('home').onclick = () => renderHome(); document.getElementById('g-liste').onclick = () => { gardeEn3d(false); renderSalle(); };
+  const $s = document.getElementById('h-son'), ui = () => { const a = sons.actif(); $s.textContent = a ? '🔊' : '🔇'; $s.title = a ? 'Couper les sons' : 'Remettre les sons'; $s.setAttribute('aria-label', $s.title); }; ui(); $s.onclick = () => { const a = !sons.actif(); store.set('hopital3dSons', a); sons.actif(a); ui(); $s.blur(); };
+  const $v = document.getElementById('h3d-viser'); if ($v) $v.onclick = () => { $v.blur(); u3d.viser(); };
+  window.scrollTo(0, 0); return true;
+}
+
+function renderSalle(infos = []) {
+  stopStation();
+  if (gardeEn3d() && renderUrgences(infos)) return;
+  const l = Garde.attente(garde), vus = garde.patients.filter(p => p.etat === 'vu' || p.etat === 'chef'), T = Garde.TYPES[garde.type];
+  $app.innerHTML = `<div class="debrief garde"><div class="g-haut"><button class="btn ghost" id="home">← Faire une pause</button><b class="g-heure">🌙 ${heureGarde(garde.t)}</b><button class="btn ghost" id="g-stop">Abandonner</button></div>
+    <h2>${T.nom}</h2>${peut3d() ? '<button class="btn" id="g-3d">🚶 Se balader aux urgences en 3D</button>' : ''}${scenePatients(garde)}
+    ${infos.length ? `<div class="g-infos" role="status">${infos.map(i => `<p>${i}</p>`).join('')}</div>` : ''}
+    <h3>${l.length > 1 ? 'Qui vois-tu maintenant ?' : 'Dernier patient en attente'} <small class="muted">${vus.length}/${garde.patients.length} vus</small></h3>
+    <div class="g-liste">${l.map(p => ficheTri(p, `<button class="btn primary" data-prendre="${p.id}">Voir ce patient</button>`)).join('')}</div>
     ${vus.length ? `<p class="small muted">Déjà vus : ${vus.map(p => esc(nomDe(byIdSafe(p.id))) + (p.etat === 'chef' ? ' (pris par le senior)' : '')).join(', ')}. Les corrections t’attendent au bilan.</p>` : ''}</div>`;
   document.getElementById('home').onclick = () => renderHome();
+  const $3 = document.getElementById('g-3d'); if ($3) $3.onclick = () => { gardeEn3d(true); renderSalle(); };
   document.getElementById('g-stop').onclick = () => confirmModal('Abandonner cette garde ? Les patients déjà vus gardent leur score, mais la garde ne sera pas notée.', 'Abandonner', () => { garde = null; sauveGarde(); renderGarde(); });
   $app.querySelectorAll('[data-prendre]').forEach(b => b.onclick = () => voirPatient(b.dataset.prendre));
   window.scrollTo(0, 0);

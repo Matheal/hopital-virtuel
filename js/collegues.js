@@ -173,7 +173,7 @@ const Collegues = (() => {
     const n = N(texte), l = cites(S, texte), R = (...dit) => ({ dit });
     if (l.length) { const k = l[0]; return R(Hopital.present(S.p[k]) ? `${nom(S, k)} : ${Hopital.SERVICES[S.service].loc}, ${etage(S.service)}, chambre ${Hopital.D(S, k).ch}.` : 'Cette personne n’est plus dans le service.'); }
     const autre = Object.entries(Hopital.SERVICES).find(([s, x]) => s !== S.service && n.includes({ cardio: 'cardio', pneumo: 'pneumo', neuro: 'neuro', pedia: 'pediatr' }[s] || N(x.nom))); if (autre) return R(`La ${autre[1].loc} est au ${etage(autre[0])}, mais cette semaine tu es en ${Hopital.SERVICES[S.service].loc}. L’ascenseur te propose de changer : ta semaine ici sera gardée.`);
-    if (/\burgences?\b/.test(n)) return R('Les urgences ne sont pas encore ouvertes.');
+    if (/\burgences?\b/.test(n)) return R('Les urgences sont ici, au rez-de-chaussée : la double porte sous le panneau rouge, au fond du hall à droite. Tu y prends une garde, et ta semaine reste enregistrée.');
     if (/\b(medecine interne|cardio\w*|pneumo\w*|neuro\w*|pediatr\w*|service|mes patients|ou (est|sont|je|dois)|etage|ascenseur|bureau|aller|perdue?)\b/.test(n)) return R(`La ${Hopital.SERVICES[S.service].loc} est au ${etage(S.service)}. L’ascenseur est au fond du hall. En sortant, le poste infirmier est tout de suite à droite, et le bureau des médecins au bout du couloir, à gauche.`);
     if (/\b(sortie|sortir|rentrer|partir|fini\w*)\b/.test(n)) return R('La sortie est juste derrière toi. Ta journée se termine quand tu passes les portes.');
     if (/\b(cafe|manger|distributeur|pause|toilettes?)\b/.test(n)) return R('Il y a un distributeur dans le hall, et une machine à café dans le bureau des médecins.');
