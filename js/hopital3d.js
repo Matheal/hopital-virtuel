@@ -37,7 +37,7 @@ function supported() { return !!(window.Room3D && window.Room3D.supported()); }
 
 function mount(boite, opts = {}) {
   if (!supported()) return null;
-  const on = opts.on || {}, pts = {}; let gens = opts.patients || [];
+  const on = opts.on || {}, muets = opts.muets || new Set(), sons = opts.sons || null; let gens = opts.patients || [];
   let rendu; try { rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch { return null; }
   const petit = Math.min(innerWidth, innerHeight) < 700, tactile = matchMedia('(pointer: coarse)').matches, calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let nettete = Math.min(devicePixelRatio || 1, petit ? 1.5 : 1.75);
@@ -74,7 +74,7 @@ function mount(boite, opts = {}) {
   const point = (id, p, nom, fn, o = {}) => { const q = V(...p).applyMatrix4(M); N.pts.push({ id, x: q.x, y: q.y, z: q.z, nom, fn, r: o.r || 1.9, ...o }); };
   const fonds = (l, g) => { for (const [nom, m, ordre] of [['dur', dur, 0], ['lueur', lueur, 0], ['ombre', ombre, 1], ['verre', verre, 3]]) if (l[nom].length) { const x = new THREE.Mesh(mergeGeometries(l[nom]), m); x.renderOrder = ordre; g.add(x); l[nom].forEach(q => q.dispose()); } };
   const objet = fn => { const avant = [M, lots], g = new THREE.Group(); M = new THREE.Matrix4(); lots = nouveauLot(); fn(); fonds(lots, g); [M, lots] = avant; return g; };
-  const batir = (nom, fn) => { N = niveaux[nom] = { g: new THREE.Group(), murs: [], pts: [], portes: [], asc: null, gens: [], lampes: {}, plaques: {}, lits: {} }; lots = nouveauLot(); M = new THREE.Matrix4(); fn(); fonds(lots, N.g); N.g.visible = false; scene.add(N.g); };
+  const batir = (nom, fn) => { N = niveaux[nom] = { g: new THREE.Group(), murs: [], pts: [], portes: [], asc: null, gens: [], passants: [], lampes: {}, plaques: {}, lits: {} }; lots = nouveauLot(); M = new THREE.Matrix4(); fn(); fonds(lots, N.g); N.g.visible = false; scene.add(N.g); };
 
   // Mur le long de x ('x') ou de z ('z'), avec ses passages {c centre, w largeur, h hauteur, plein: collision malgré le trou}
   function mur(axe, a0, a1, c, trous = [], ht = H) {
@@ -127,7 +127,7 @@ function mount(boite, opts = {}) {
     image(panneau([y0], C.sombre, '#ffb35c', 128, 64, 46), 0.26, 0.13, [0, 2.24, 0.125]);
     const g = new THREE.Group(), p = [-1, 1].map(s => { const v = objet(() => { bloc(0.62, 2.16, 0.04, '#d2dcdf', [0, 1.09, 0]); bloc(0.02, 2.1, 0.045, '#93a3a8', [-s * 0.3, 1.09, 0]); }); v.position.set(s * 0.31, 0, -0.02); v.userData.s = s; g.add(v); return v; }); g.applyMatrix4(M); N.g.add(g);
     bloc(0.13, 0.26, 0.03, C.blanc, [0.95, 1.2, 0.09], { r: 0.01 }); met('lueur', tube(0.026, 0.012), '#ffb35c', [0.95, 1.24, 0.108], { rot: [PI / 2, 0, 0] });
-    if (principal) { N.asc = { p, a: 0, but: 0 }; }
+    if (principal) { const q = V(0, 0, 0).applyMatrix4(M); N.asc = { p, a: 0, but: 0, x: q.x, z: q.z }; }
     point('ascenseur', [0, 1.2, 0.1], () => 'Prendre l’ascenseur', () => on.ascenseur && on.ascenseur(niveau), { r: 2.2 });
   });
 
@@ -173,6 +173,7 @@ function mount(boite, opts = {}) {
       fenetre(1.25, 0.02); for (const s of [-1, 1]) bloc(0.22, 1.5, 0.06, '#ffb59f', [1.25 + s * 0.88, 1.7, 0.08], { r: 0.025 }); met('dur', tube(0.012, 2.2), C.bois, [1.25, 2.47, 0.09], { rot: [0, 0, PI / 2] });
       bloc(0.44, 0.66, 0.4, C.bois, [2.5, 0.36, 0.3], { r: 0.02 }); bloc(0.38, 0.24, 0.02, C.bois2, [2.5, 0.5, 0.5]); bloc(0.38, 0.24, 0.02, C.bois2, [2.5, 0.22, 0.5]); met('dur', tube(0.03, 0.1, 0.036), '#bfe6ff', [2.6, 0.74, 0.3]); solide(2.27, 0.08, 2.73, 0.52); tache(0.8, 0.8, 2.5, 0.3);
       met('dur', tube(0.018, 1.2), C.metal, [4.25, 0.62, 0.35]); met('dur', tube(0.2, 0.05, 0.16), C.sombre, [4.25, 0.03, 0.35]); solide(4.05, 0.15, 4.45, 0.55);
+      point('scope-' + k, [4.25, 1.38, 0.42], () => (muets.has(k) ? 'Remettre le son du scope' : 'Couper le son du scope'), () => { if (!muets.delete(k)) muets.add(k); }, { r: 1.75, si: () => gens.find(q => q.k === k).la });
       dans([4.25, 1.38, 0.37], [0, -0.45, 0], () => { bloc(0.56, 0.4, 0.08, C.blanc, [0, 0, 0], { r: 0.03 }); image(scope, 0.5, 0.34, [0, 0, 0.042]); });
     });
     siege(1.0, -3.6, 0.9); solide(0.72, -3.9, 1.28, -3.32);
@@ -180,6 +181,14 @@ function mount(boite, opts = {}) {
   const scope = canvasTex(256, 176, (g, w, h) => { g.fillStyle = '#0d1a1d'; g.fillRect(0, 0, w, h); for (const [y, c, p] of [[48, '#4fe39a', [0, 0, -4, 0, -26, 14, 0, -6, 0, 0]], [98, '#5ec8ff', [0, -14, -18, -8, -6, 0, 0, 0]], [146, '#ffd75e', [0, -6, -14, -16, -10, -3, 0, 0]]]) { g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); for (let x = 6, i = 0; x < 250; x += 8, i++) g[i ? 'lineTo' : 'moveTo'](x, y + p[i % p.length]); g.stroke(); } });
 
   // ───────── Collègues : un corps debout qui respire, une tête qui suit du regard ─────────
+  const visage = (o, peau) => objet(() => {
+    met('dur', bille(0.106, 24), peau, [0, 0.12, 0.004], { s: [0.92, 1.16, 1.02] }); met('dur', bille(0.112, 22), o.cheveux, [0, 0.15, -0.024], { s: [0.99, 1.06, 1.0] }); met('dur', bille(0.1, 20), o.cheveux, [0.012, 0.212, 0.038], { s: [0.86, 0.3, 0.72], rot: [0.42, 0, -0.1] });
+    if (o.chignon) met('dur', bille(0.05, 14), o.cheveux, [0, 0.215, -0.115]); if (o.longs) for (const s of [-1, 1]) met('dur', sweep([V(s * 0.085, 0.2, -0.02), V(s * 0.108, 0.09, -0.02), V(s * 0.095, -0.02, -0.02)], [0.04, 0.036, 0.018], 10, 8), o.cheveux, [0, 0, 0]);
+    for (const s of [-1, 1]) { met('dur', bille(0.0165, 12), '#ffffff', [s * 0.037, 0.132, 0.093], { s: [1.15, 0.85, 0.6] }); met('dur', bille(0.0095, 10), '#2c2320', [s * 0.036, 0.132, 0.1015], { s: [1, 1, 0.6] }); bloc(0.034, 0.0065, 0.008, o.sourcils || o.cheveux, [s * 0.038, 0.162, 0.102], { rot: [0, s * 0.3, -s * 0.02] }); if (!o.longs) met('dur', bille(0.02, 10), peau, [s * 0.098, 0.115, 0], { s: [0.5, 1.2, 0.9] }); }
+    met('dur', new THREE.TorusGeometry(0.026, 0.0034, 6, 16, PI * 0.62), '#9c4a44', [0, 0.09, 0.1035], { rot: [0.2, 0, PI * 1.19] });
+    met('dur', bille(0.0155, 12), peau, [0, 0.103, 0.111], { s: [0.95, 1.1, 1.1] });
+    if (o.lunettes) { for (const s of [-1, 1]) met('dur', new THREE.TorusGeometry(0.025, 0.0032, 6, 20), C.sombre, [s * 0.037, 0.131, 0.108]); bloc(0.022, 0.004, 0.004, C.sombre, [0, 0.134, 0.111]); }
+    });
   function personne(id, p, rot, o, nom) {
     const g = new THREE.Group(), peau = o.peau || '#e3b08c', bouche = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), new THREE.MeshStandardMaterial({ color: '#9c4a44', roughness: 0.7 }));
     const corps = objet(() => {
@@ -196,17 +205,28 @@ function mount(boite, opts = {}) {
       if (o.tient) { bloc(0.27, 0.35, 0.02, C.vert, [0, 1.1, 0.262], { rot: [-0.5, 0, 0], r: 0.006 }); bloc(0.24, 0.31, 0.006, '#ffffff', [0, 1.107, 0.249], { rot: [-0.5, 0, 0] }); }
       met('dur', tube(0.05, 0.12, 0.047), peau, [0, 1.455, 0]); tache(0.75, 0.6, 0, 0.02);
     });
-    const tete = objet(() => {
-      met('dur', bille(0.106, 24), peau, [0, 0.12, 0.004], { s: [0.92, 1.16, 1.02] }); met('dur', bille(0.112, 22), o.cheveux, [0, 0.15, -0.024], { s: [0.99, 1.06, 1.0] }); met('dur', bille(0.1, 20), o.cheveux, [0.012, 0.212, 0.038], { s: [0.86, 0.3, 0.72], rot: [0.42, 0, -0.1] });
-      if (o.chignon) met('dur', bille(0.05, 14), o.cheveux, [0, 0.215, -0.115]); if (o.longs) for (const s of [-1, 1]) met('dur', sweep([V(s * 0.085, 0.2, -0.02), V(s * 0.108, 0.09, -0.02), V(s * 0.095, -0.02, -0.02)], [0.04, 0.036, 0.018], 10, 8), o.cheveux, [0, 0, 0]);
-      for (const s of [-1, 1]) { met('dur', bille(0.0165, 12), '#ffffff', [s * 0.037, 0.132, 0.093], { s: [1.15, 0.85, 0.6] }); met('dur', bille(0.0095, 10), '#2c2320', [s * 0.036, 0.132, 0.1015], { s: [1, 1, 0.6] }); bloc(0.034, 0.0065, 0.008, o.sourcils || o.cheveux, [s * 0.038, 0.162, 0.102], { rot: [0, s * 0.3, -s * 0.02] }); if (!o.longs) met('dur', bille(0.02, 10), peau, [s * 0.098, 0.115, 0], { s: [0.5, 1.2, 0.9] }); }
-      met('dur', new THREE.TorusGeometry(0.026, 0.0034, 6, 16, PI * 0.62), '#9c4a44', [0, 0.09, 0.1035], { rot: [0.2, 0, PI * 1.19] });
-      met('dur', bille(0.0155, 12), peau, [0, 0.103, 0.111], { s: [0.95, 1.1, 1.1] });
-      if (o.lunettes) { for (const s of [-1, 1]) met('dur', new THREE.TorusGeometry(0.025, 0.0032, 6, 20), C.sombre, [s * 0.037, 0.131, 0.108]); bloc(0.022, 0.004, 0.004, C.sombre, [0, 0.134, 0.111]); }
-    });
+    const tete = visage(o, peau);
     bouche.position.set(0, 0.064, 0.0935); bouche.scale.set(1.2, 0.28, 0.45); tete.add(bouche); tete.position.y = 1.462; const buste = new THREE.Group(); buste.add(corps, tete); g.add(buste); g.applyMatrix4(M.clone().multiply(matr(p, [0, rot, 0]))); N.g.add(g);
     const q = V(...p).applyMatrix4(M), f = V(0, 0, 1).transformDirection(g.matrixWorld.copy(g.matrix)); N.gens.push({ id, tete, bouche, buste, x: q.x, z: q.z, cap: Math.atan2(f.x, f.z), ph: N.gens.length * 1.7 });
     N.murs.push([q.x - 0.2, q.z - 0.2, q.x + 0.2, q.z + 0.2]); N.pts.push({ id: 'parler-' + id, x: q.x, y: 1.3, z: q.z, nom: () => `Parler à ${nom}`, fn: () => on.parler && on.parler(id), r: o.loin || 2.5 });
+  }
+  // Passant : bras et jambes articulés, qui suit un trajet [x, z, pause en secondes, 'asc' = disparaît dans l'ascenseur]
+  function passant(id, trajet, o, depart = 0) {
+    const peau = o.peau || '#e3b08c', g = new THREE.Group(), tete = visage(o, peau), piv = (y, x, fn, parent = g) => { const q = new THREE.Group(); q.position.set(x, y, 0); q.add(objet(fn)); parent.add(q); return q; };
+    g.add(objet(() => {
+      met('dur', loft([[0.8, 0.165, 0.115, 0.115], [0.95, 0.158, 0.105, 0.105], [1.1, 0.152, 0.11, 0.095], [1.28, 0.188, 0.12, 0.1], [1.385, 0.165, 0.085, 0.085], [1.435, 0.062, 0.055, 0.055]], 20, 18), o.haut, [0, 0, 0]);
+      if (o.blouse) met('dur', loft([[0.56, 0.205, 0.145, 0.14], [0.85, 0.19, 0.135, 0.13], [1.1, 0.17, 0.127, 0.112], [1.28, 0.203, 0.133, 0.115], [1.385, 0.178, 0.095, 0.096], [1.425, 0.09, 0.05, 0.066]], 20, 18), '#fbfcfc', [0, 0, 0]);
+      if (o.badge) bloc(0.05, 0.07, 0.01, o.badge, [0.085, 1.2, o.blouse ? 0.133 : 0.112], { rot: [0.05, 0.25, 0], r: 0.004 }); met('dur', tube(0.05, 0.12, 0.047), peau, [0, 1.455, 0]); tache(0.75, 0.6, 0, 0.02);
+      if (o.fauteuil) dans([0, 0, 0.78], [0, 0, 0], () => { // fauteuil roulant poussé devant soi
+        for (const s of [-1, 1]) { met('dur', new THREE.TorusGeometry(0.27, 0.018, 8, 26), C.sombre, [s * 0.27, 0.29, -0.08], { rot: [0, PI / 2, 0] }); for (let i = 0; i < 4; i++) bloc(0.008, 0.5, 0.008, C.metal, [s * 0.27, 0.29, -0.08], { rot: [i * PI / 4, 0, 0] }); met('dur', bille(0.055, 12), C.sombre, [s * 0.2, 0.055, 0.34]); met('dur', sweep([V(s * 0.23, 1.0, -0.42), V(s * 0.23, 0.93, -0.28), V(s * 0.23, 0.5, -0.24)], [0.014, 0.014, 0.014], 8, 8), C.metal, [0, 0, 0]); bloc(0.04, 0.03, 0.4, C.sombre, [s * 0.25, 0.68, -0.02], { r: 0.01 }); met('dur', sweep([V(s * 0.17, 0.46, 0.2), V(s * 0.17, 0.25, 0.4), V(s * 0.14, 0.12, 0.46)], [0.013, 0.013, 0.013], 8, 8), C.metal, [0, 0, 0]); bloc(0.12, 0.015, 0.14, C.sombre, [s * 0.11, 0.11, 0.48], { r: 0.005 }); }
+        bloc(0.44, 0.05, 0.44, C.vert, [0, 0.47, 0], { r: 0.02 }); bloc(0.44, 0.46, 0.04, C.vert, [0, 0.72, -0.23], { r: 0.018 }); tache(0.9, 1.1, 0, 0);
+      });
+    }));
+    tete.position.y = 1.462; g.add(tete);
+    const jambes = [-1, 1].map(s => { const h = piv(0.88, s * 0.085, () => met('dur', sweep([V(0, 0.02, 0), V(0, -0.2, 0.004), V(0, -0.41, 0)], [0.09, 0.08, 0.068], 12, 8), o.pantalon, [0, 0, 0])), b = piv(-0.41, 0, () => { met('dur', sweep([V(0, 0.01, 0), V(0, -0.2, -0.006), V(0, -0.4, 0)], [0.067, 0.062, 0.052], 12, 8), o.pantalon, [0, 0, 0]); bloc(0.095, 0.075, 0.25, o.chaussures || '#f4f6f5', [0, -0.43, 0.045], { r: 0.03 }); }, h); return { h, b }; });
+    const bras = [-1, 1].map(s => { const h = piv(1.345, s * 0.2, () => met('dur', sweep([V(-s * 0.012, 0, 0), V(s * 0.025, -0.13, 0), V(s * 0.04, -0.27, 0)], [0.062, 0.054, 0.046], 10, 8), o.blouse || o.manches ? (o.blouse ? '#fbfcfc' : o.haut) : o.haut, [0, 0, 0])), b = piv(-0.26, s * 0.038, () => { met('dur', sweep([V(0, 0, 0), V(0, -0.12, 0.004), V(-s * 0.008, -0.24, 0.01)], o.blouse || o.manches ? [0.046, 0.042, 0.037] : [0.037, 0.032, 0.026], 10, 8), o.blouse ? '#fbfcfc' : o.manches ? o.haut : peau, [0, 0, 0]); met('dur', bille(0.04, 12), peau, [-s * 0.008, -0.275, 0.014], { s: [0.75, 1.15, 0.9] }); }, h); return { h, b }; });
+    if (o.taille) g.scale.setScalar(o.taille); N.g.add(g); const d = trajet[depart % trajet.length];
+    N.passants.push({ id, g, tete, jambes, bras, trajet, i: (depart + 1) % trajet.length, x: d[0], z: d[1], cap: 0, v: 0, allure: o.allure || 1.05, attente: depart * 0.7, pas: 0, fauteuil: !!o.fauteuil, cache: false, bloque: 0 });
   }
   const combine = (p, rot = 0) => dans(p, [0, rot, 0], () => { bloc(0.2, 0.05, 0.22, C.sombre, [0, 0.03, 0], { r: 0.015, rot: [0.12, 0, 0] }); bloc(0.055, 0.045, 0.22, '#33494f', [-0.065, 0.075, 0], { r: 0.018, rot: [0.12, 0, 0] }); for (let i = 0; i < 9; i++) bloc(0.018, 0.01, 0.018, '#e9f1ef', [0.02 + (i % 3) * 0.027, 0.065 - Math.floor(i / 3) * 0.003, -0.03 + Math.floor(i / 3) * 0.028]); });
 
@@ -259,6 +279,10 @@ function mount(boite, opts = {}) {
       bloc(0.5, 0.9, 0.9, C.blanc, [LARG - 0.36, 0.45, -1.5], { r: 0.02 }); bloc(0.3, 0.36, 0.26, C.sombre, [LARG - 0.36, 1.09, -1.6], { r: 0.03 }); met('dur', tube(0.04, 0.09), C.corail, [LARG - 0.42, 0.95, -1.25]); solide(LARG - 0.62, -1.97, LARG, -1.03);
       point('cafe', [LARG - 0.4, 1.1, -1.5], () => 'Prendre un café (1 h passe)', () => on.cafe && on.cafe(), { r: 1.9 });
     });
+    // Vie du service : aide-soignant·e entre chambres et salle de soins, brancardier et son fauteuil, un médecin qui prend l'ascenseur
+    passant('aide', [[20.2, -2.9, 6], [20.2, -0.75], [15.2, -0.75], [15.2, -2.6, 9], [15.2, -0.75], [10.2, -0.75], [10.2, -2.6, 9], [10.2, -0.75], [5.2, -0.75], [5.2, -2.5, 7], [5.2, 0.75], [20.2, 0.75]], { haut: '#5db7ad', pantalon: '#ffffff', peau: '#8a5a3c', cheveux: '#1f1815', chignon: true, badge: C.corail }, 4);
+    if (!petit) passant('brancardier', [[26.4, 0.75, 5], [3.0, 0.75, 1], [2.4, 0, 4], [3.0, -0.75], [26.4, -0.75], [27.0, 0]], { haut: '#4f86b8', pantalon: '#4f86b8', peau: '#e9bd9b', cheveux: '#7a4a26', fauteuil: true, badge: '#ffd27a', allure: 0.95 }, 1);
+    passant('medecin', [[-0.2, 0, 14, 'asc'], [1.6, 0], [3.0, 0.75], [25.2, 0.75], [25.2, -0.7], [23.0, -1.1, 6], [3.0, -0.75], [1.6, 0]], { haut: '#8fb6d9', pantalon: '#3b4652', blouse: true, chaussures: '#2a2d33', peau: '#d9a27c', cheveux: '#2a211c', longs: true, badge: C.vert, allure: 1.25 }, 0);
     dans([29, 0, DZ], [0, PI, 0], () => { bloc(1.02, 2.06, 0.05, '#9fb7b2', [2.2, 1.04, 0]); bientot(3.4, 'Réserve', ''); });
   });
 
@@ -287,6 +311,9 @@ function mount(boite, opts = {}) {
     for (const z of [-0.6, 0.2, 1.0, 1.8]) siege(7.3, z, -PI / 2, z > 0.5 ? C.vert : C.corail); solide(6.95, -0.95, 7.95, 2.15); for (const z of [-0.6, 0.2, 1.0, 1.8]) siege(4.7, z, PI / 2, z < 0.5 ? C.vert : C.corail); solide(4.3, -0.95, 5.05, 2.15); bloc(0.7, 0.36, 1.1, C.bois, [6, 0.2, 0.6], { r: 0.03 }); tache(1.2, 1.7, 6, 0.6); bloc(0.24, 0.015, 0.32, C.corail, [6.05, 0.39, 0.5], { rot: [0, 0.3, 0] }); solide(5.65, 0.05, 6.35, 1.15);
     bloc(0.8, 1.9, 1, C.corail, [-7.5, 0.95, 3.4], { r: 0.04 }); bloc(0.02, 1.2, 0.62, '#17282c', [-7.09, 1.15, 3.3]); for (let y = 0; y < 4; y++) for (let i = 0; i < 4; i++) bloc(0.02, 0.17, 0.09, ['#ffd27a', '#8cc9f0', '#8fd6a4', '#ffffff'][(i + y) % 4], [-7.075, 0.68 + y * 0.29, 3.08 + i * 0.145]); solide(-7.95, 2.88, -7.08, 3.92); tache(1.3, 1.5, -7.5, 3.4);
     for (const x of [-3.4, 3.4]) { met('dur', tube(0.2, h, 0.2, 22), C.blanc, [x, h / 2, 1.6]); met('dur', tube(0.21, 1.1, 0.21, 22), C.bas, [x, 0.55, 1.6]); solide(x - 0.2, 1.4, x + 0.2, 1.8); tache(0.9, 0.9, x, 1.6); }
+    passant('visiteur', [[-6.3, 3.4, 8], [-1.2, 3.2], [1.2, -0.6], [3.2, -3.2], [4.4, -4.6, 9], [2.6, -2.6], [-1.2, 1.0], [-2.6, 3.4]], { haut: '#e8a33d', pantalon: '#3d5166', chaussures: '#6b4a34', manches: true, peau: '#f0c3a2', cheveux: '#5b3b26', allure: 0.9 }, 2);
+    passant('soignant', [[-1.6, -6.2, 12, 'asc'], [-1.6, -4.2], [2.2, 0.4], [2.6, 3.4], [-0.6, 3.9, 5], [-2.4, 2.2], [-1.6, -4.2]], { haut: '#ffffff', pantalon: '#ffffff', peau: '#b57a52', cheveux: '#241a16', badge: '#2f9fe0', allure: 1.2 }, 2);
+    if (!petit) passant('visiteuse', [[7.2, 3.9, 10], [3.2, 3.9], [0.4, 0.4], [-1.9, -1.6], [-2.9, 1.2, 8], [0.6, 2.6], [4.2, 4.2]], { haut: '#b7648c', pantalon: '#4b4f63', chaussures: '#2a2d33', manches: true, peau: '#e3b08c', cheveux: '#c9c6c0', longs: true, allure: 0.75, taille: 0.96 }, 3);
     plante(-7.3, -5.3, 1.6); plante(7.3, -5.3, 1.6); plante(2.2, 5.2, 1.3); plante(-2.2, 5.2, 1.3); plante(-7.3, 5.2, 1.4);
   });
 
@@ -321,7 +348,7 @@ function mount(boite, opts = {}) {
     if (COD[e.code]) { touches.add(COD[e.code]); e.preventDefault(); }
     else if (e.code === 'KeyE' || (e.code === 'Enter' && e.target.tagName !== 'BUTTON')) { if (!e.repeat) agir(); e.preventDefault(); }
   }, haut = e => { if (COD[e.code]) touches.delete(COD[e.code]); }, lache = () => touches.clear();
-  addEventListener('keydown', bas); addEventListener('keyup', haut); addEventListener('blur', lache);
+  const reveil = () => sons && sons.reveille(); addEventListener('pointerdown', reveil); addEventListener('keydown', reveil); reveil(); addEventListener('keydown', bas); addEventListener('keyup', haut); addEventListener('blur', lache);
   const tourne = (dx, dy, k) => { pose.lacet -= dx * k; pose.tangage = clamp(pose.tangage - dy * k, -1.2, 1.1); };
   dom.addEventListener('pointerdown', e => {
     if (bloque()) return; const r = dom.getBoundingClientRect();
@@ -338,9 +365,54 @@ function mount(boite, opts = {}) {
   dom.addEventListener('pointerup', fin); dom.addEventListener('pointercancel', fin);
   const viser = () => { try { const p = dom.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { /* refusé par le navigateur */ } };
 
+  // ───────── Bruits situés : plus faibles de loin et derrière un mur, à gauche ou à droite selon le regard ─────────
+  const piece = (x, z) => (niveau !== 'etage' || Math.abs(z) < DZ ? 'couloir' : (z < 0 ? 'n' : 's') + Math.floor((x - 4) / LARG)), chez = (x, z) => { const q = piece(x, z); return q === 's0' ? 'couloir' : q; };
+  function entend(x, z, force = 1) {
+    const dx = x - pose.x, dz = z - pose.z, d = Math.hypot(dx, dz), a = chez(x, z), b = chez(pose.x, pose.z); let v = force / (1 + (d / 3.2) ** 2);
+    if (a !== b) { const o = niveaux[niveau].portes.reduce((m, p) => (chez(p.x, p.z + Math.sign(p.z)) === a || chez(p.x, p.z + Math.sign(p.z)) === b ? Math.max(m, p.a) : m), 0); v *= 0.4 + 0.45 * o; }
+    return { v: v * (discute ? 0.35 : 1), pan: d < 0.3 ? 0 : clamp((dx * Math.cos(pose.lacet) - dz * Math.sin(pose.lacet)) / d, -1, 1) * 0.85 };
+  }
+  const bruit = (nom, x, z, force, plus) => { if (sons) sons.joue(nom, { ...entend(x, z, force), ...plus }); };
+  const minuteurs = {}, chaque = (cle, dt, s) => { minuteurs[cle] = (minuteurs[cle] || 0) + dt; if (minuteurs[cle] < s) return false; minuteurs[cle] = 0; return true; };
+  function ambiance(dt) {
+    if (niveau !== 'etage') return;
+    PLACES.forEach(([x, c], i) => { const p = gens[i]; if (!p || !p.la) return; const px = c === 'n' ? x + 1.2 : x + LARG - 1.2, s = c === 'n' ? -1 : 1, sx = c === 'n' ? x + 4.25 : x + LARG - 4.25, sz = s * (DZ + PROF - 0.45);
+      if (p.appel && chaque('ap' + i, dt, 5.5)) bruit('sonnette', px, s * DZ * 0.9, 1.5); // au-dessus de la porte, côté couloir
+      if (muets.has(p.k)) return; const ici = chez(pose.x, pose.z) === chez(sx, sz);
+      if (p.alarme && chaque('al' + i, dt, 4)) bruit('alarme', sx, sz, 2.2); if (ici && p.fc && chaque('bip' + i, dt, 60 / p.fc)) bruit('bip', sx, sz, 0.8, { spo2: p.spo2 }); });
+  }
+
+  // ───────── Passants : ils suivent leur trajet, laissent passer, tiennent leur droite ─────────
+  function anime(L, dt) {
+    if (L.asc) L.asc.passe = 0;
+    L.passants.forEach((p, n) => {
+      const c = p.trajet[p.i], dx = c[0] - p.x, dz = c[1] - p.z, d = Math.hypot(dx, dz), quitte = p.trajet[(p.i + p.trajet.length - 1) % p.trajet.length]; let but = 0;
+      if (p.attente > 0) { p.attente -= dt; if (quitte[3] === 'asc') { p.cache = p.attente > 1 && p.attente < (quitte[2] || 9) - 1.2; if (p.attente < 1.2 || !p.cache) L.asc.passe = 1; } }
+      else if (d < (c[2] || c[3] || Math.abs(c[1]) > DZ && niveau === 'etage' ? 0.08 : 0.3) || (d < 0.8 && !c[3] && L.passants.some(q => q !== p && !q.cache && Math.hypot(q.x - c[0], q.z - c[1]) < 0.45))) { p.i = (p.i + 1) % p.trajet.length; p.attente = c[2] || 0; }
+      else {
+        // Direction du trajet, déviée pour contourner ce qui se trouve devant (le fauteuil, lui, ne dévie pas : on l'évite)
+        const ux = dx / d, uz = dz / d, asc = c[3] === 'asc' || quitte[3] === 'asc'; let vx = ux, vz = uz, stop = false;
+        const evite = (x, z, moi) => { const a = x - p.x, b = z - p.z, q = Math.hypot(a, b) || 0.01, av = a * ux + b * uz, cote = a * uz - b * ux, m = p.fauteuil ? 1.75 : moi ? 1.3 : 1.7; if (q > m || av < q * 0.3) return; if (p.fauteuil && !(p.contourne > 0)) { if (q < 1.6 && Math.abs(cote) < 0.62) stop = true; return; } if (moi && q < 0.5) stop = true; const sg = Math.abs(cote) < 0.06 ? 1 : cote > 0 ? -1 : 1, f = (m - q) / m * 2.1; vx += uz * sg * f; vz += -ux * sg * f; };
+        evite(pose.x, pose.z, true); for (const q of L.passants) if (q !== p && !q.cache) { evite(q.x, q.z, false); if (q.fauteuil) evite(q.x + Math.sin(q.cap) * 0.8, q.z + Math.cos(q.cap) * 0.8, false); }
+        const l = Math.hypot(vx, vz) || 1; vx /= l; vz /= l; const vers = Math.atan2(vx, vz), e = Math.atan2(Math.sin(vers - p.cap), Math.cos(vers - p.cap)); p.cap += clamp(e, -dt * 3.6, dt * 3.6); p.bloque = stop ? p.bloque + dt : 0; p.contourne = p.bloque > 2.5 && p.fauteuil ? 5 : (p.contourne || 0) - dt;
+        but = stop || Math.abs(e) > 0.9 ? 0 : p.allure * Math.min(1, 0.35 + d); if (asc) { if (d < 2.2 || quitte[3]) L.asc.passe = 1; if (L.asc.a < 0.6 && (c[3] === 'asc' ? d < 1.3 : d > 1.2)) but = 0; }
+        const m = Math.min(d, p.v * dt); p.x += vx * m; p.z += vz * m; if (!asc) repousse(p, L.murs, 0.22);
+        if (niveau === 'etage' && Math.abs(c[1]) < DZ && Math.abs(quitte[1]) < DZ) p.z = clamp(p.z, 0.3 - DZ, DZ - 0.3); // on ne se range pas dans une embrasure de porte
+      }
+      // Deux corps ne se traversent pas
+      if (!p.cache && !p.fauteuil) for (const q of L.passants) if (q !== p && !q.cache) for (const k of q.fauteuil ? [0, 0.8] : [0]) { const a = p.x - q.x - Math.sin(q.cap) * k, b = p.z - q.z - Math.cos(q.cap) * k, r = Math.hypot(a, b) || 0.01, z = k ? 0.55 : 0.44; if (r < z) { const f = Math.min(z - r, dt * 1.2); p.x += a / r * f; p.z += b / r * f; repousse(p, L.murs, 0.2); } }
+      p.v += (but - p.v) * (1 - Math.exp(-dt * 6)); const avant = p.pas; p.pas += p.v * dt / 0.66; // un pas tous les 66 cm
+      if (Math.floor(p.pas) !== Math.floor(avant)) { bruit('pas', p.x, p.z, 0.75); if (p.fauteuil) bruit('roues', p.x, p.z, 1); }
+      const w = Math.min(1, p.v / 0.9), ph = p.pas * PI; p.g.visible = !p.cache; p.g.position.set(p.x, Math.abs(Math.sin(ph)) * 0.018 * w, p.z); p.g.rotation.y = p.cap;
+      p.jambes.forEach((j, k) => { const f = ph + k * PI; j.h.rotation.x = -Math.sin(f) * 0.46 * w; j.b.rotation.x = Math.max(0, Math.cos(f)) * 0.8 * w; });
+      p.bras.forEach((b, k) => { if (p.fauteuil) { b.h.rotation.x = -0.42; b.b.rotation.x = -0.62; return; } b.h.rotation.x = Math.sin(ph + k * PI) * 0.38 * w; b.b.rotation.x = -0.18 - 0.2 * w; });
+      const ax = pose.x - p.x, az = pose.z - p.z, q = Math.hypot(ax, az), e = Math.atan2(Math.sin(Math.atan2(ax, az) - p.cap), Math.cos(Math.atan2(ax, az) - p.cap)); p.tete.rotation.y += ((q < 2.6 && Math.abs(e) < 1.3 ? clamp(e, -0.9, 0.9) : 0) - p.tete.rotation.y) * (1 - Math.exp(-dt * 4)); // un regard en te croisant
+    });
+  }
+
   function aller(n) {
-    if (occupe || !niveaux[n]) return; occupe = true; touches.clear(); niveaux[niveau].asc.but = 1; $noir.classList.add('on'); if (on.son) on.son('ascenseur');
-    setTimeout(() => { if (!vivant) return; niveaux[niveau].asc.but = 0; placer({ niveau: n, ...ARRIVEE[n] }); const a = niveaux[n].asc; a.a = 1; a.but = 0; $noir.classList.remove('on'); occupe = false; if (on.arrivee) on.arrivee(n); }, 1100);
+    if (occupe || !niveaux[n]) return; occupe = true; touches.clear(); niveaux[niveau].asc.but = 1; $noir.classList.add('on'); if (sons) sons.joue('ascenseur', { v: 0.8 });
+    setTimeout(() => { if (!vivant) return; niveaux[niveau].asc.but = 0; placer({ niveau: n, ...ARRIVEE[n] }); const a = niveaux[n].asc; a.a = 1; a.but = 0; if (sons) sons.joue('ding', { v: 0.7 }); $noir.classList.remove('on'); occupe = false; if (on.arrivee) on.arrivee(n); }, 1100);
   }
 
   // ───────── Chaque image ─────────
@@ -357,19 +429,21 @@ function mount(boite, opts = {}) {
     vit.lerp(dir, 1 - Math.exp(-dt * 11));
     // Petits pas : on ne traverse jamais un mur, même si une image a mis longtemps à venir
     const d = vit.length() * dt, pas = Math.max(1, Math.ceil(d / 0.12)), x0 = pose.x, z0 = pose.z; for (let i = 0; i < pas; i++) { pose.x += vit.x * dt / pas; pose.z += vit.z * dt / pas; repousse(pose, L.murs); }
-    const fait = Math.hypot(pose.x - x0, pose.z - z0), avant = marche; marche += fait; if (marche > 9 && avant <= 9 && on.lance) on.lance(); if (Math.floor(marche / 0.78) !== Math.floor(avant / 0.78) && on.son) on.son('pas');
+    const fait = Math.hypot(pose.x - x0, pose.z - z0), avant = marche; marche += fait; if (marche > 9 && avant <= 9 && on.lance) on.lance(); if (Math.floor(marche / 0.78) !== Math.floor(avant / 0.78) && sons) sons.joue('pas', { v: 0.42 });
+    const devantMoi = L.passants.some(p => !p.cache && Math.hypot(p.x - pose.x, p.z - pose.z) < 0.42); if (devantMoi) { L.passants.forEach(p => { if (!p.cache) repousse(pose, [[p.x - 0.14, p.z - 0.14, p.x + 0.14, p.z + 0.14]]); }); repousse(pose, L.murs); }
+    anime(L, dt); ambiance(dt);
     cam.position.set(pose.x, YEUX + (calme ? 0 : Math.sin(marche / 0.78 * PI * 2) * 0.014 * Math.min(1, vit.length())), pose.z); cam.rotation.set(pose.tangage, pose.lacet, 0);
-    for (const p of L.portes) { const q = Math.hypot(pose.x - p.x, pose.z - p.z) < 1.3 ? 1 : Math.hypot(pose.x - p.x, pose.z - p.z) > 2.1 ? 0 : p.but || 0; if (q && !p.but && on.son) on.son('porte'); p.but = q; p.a += (q - p.a) * (1 - Math.exp(-dt * 7)); p.v.rotation.y = p.a * 1.5; }
+    for (const p of L.portes) { let d = Math.hypot(pose.x - p.x, pose.z - p.z); for (const x of L.passants) if (!x.cache) { const e = Math.hypot(x.x - p.x, x.z - p.z); if (e < 1.3 && [x.i, x.i + x.trajet.length - 1].some(i => { const c = x.trajet[i % x.trajet.length]; return Math.abs(c[0] - p.x) < 0.3 && Math.abs(c[1]) > DZ; })) d = Math.min(d, e); } const q = d < 1.3 ? 1 : d > 2.1 ? 0 : p.but || 0; if (q && !p.but) bruit('porte', p.x, p.z, 0.8); else if (!q && p.but) bruit('ferme', p.x, p.z, 0.7); p.but = q; p.a += (q - p.a) * (1 - Math.exp(-dt * 7)); p.v.rotation.y = p.a * 1.5; }
     for (const p of L.gens) {
       const dx = pose.x - p.x, dz = pose.z - p.z, pres = Math.hypot(dx, dz) < 4.5, e = Math.atan2(Math.sin(Math.atan2(dx, dz) - p.cap), Math.cos(Math.atan2(dx, dz) - p.cap)), but = pres && Math.abs(e) < 1.9 ? clamp(e, -1.05, 1.05) : Math.sin(t * 0.3 + p.ph) * 0.25, q = 1 - Math.exp(-dt * 4), parle = discute === p && t < parleJusqua;
       p.tete.rotation.y += (but - p.tete.rotation.y) * q; p.tete.rotation.x = Math.sin(t * 1.1 + p.ph) * 0.02 + (parle ? Math.sin(t * 5.2) * 0.035 : 0); if (!calme) { p.buste.scale.y = 1 + Math.sin(t * 1.5 + p.ph) * 0.0028; p.buste.rotation.z = Math.sin(t * 0.55 + p.ph) * 0.008; }
       p.bouche.visible = parle; p.bouche.scale.y = parle ? 0.35 + Math.abs(Math.sin(t * 11) + Math.sin(t * 17.3)) * 0.38 : 0.28;
     }
-    const a = L.asc; a.a += (a.but - a.a) * (1 - Math.exp(-dt * 3.2)); for (const p of a.p) p.position.x = p.userData.s * (0.31 + 0.56 * a.a) , p.visible = a.a < 0.985;
+    const a = L.asc; const ab = Math.max(a.but, a.passe || 0); if (a.passe && !a.av && !a.but) bruit('ding', a.x, a.z, 0.7); if ((a.passe || 0) !== (a.av || 0) && !a.but) bruit('ascenseur', a.x, a.z, 0.8); a.av = a.passe || 0; a.a += (ab - a.a) * (1 - Math.exp(-dt * 3.2)); for (const p of a.p) p.position.x = p.userData.s * (0.31 + 0.56 * a.a) , p.visible = a.a < 0.985;
     if (niveau === 'etage') for (const p of gens) if (p.appel) L.lampes[p.k].material.color.set(Math.sin(t * 6) > 0 ? '#ff3b2f' : '#7a221c');
     // Ce que je vise : le plus près du centre du regard, à portée
     let mieux = null, note = 0.72; const fx = -Math.sin(pose.lacet), fz = -Math.cos(pose.lacet);
-    if (!gel) for (const p of L.pts) { const dx = p.x - pose.x, dz = p.z - pose.z, q = Math.hypot(dx, dz); if (q > p.r) continue; const n = q < 0.25 ? 1 : (dx * fx + dz * fz) / q; if (n > note) { note = n; mieux = p; } }
+    if (!gel) for (const p of L.pts) { if (p.si && !p.si()) continue; const dx = p.x - pose.x, dz = p.z - pose.z, q = Math.hypot(dx, dz); if (q > p.r) continue; const n = q < 0.25 ? 1 : (dx * fx + dz * fz) / q; if (n > note) { note = n; mieux = p; } }
     if (mieux !== vise || (mieux && $agir.dataset.t !== mieux.nom())) { vise = mieux; $agir.hidden = !mieux; if (mieux) { $agir.dataset.t = mieux.nom(); $agir.textContent = mieux.nom(); if (!tactile) { const k = document.createElement('kbd'); k.textContent = 'E'; $agir.append(' ', k); } } }
     bouton.visible = !!mieux; if (mieux) { bouton.position.set(mieux.x, mieux.y, mieux.z); bouton.scale.setScalar(0.085 + Math.sin(t * 4) * 0.008); }
   }
@@ -382,13 +456,13 @@ function mount(boite, opts = {}) {
   function taille() { const w = boite.clientWidth || 1, h = boite.clientHeight || 1; rendu.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 76 : 60; cam.updateProjectionMatrix(); }
   const ro = new ResizeObserver(() => { taille(); if (vivant) rendu.render(scene, cam); }); ro.observe(boite); taille();
   function dispose() {
-    if (!vivant) return; vivant = false; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', bas); removeEventListener('keyup', haut); removeEventListener('blur', lache); if (document.pointerLockElement === dom) document.exitPointerLock();
+    if (!vivant) return; vivant = false; cancelAnimationFrame(raf); ro.disconnect(); if (sons) sons.stop(); removeEventListener('pointerdown', reveil); removeEventListener('keydown', reveil); removeEventListener('keydown', bas); removeEventListener('keyup', haut); removeEventListener('blur', lache); if (document.pointerLockElement === dom) document.exitPointerLock();
     scene.traverse(o => { o.geometry && o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map && m.map.dispose(); m.dispose(); }); }); scene.environment.dispose(); pm.dispose(); rendu.dispose(); rendu.forceContextLoss(); hud.remove(); dom.remove();
   }
   image1();
   // Commencer ou finir une discussion ; bouge(ms) anime la bouche pendant la réponse
   const parle = id => { discute = id ? Object.values(niveaux).flatMap(q => q.gens).find(q => q.id === id) || null : null; if (!id) pose.tangage = clamp(pose.tangage, -0.15, 0.15); }, bouge = ms => { parleJusqua = t + ms / 1000; };
-  return { maj, aller, dispose, parle, bouge, pose, viser, placer, get niveau() { return niveau; }, get vise() { return vise && vise.id; }, _t: { etape, niveaux, touches, rendu, scene, cam, agir, dessine: () => rendu.render(scene, cam) } };
+  return { maj, aller, dispose, parle, bouge, pose, viser, placer, get niveau() { return niveau; }, get vise() { return vise && vise.id; }, entend, _t: { etape, niveaux, touches, rendu, scene, cam, agir, dessine: () => rendu.render(scene, cam) } };
 }
 
 window.Hopital3D = { mount: (...a) => { try { return mount(...a); } catch (e) { console.error('Hôpital 3D indisponible', e); return null; } }, supported, placeLit, DEPART, repousse };

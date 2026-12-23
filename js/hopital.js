@@ -300,10 +300,14 @@ let h3d = null, pose3d = {}; // pose3d : où se trouve l'étudiant, gardé quand
 const peut3d = () => !!(window.Hopital3D && window.Hopital3D.supported());
 const vue3d = v => { if (v !== undefined) store.set('hopital3d', v); return store.get('hopital3d', true); };
 const etatChambre = k => { const S = stage, p = S.p[k], F = Hopital.sexe(S, k) === 'F'; return !Hopital.present(p) ? etatH(k) : Hopital.appel(S, k) ? 'Appel' : p.v[S.jour] != null ? (F ? 'Vue aujourd’hui' : 'Vu aujourd’hui') : 'À voir'; };
+// Ce que le scope de la chambre fait entendre : le pouls, et une alarme si une mesure est grave
+const scopeDe = v => ({ fc: v.fc, spo2: v.spo2, alarme: v.spo2 < 90 || v.fc >= 115 || v.fc <= 50 || v.pas <= 92 || v.fr >= 28 });
+const muets3d = new Set(); let sons3d = null, muetsJour = 0;
 function gens3d() {
+  if (muetsJour !== stage.jour) { muetsJour = stage.jour; muets3d.clear(); } // un scope coupé hier resonne aujourd'hui
   const S = stage;
   return Object.keys(S.p).map(k => { const c = casH(k), la = Hopital.present(S.p[k]), a = c.patient.age, F = c.patient.sex === 'F';
-    return { k, ch: Hopital.D(S, k).ch, nom: shortName(c), la, ferme: S.t >= Hopital.FIN, appel: !!(la && Hopital.appel(S, k)), etat: etatChambre(k), femme: F, peau: (c.look || {}).skin || '#e8b897', cheveux: (c.look || {}).hair || (a > 65 ? '#d9d9d6' : '#5b3b26'), tenue: F ? '#cfe3f3' : '#dcebe4' }; });
+    return { k, ch: Hopital.D(S, k).ch, nom: shortName(c), la, ferme: S.t >= Hopital.FIN, appel: !!(la && Hopital.appel(S, k)), etat: etatChambre(k), femme: F, peau: (c.look || {}).skin || '#e8b897', cheveux: (c.look || {}).hair || (a > 65 ? '#d9d9d6' : '#5b3b26'), tenue: F ? '#cfe3f3' : '#dcebe4', ...(la ? scopeDe(Hopital.D(S, k).jour(S.p[k], S.jour).v) : {}) }; });
 }
 function renderService(infos = []) {
   if (!vue3d()) return renderPlan(infos);
@@ -312,12 +316,12 @@ function renderService(infos = []) {
   stopStation(); const S = stage; if (h3d) { h3d.dispose(); h3d = null; }
   const tactile = matchMedia('(pointer: coarse)').matches;
   $app.innerHTML = `<div class="h3d"><div class="h3d-vue" id="h3d-vue"></div>
-    <div class="h3d-haut"><button class="btn" id="h-ret" aria-label="Faire une pause">← Pause</button><b class="g-heure" id="h3d-heure"></b><button class="btn" id="h-plan">🗺️ Plan</button></div>
+    <div class="h3d-haut"><button class="btn" id="h-ret" aria-label="Faire une pause">← Pause</button><b class="g-heure" id="h3d-heure"></b><span class="h3d-dr"><button class="btn" id="h-son"></button><button class="btn" id="h-plan">🗺️ Plan</button></span></div>
     <div class="h3d-infos" id="h3d-infos" role="status" hidden></div>
     <div class="h3d-aide">${tactile ? 'Pouce gauche : marcher. Pouce droit : regarder.' : 'Flèches ou ZQSD : marcher. Glisser : regarder. Maj : courir. <button class="lien" id="h3d-viser">Regarder sans cliquer</button>'}</div></div>`;
   const heure = () => { document.getElementById('h3d-heure').textContent = `${majus(HOPITAL.jourDe(S.jour))} ${Hopital.heure(S.t)}`; };
   const dire = l => { const $i = document.getElementById('h3d-infos'); if (!$i || !l.length) return; $i.innerHTML = `${l.map(i => `<p>${i}</p>`).join('')}<button class="btn" id="h3d-ok">Fermer</button>`; $i.hidden = false; document.getElementById('h3d-ok').onclick = () => { $i.hidden = true; }; };
-  h3d = window.Hopital3D.mount(document.getElementById('h3d-vue'), { patients: gens3d(), pose: pose3d, pause: () => !$modal.hidden || !!document.querySelector('.h3d-parle'), on: {
+  h3d = window.Hopital3D.mount(document.getElementById('h3d-vue'), { patients: gens3d(), pose: pose3d, muets: muets3d, sons: (sons3d = Sons3D.creer(store.get('hopital3dSons', settings.sfx))), pause: () => !$modal.hidden || !!document.querySelector('.h3d-parle'), on: {
     parler: ouvreDiscussion, telephone: ouvreTelephone, ordinateur: ouvreOrdinateur, chariot: ouvreChariot,
     lit: k => (S.t >= Hopital.FIN || !Hopital.present(S.p[k]) ? renderDossier(k) : visiter(k)), dossier: k => renderDossier(k),
     transmissions: openTransmissions, nResultats: () => Object.keys(S.p).reduce((a, k) => a + (Hopital.present(S.p[k]) ? Hopital.nonLus(S, k).length : 0), 0),
@@ -329,6 +333,7 @@ function renderService(infos = []) {
   heure(); dire(infos);
   document.getElementById('h-ret').onclick = () => renderHome();
   document.getElementById('h-plan').onclick = () => { vue3d(false); renderPlan(); };
+  const $s = document.getElementById('h-son'), sonUi = () => { const a = sons3d.actif(); $s.textContent = a ? '🔊' : '🔇'; $s.title = a ? 'Couper les sons' : 'Remettre les sons'; $s.setAttribute('aria-label', $s.title); }; sonUi(); $s.onclick = () => { const a = !sons3d.actif(); store.set('hopital3dSons', a); sons3d.actif(a); sonUi(); $s.blur(); };
   const $v = document.getElementById('h3d-viser'); if ($v) $v.onclick = () => { $v.blur(); h3d.viser(); };
   window.scrollTo(0, 0);
 }
@@ -350,7 +355,7 @@ function ouvreDiscussion(qui) {
   const bulle = (moi, txt) => { const d = document.createElement('p'); d.className = moi ? 'moi' : ''; d.textContent = txt; $l.append(d); $l.scrollTop = $l.scrollHeight; };
   const repond = l => { l.forEach(x => { M.log.push([0, x]); bulle(0, x); }); const t = l.join(' '); if (h3d) h3d.bouge(Math.min(9000, 600 + t.length * 55)); if (settings.tts) { Voice.hush(); Voice.speak(t, Q.voix); } };
   const ferme = () => { Voice.stop(); Voice.hush(); $p.remove(); $h.classList.remove('discute'); if (h3d) h3d.parle(null); if (tel) delete memoCol.qui[qui]; };
-  if (h3d && !tel) h3d.parle(qui);
+  if (h3d && !tel) h3d.parle(qui); if (tel && sons3d) sons3d.joue('tonalite', { v: 0.8 });
   M.log.forEach(([m, x]) => bulle(m, x)); if (!M.log.length) repond([Q.accueil]);
   $p.querySelector('#p-fin').onclick = ferme; $p.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') ferme(); };
   $m.onclick = () => { if (Voice.isListening()) return Voice.stop(); Voice.hush(); $m.classList.add('on'); Voice.listen({ onInterim: x => { $t.value = x; }, onFinal: x => { $t.value = x; if (la() && settings.autoSend) $p.querySelector('form').requestSubmit(); }, onEnd: () => $m.classList.remove('on'), onError: e => { $m.classList.remove('on'); if (e !== 'aborted' && la()) bulle(0, e === 'not-allowed' ? '🎤 Le micro est refusé : autorise-le pour ce site, ou écris.' : '🎤 Je n’ai rien entendu. Réessaie, ou écris.'); } }); };
