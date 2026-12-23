@@ -67,6 +67,7 @@ async function startCloud() {
 async function syncNow(silent = true) {
   try {
     progress = await Cloud.sync(progress); store.set('progress', progress);
+    if (Cloud.zero > store.get('zero', 0)) { store.set('zero', Cloud.zero); effaceSuivi(); } // remis à zéro depuis un autre appareil
     if (onHome()) { const y = scrollY; renderHome(); scrollTo(0, y); }
   } catch (e) { if (!silent) toast('Synchronisation impossible : ' + e.message); else console.warn('Sync:', e.message); }
 }

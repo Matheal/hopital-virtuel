@@ -182,8 +182,10 @@ function renderCarriere() {
     <details class="info"><summary>Comment gagner de l’XP ?</summary><ul>
       <li>5 XP par point de ton meilleur score, 25 % de plus au niveau ECOS.</li><li>20 XP en plus quand la station est validée (12/20).</li>
       <li>Refaire une station rapporte 10 XP par reprise (5 fois au plus, si ton meilleur score est d’au moins 10/20), et tout ce que tu gagnes en améliorant ce score.</li>
-      <li>Une garde rapporte aussi de l’XP : 5 par point de ta meilleure note (8 pour une garde longue), en plus de celle de chaque patient.</li><li>Tes anciens scores comptent déjà.</li></ul></details></div>`;
+      <li>Une garde rapporte aussi de l’XP : 5 par point de ta meilleure note (8 pour une garde longue), en plus de celle de chaque patient.</li><li>Tes anciens scores comptent déjà.</li></ul></details>
+    <p><button class="btn danger" id="car-zero">Repartir de zéro</button></p></div>`;
   document.getElementById('home').onclick = () => renderHome();
+  document.getElementById('car-zero').onclick = reinitialiser;
   document.getElementById('car-jour').onclick = () => renderBrief(jourS.id);
   $app.querySelectorAll('[data-svc]').forEach(b => b.onclick = () => ouvrirService(e.services.find(s => s.id === b.dataset.svc)));
   $app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { settings.stetho = +b.dataset.st; saveSettings(); const y = scrollY; renderCarriere(); window.scrollTo(0, y); });

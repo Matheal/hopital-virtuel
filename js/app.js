@@ -950,6 +950,15 @@ function renderChambres() {
   $app.querySelectorAll('.chambre').forEach(b => b.onclick = () => renderBrief(b.dataset.id));
   window.scrollTo(0, 0);
 }
+// Remise à zéro : scores, XP, grades, badges, série de jours, garde en cours. Les réglages, le compte et les groupes sont gardés.
+function effaceSuivi() { store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); delete settings.stetho; saveSettings(); }
+function reinitialiser() {
+  const n = Object.keys(progress).length, quoi = `Tu repars de zéro : ${n ? `${n} score${n > 1 ? 's' : ''}, ` : 'scores, '}XP, grade, badges, série de jours et garde en cours seront effacés. C’est définitif. Tes réglages sont gardés. `;
+  confirmModal(quoi + (Cloud.loggedIn ? 'Ça vaut aussi pour ton compte, donc pour tes autres appareils et ton classement entre amis.' : Cloud.enabled ? 'Tu n’es pas connecté·e : si tu as un compte, connecte-toi d’abord, sinon ses anciens scores reviendront à la prochaine connexion.' : ''), 'Tout effacer', async () => {
+    if (Cloud.loggedIn) { try { store.set('zero', await Cloud.deleteMyResults()); } catch (e) { toast('Rien n’a été effacé sur cet appareil, le compte ne répond pas : ' + e.message + '. Réessaie dans un moment.'); return; } }
+    progress = {}; store.set('progress', progress); effaceSuivi(); renderHome(); toast('C’est remis à zéro. Bon courage !');
+  });
+}
 function openSettings() {
   const row = (k, label, sub) => `<label class="setting"><span>${label}<small>${sub}</small></span><input type="checkbox" data-k="${k}" ${settings[k] ? 'checked' : ''}></label>`;
   openModal(`<h3>⚙️ Réglages</h3>
@@ -964,7 +973,7 @@ function openSettings() {
     ${row('ai', 'IA si l’app ne comprend pas', 'Avec un compte connecté : une phrase non comprise est envoyée à Google Gemini (offre gratuite), qui choisit l’action correspondante. Seule la phrase est envoyée, jamais ton nom.')}
     ${row('help', 'Aide pendant la station', 'Affiche la liste de ce que l’app reconnaît (désactivé = conditions réelles).')}
     <div class="row" style="justify-content:space-between;margin-top:12px">
-      <button class="btn danger" id="reset">Effacer ma progression</button>
+      <button class="btn danger" id="reset">Repartir de zéro</button>
       <button class="btn primary" id="m-close">Fermer</button></div>`);
   $mbody.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { settings[i.dataset.k] = i.checked; saveSettings(); });
   $mbody.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => {
@@ -972,10 +981,7 @@ function openSettings() {
     $mbody.querySelectorAll('[data-theme-set]').forEach(x => x.classList.toggle('on', x === b));
   });
   document.getElementById('m-close').onclick = () => { closeModal(); renderHome(); };
-  document.getElementById('reset').onclick = () => confirmModal(Cloud.loggedIn ? 'Effacer tous tes scores, sur cet appareil ET sur ton compte ? Tes amis ne les verront plus.' : 'Effacer tous tes scores sur cet appareil ?', 'Effacer', async () => {
-    if (Cloud.loggedIn) { try { await Cloud.deleteMyResults(); } catch (e) { toast('Scores en ligne non effacés : ' + e.message); return; } }
-    progress = {}; store.set('progress', progress); store.set('jours', []); store.set('stationJour', null); garde = null; store.set('garde', null); delete settings.stetho; saveSettings(); renderHome();
-  });
+  document.getElementById('reset').onclick = reinitialiser;
 }
 
 // ───────────────────────── Démarrage ─────────────────────────

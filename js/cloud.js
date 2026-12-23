@@ -149,12 +149,16 @@ const Cloud = (() => {
     await call('/rest/v1/results?on_conflict=user_id,case_id', { method: 'POST', body: row,
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
   }
+  const ZERO = 'remise~zero'; let zero = 0; // ligne du compte qui retient la date de la dernière remise à zéro
   // Fusionne la progression de l'appareil et celle du compte (on garde le meilleur des deux), dans les deux sens.
   async function sync(local) {
-    const remote = await myResults();
+    const tout = await myResults() || [], z = tout.find(r => r.case_id === ZERO);
+    zero = z ? Date.parse(z.updated_at) : 0;
+    const remote = tout.filter(r => r.case_id !== ZERO && Date.parse(r.updated_at) >= zero);
+    if (zero) local = Object.fromEntries(Object.entries(local).filter(([, l]) => (l.date || 0) >= zero));
     const merged = { ...local };
     const toPush = [];
-    const R = Object.fromEntries((remote || []).map(r => [r.case_id, r]));
+    const R = Object.fromEntries(remote.map(r => [r.case_id, r]));
     for (const id of new Set([...Object.keys(local), ...Object.keys(R)])) {
       const l = local[id], r = R[id];
       const m = {
@@ -171,7 +175,15 @@ const Cloud = (() => {
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
     return merged;
   }
-  async function deleteMyResults() { await call(`/rest/v1/results?user_id=eq.${session.user.id}`, { method: 'DELETE' }); }
+  // Remise à zéro : on note d'abord sa date sur le compte, puis on efface. Les autres appareils (iPad, iPhone…) voient cette date
+  // à leur prochaine synchronisation et abandonnent leurs scores plus anciens au lieu de les renvoyer.
+  async function deleteMyResults() {
+    const quand = new Date().toISOString();
+    await call('/rest/v1/results?on_conflict=user_id,case_id', { method: 'POST',
+      body: { user_id: session.user.id, case_id: ZERO, best: 0, last: 0, attempts: 0, updated_at: quand }, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+    await call(`/rest/v1/results?user_id=eq.${session.user.id}&case_id=neq.${ZERO}`, { method: 'DELETE' });
+    zero = Date.parse(quand); return zero;
+  }
   const round1 = n => Math.round(n * 10) / 10;
 
   // ───────── Groupes d'amis ─────────
@@ -251,7 +263,7 @@ const Cloud = (() => {
     enabled, providers: cfg.providers || {}, init, state, onChange: f => (listeners.add(f), () => listeners.delete(f)),
     get user() { return session && session.user; }, get profile() { return profile; }, get loggedIn() { return !!(session && session.user); },
     signUp, signIn, signOut, oauth, resetPassword, updatePassword, setPseudo,
-    saveResult, sync, deleteMyResults,
+    saveResult, sync, deleteMyResults, get zero() { return zero; },
     myGroups, createGroup, joinGroup, leaveGroup, groupData, recentChallenges, createChallenge, deleteChallenge, resultDetail,
   };
 })();
