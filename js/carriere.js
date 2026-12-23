@@ -73,17 +73,21 @@ const Carriere = (() => {
     ['dz1', '🚨', 'Sang-froid', 'Terminer une prise en charge au déchocage', e => [e.dz, 1]],
     ['dz7', '🫀', 'Toutes les urgences vitales', 'Avoir 10/20 ou plus avec les sept patients du déchocage', e => [e.dzCas.size, 7]],
     ['dz16', '📣', 'Chef d’équipe', 'Avoir 16/20 ou plus au déchocage en mode Réel', e => [e.dzReel >= 16 ? 1 : 0, 1]],
+    ['mat1', '🤰', 'Première naissance', 'Terminer une garde à la maternité', e => [e.mats, 1]],
+    ['mat3', '👶', 'Trois berceaux', 'Avoir 10/20 ou plus aux trois gardes de maternité', e => [e.matThemes.size, 3]],
+    ['mat16', '🌸', 'Mains sûres', 'Avoir 16/20 ou plus à la maternité en mode Réel', e => [e.matReel >= 16 ? 1 : 0, 1]],
     ['sdd', '📋', 'Cent situations', 'Rencontrer 100 situations de départ', e => [e.sdd, 100]],
   ].map(([id, ic, nom, but, f]) => ({ id, ic, nom, but, f }));
 
   // État complet à partir d'une progression { id: {best, attempts, date} }
   function etat(prog, jours = [], auj = jour(Date.now())) {
-    const e = { xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0, stages: 0, stageReel: 0, blocs: 0, blocReel: 0, blocOps: new Set(), imgs: 0, imgReel: 0, imgThemes: new Set(), dz: 0, dzReel: 0, dzCas: new Set() };
+    const e = { xp: 0, faites: 0, validees: 0, excellentes: 0, tres: 0, parfaites: 0, persev: 0, chambre: 0, enfants: 0, gardes: 0, gardeBest: 0, stages: 0, stageReel: 0, blocs: 0, blocReel: 0, blocOps: new Set(), imgs: 0, imgReel: 0, imgThemes: new Set(), dz: 0, dzReel: 0, dzCas: new Set(), mats: 0, matReel: 0, matThemes: new Set() };
     const doms = new Set(), sdd = new Set(), val = {};
     for (const id in prog) {
       const c = byId(id), p = prog[id];
       if (Hopital.estStage(id)) { e.xp += Hopital.xp(id, p); e.stages += p.attempts || 1; if (id.endsWith('~reel')) e.stageReel = Math.max(e.stageReel, p.best); continue; }
       if (Imagerie.estImg(id)) { e.xp += Imagerie.xp(id, p); e.imgs += p.attempts || 1; if (p.best >= 10) e.imgThemes.add(id.split('~')[1]); if (id.endsWith('~reel')) e.imgReel = Math.max(e.imgReel, p.best); continue; }
+      if (Maternite.estMat(id)) { e.xp += Maternite.xp(id, p); e.mats += p.attempts || 1; if (p.best >= 10) e.matThemes.add(id.split('~')[1]); if (id.endsWith('~reel')) e.matReel = Math.max(e.matReel, p.best); continue; }
       if (Dechoc.estDz(id)) { e.xp += Dechoc.xp(id, p); e.dz += p.attempts || 1; if (p.best >= 10) e.dzCas.add(id.split('~')[1]); if (id.endsWith('~reel')) e.dzReel = Math.max(e.dzReel, p.best); continue; }
       if (Bloc.estBloc(id)) { e.xp += Bloc.xp(id, p); e.blocs += p.attempts || 1; if (p.best >= 10) e.blocOps.add(id.split('~')[1]); if (id.endsWith('~reel')) e.blocReel = Math.max(e.blocReel, p.best); continue; }
       if (Garde.estGarde(id)) { e.xp += Garde.xp(id, p); e.gardes += p.attempts || 1; e.gardeBest = Math.max(e.gardeBest, p.best); continue; }

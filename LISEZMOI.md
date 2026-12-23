@@ -56,6 +56,9 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/dechoc-cas.js` | Déchocage : les ordres compris par l'équipe et les sept patients (évolution, résultats, attendus, erreurs, sources) |
 | `js/dechoc.js` | Déchocage : lecture des ordres, temps réel, arrêt cardiaque, notation, scope et écrans |
 | `js/dechoc3d.js` | La salle de déchocage en 3D |
+| `js/maternite-cas.js` | Maternité : tracés du cœur fœtal, accouchements, nouveau-nés, suites de couches, sources |
+| `js/maternite.js` | Maternité : dessin des tracés, notation et écrans |
+| `js/maternite3d.js` | La maternité en 3D : salle de naissance, accueil du nouveau-né, chambres, poste de soins |
 | `js/hopital.js` | Hôpital vivant : temps, ordres écrits librement, nuits, sauvegarde, note, et écrans (plan, dossier, soir, bilan) |
 | `js/rooms-garde.js` | Chambres 3D des cas complets, en garde ou lancés seuls (les autres patients reprennent `js/rooms.js`) |
 | `js/rooms-cas.js` | Chambres 3D des 85 autres cas complets avec un examen (les 43 cas sans examen physique noté restent en écran classique) |
