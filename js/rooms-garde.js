@@ -2,7 +2,7 @@
 // Mêmes règles : percu = ce qu'on ressent, SANS conclure ; constats = ce que l'étudiant doit dire lui-même.
 // Signes visibles ajoutés : ictere, mollet (côté gonflé), facePeri (paralysie faciale périphérique), convulse, brasBrules, plaieMain, cheville, bosseAine, court (jambe raccourcie),
 // sequence : gestes montrés l'un après l'autre pendant l'examen neurologique.
-const ROOMS_GARDE = (() => {
+const [ROOMS_GARDE, OUTILS_GARDE] = (() => {
   const { signe, rien, plusieurs, glasgow, POUMON, COEUR, INSPECTION, NEURO, DEFICIT, DEUX, DESHY, JUG } = Constat.outils, C = Constat;
   const ABDO = 'abdom\\w*|ventre|defense|contracture|murphy|mc ?burney|blumberg|fosse iliaque|hypochondre|epigastr\\w*', LOMB = 'lombaires?|giordano|fosses?|ebranlement|flancs?', MOLLET = 'mollets?|jambes?|oedemes?|godet|phlebite|thrombose|tvp';
   const cotes = c => (c === 'D' ? ['droite?', 'gauche', 'à droite', 'droite'] : ['gauche', 'droite?', 'à gauche', 'gauche']);
@@ -381,10 +381,11 @@ const ROOMS_GARDE = (() => {
       constats: { ex_orl: signe({ nom: 'Gorge', attendu: 'Angine érythématopultacée, sans bombement du voile ni trismus.', sujet: 'gorge|amygdales?|angine|orl\\b|pharyn\\w*|enduit', mots: 'angine|erythemato ?pultacee?|(amygdales?)( \\w+){0,6} (rouges?|blanc\\w*|enduit|augmente\\w*|grosses?|gonfle\\w*)|enduit|pultacee?', autres: 'phlegmon|bombement|trismus', partiel: [['rouge|inflammatoire', 'Bien vu, mais il y avait aussi un enduit blanc sur les amygdales.']] }), ex_ganglions: signe({ nom: 'Ganglions', attendu: 'Adénopathies cervicales sensibles des deux côtés.', sujet: 'ganglion\\w*|adenopath\\w*|adp\\b', mots: 'adenopath\\w*|adp\\b|ganglions?\\b' }), ex_cutane: C.pasDePurpura },
     }),
   };
-  return R;
+  const hippo = signe({ nom: 'Mains', attendu: 'Hippocratisme digital.', sujet: INSPECTION + '|hippocratisme|ongles|doigts|mains', mots: 'hippocratisme|(ongles|doigts)( \\w+){0,4} (bombes?|verre de montre|baguettes?|tambour)|verre de montre|baguettes? de tambour', partiel: [['ongles|doigts|polypn\\w*|tirage', 'Bien vu, mais il fallait nommer l’hippocratisme digital.']] });
+  return [R, { base, enfant, geste, ABDO, lombaire, defense, sensible, souple, sansTurgescence, poulsPresents, deshy, deshySeche, diminue, tachy, JAMBE, hippo }]; // outils repris par js/rooms-cas.js
 })();
 
 // Chambre d'un cas complet, en garde ou lancé seul : celle écrite ci-dessus, sinon celle de sa station d'examen.
-const chambreGarde = id => { const r = ROOMS_GARDE[id] || ROOMS[id + '~examen']; return r ? { ...r, garde: true } : null; };
+const chambreGarde = id => { const r = ROOMS_GARDE[id] || ROOMS_CAS[id] || ROOMS[id + '~examen']; return r ? { ...r, garde: true } : null; };
 // Chambre de n'importe quelle station : station d'examen (js/rooms.js) ou cas complet. null : écran classique.
 const chambreDe = id => ROOMS[id] || chambreGarde(id);

@@ -368,7 +368,8 @@ class Station {
       return [{ who: 'narrator', text: this.strict.poulsBas ? '✋ À toi : touche l’endroit où tu veux prendre le pouls, des deux côtés, ou écris lequel (« je palpe le pouls… »).' : '💪 À toi : brassard ou main, sur le patient.' }];
     }
     const fx = (this.c.fx || {})[id] || {};
-    if (it.clarify && !fx.say) return [{ who: it.who || 'nurse', text: it.def }];
+    // « J'examine le patient » : on demande de préciser, sauf si ce cas donne un examen d'ensemble (et, en chambre, s'il est décrit)
+    if (it.clarify && !fx.say && !(this.strict ? (this.strict.percu || {})[id] : (this.c.answers || {})[id])) return [{ who: it.who || 'nurse', text: it.def }];
 
     // Prérequis (ex. voie veineuse)
     const needs = fx.needs || (it.needsIV ? { any: ['tt_vvp'], msg: "Docteur, ce patient n'a pas de voie veineuse : je ne peux pas passer ça en IV." } : null);

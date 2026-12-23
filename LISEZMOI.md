@@ -39,6 +39,7 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/carriere.js` | Carrière : XP, grades, services éclairés, badges, série de jours (tout est recalculé à partir des scores) |
 | `js/garde.js` | Mode garde : priorités de tri des patients (`TRI`), déroulé, salle d'attente et bilan |
 | `js/rooms-garde.js` | Chambres 3D des cas complets, en garde ou lancés seuls (les autres patients reprennent `js/rooms.js`) |
+| `js/rooms-cas.js` | Chambres 3D des 85 autres cas complets avec un examen (les 43 cas sans examen physique noté restent en écran classique) |
 | `js/ecoute.js` | Page « Bruits d'auscultation » : écouter chaque bruit avec son tracé |
 | `js/voice.js` | Dictée vocale et voix du patient (gratuites, intégrées au navigateur) |
 | `js/app.js` | Interface : hôpital, porte de station, station, débrief |
