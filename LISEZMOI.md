@@ -67,6 +67,9 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/ecg-cas.js` | Atelier ECG : 38 tracés (27 vrais, 11 calculés) avec situation et correction, 8 poses ratées, sources |
 | `js/atelier.js` | Atelier ECG : lecture au compas, pile à trier, pose des électrodes, cœur à dérégler, notation et écrans |
 | `js/atelier3d.js` | Atelier ECG en 3D : la salle, le mannequin et le cœur transparent |
+| `js/mains-cas.js` | Atelier de gestes : six gestes, dix-huit patients, attendus, imprévus, corrections, sources |
+| `js/mains.js` | Atelier de gestes : corps à palper, aiguille, suture, massage, notation et écrans |
+| `js/mains3d.js` | Atelier de gestes en 3D : la salle, l’avant-bras, le dos et le massage |
 | `js/surprises.js` | Les événements surprises : contenu, fréquence (Aucune, Rares, Fréquentes) et affichage ; jamais pendant une station |
 | `js/maternite-cas.js` | Maternité : tracés du cœur fœtal, accouchements, nouveau-nés, suites de couches, sources |
 | `js/maternite.js` | Maternité : dessin des tracés, notation et écrans |

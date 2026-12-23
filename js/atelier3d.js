@@ -54,7 +54,7 @@ export function batirAtelier(k, o, on) {
 }
 
 // ───────── Petite scène commune au mannequin et au cœur ─────────
-function scene3d(boite, { fond, fov = 32, yaw = [-1.9, 2.2], doigt }) {
+export function scene3d(boite, { fond, fov = 32, yaw = [-1.9, 2.2], doigt }) {
   if (!(window.Room3D && window.Room3D.supported())) return null; let rendu; try { rendu = new THREE.WebGLRenderer({ antialias: true }); } catch { return null; }
   rendu.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1; const dom = rendu.domElement; dom.style.touchAction = 'none'; dom.style.display = 'block'; boite.appendChild(dom);
   const sc = new THREE.Scene(); sc.background = new THREE.Color(fond); const pm = new THREE.PMREMGenerator(rendu); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.4;
@@ -74,14 +74,14 @@ function scene3d(boite, { fond, fov = 32, yaw = [-1.9, 2.2], doigt }) {
     dispose() { if (!vivant) return; vivant = false; cancelAnimationFrame(raf); ro.disconnect(); sc.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) [].concat(x.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); sc.environment.dispose(); pm.dispose(); rendu.dispose(); rendu.forceContextLoss(); dom.remove(); } };
   taille(); requestAnimationFrame(image); return api;
 }
-const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, ...o });
+export const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, ...o });
 const etiquette = (t, fond) => { const cv = document.createElement('canvas'); cv.width = cv.height = 96; const g = cv.getContext('2d'); g.fillStyle = fond; g.beginPath(); g.arc(48, 48, 46, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = fond === '#e9b90c' ? '#20262c' : '#fff'; g.font = '700 46px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 48, 51); const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; return x; };
 
 // ───────── Le mannequin ─────────
-function pose(boite, o) {
+export function pose(boite, o) {
   const T = window.Thorax, PEAU = '#d9b598'; let S = null;
   const cibles = [];
-  S = scene3d(boite, { fond: '#dfeaea', doigt: rc => { const h = rc.intersectObjects(cibles, false).find(x => !(x.object.material.opacity < 0.5)); if (!h) return; const q = h.object.userData; if (q.m) return o.touche({ m: q.m }); if (q.thorax) { const p = h.point; o.touche({ a: T.angle(p.x, p.y, p.z), y: p.y }); } } }); if (!S) return null;
+  S = scene3d(boite, { fond: '#dfeaea', yaw: o.yaw, doigt: rc => { const h = rc.intersectObjects(cibles, false).find(x => !(x.object.material.opacity < 0.5)); if (!h) return; const q = h.object.userData; if (q.m) return o.touche({ m: q.m }); if (q.thorax) { const p = h.point; o.touche({ a: T.angle(p.x, p.y, p.z), y: p.y }); } } }); if (!S) return null;
   const { sc } = S, peau = mat(PEAU, { roughness: 0.62 }), tissu = mat('#4f7d8c', { roughness: 0.9 }), aj = (g, m, d) => { const x = new THREE.Mesh(g, m); if (d) { x.userData = d; } if (d !== null) cibles.push(x); sc.add(x); return x; };
   // Le torse suit exactement la surface de Thorax.pos : ce que l'on touche est ce que l'on voit
   const N = 96, R = 90, pos = [], idx = []; for (let j = 0; j <= R; j++) { const y = -0.34 + j / R * 0.76; for (let i = 0; i <= N; i++) pos.push(...T.pos(-180 + i / N * 360, y)); } for (let j = 0; j < R; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }

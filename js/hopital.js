@@ -267,7 +267,7 @@ function vaService(svc, mode) {
 }
 const semaineDe = svc => (stage && stage.service === svc ? stage : autresStages[svc] || null);
 // Étages de l'hôpital, avec les services ouverts
-const ETAGES = [['6', 'Maternité', 'mat'], ['5', 'Pédiatrie', 'pedia'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie', 'pneumo'], ['1', 'Neurologie', 'neuro'], ['0', 'Hall, urgences', 'hall'], ['-1', 'Bloc, imagerie, ECG', 'bloc']];
+const ETAGES = [['6', 'Maternité', 'mat'], ['5', 'Pédiatrie', 'pedia'], ['4', 'Cardiologie', 'cardio'], ['3', 'Médecine interne', 'interne'], ['2', 'Pneumologie', 'pneumo'], ['1', 'Neurologie', 'neuro'], ['0', 'Hall, urgences', 'hall'], ['-1', 'Bloc, imagerie, ateliers', 'bloc']];
 function renderChoixService(svc = 'interne') {
   stopStation();
   const best = m => { const p = progress[`hopital~${svc}~${m}`]; return p ? `Meilleure semaine : ${p.best.toFixed(1).replace('.', ',')}/20` : 'Pas encore faite'; };
