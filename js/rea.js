@@ -305,8 +305,7 @@ function renderBilanRea() {
   stopStation(); const S = reaG; Rea.cale(S); const b = Rea.bilan(S), n = x => x.toFixed(1).replace('.', ','), k = Rea.idScore(S), avant = { ...progress }; if (S.avantP) avant[k] = S.avantP; else delete avant[k];
   const mot = b.total >= 16 ? 'Un service tenu de main de maître 👏' : b.total >= 12 ? 'Bonne garde' : b.total >= 10 ? 'Garde difficile' : 'À refaire', L = Rea.tous(S), src = [...new Set(L.flatMap(p => REA_CAS[p.k].src))];
   const ligne = x => `<div class="b-ver ${x.f >= 0.99 ? 'ok' : x.f > 0 ? 'mi' : 'non'}"><b>${x.f >= 0.99 ? '✅' : x.f > 0 ? '🟠' : '❌'} ${esc(x.t)}</b>${x.toi ? `<p class="small muted">${esc(x.toi)}</p>` : ''}${x.rep ? `<p>${esc(x.rep)}</p>` : ''}</div>`;
-  $app.innerHTML = `<div class="debrief garde bloc"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
-    <div class="card"><div class="score-hero"><div class="score-ring" style="--p:${Math.round(b.total * 5)};--sc:${b.total >= 14 ? 'var(--green)' : b.total >= 10 ? 'var(--amber)' : 'var(--red)'}"><div><b>${b.total.toFixed(1)}</b><span>/ 20</span></div></div><div><div class="small muted">🫁 Réanimation · ${Rea.MODES[S.mode][1]}</div><div class="verdict">${mot}</div></div></div>
+  $app.innerHTML = `<div class="debrief bilan garde bloc">${Bilan.tete('rea', b.total)}<div><div class="small muted">🫁 Réanimation · ${Rea.MODES[S.mode][1]}</div><div class="verdict">${mot}</div></div></div>
       <div class="bars">${Object.entries(Rea.CATS).filter(([q]) => b.cats[q]).map(([q, [, t]]) => { const x = b.cats[q], v = 20 * x.a / x.b; return `<div class="bar-row"><span>${t}</span><div class="bar"><i style="width:${v * 5}%"></i></div><span class="pts">${n(v)}/20</span></div>`; }).join('')}</div></div>
     ${Surprises.carte(S.surp)}
     ${carteGains(Carriere.etat(avant, S.jours0 || []), maCarriere())}
@@ -315,5 +314,5 @@ function renderBilanRea() {
     <div class="card small muted"><p>Les machines sont simplifiées et les réponses attendues sont écrites par une IA, sans relecture par un médecin : à vérifier avec tes cours.</p><ul>${src.map(s => `<li><a href="${SOURCES_REA[s][1]}" target="_blank" rel="noopener">${SOURCES_REA[s][0]}</a></li>`).join('')}</ul></div>
     <div class="actions-row"><button class="btn primary big" id="i-new">🫁 Autre garde</button><button class="btn big" id="home2">🏥 Retour à l'hôpital</button></div></div>`;
   const sortir = () => { reaG = null; sauveR(); }; document.getElementById('home').onclick = document.getElementById('home2').onclick = () => { sortir(); renderHome(); }; document.getElementById('i-new').onclick = () => { sortir(); renderReaAccueil(); };
-  const $vc = document.getElementById('voir-carriere'); if ($vc) $vc.onclick = () => { sortir(); renderCarriere(); }; window.scrollTo(0, 0);
+  const $vc = document.getElementById('voir-carriere'); if ($vc) $vc.onclick = () => { sortir(); renderCarriere(); }; Bilan.tri(); window.scrollTo(0, 0);
 }

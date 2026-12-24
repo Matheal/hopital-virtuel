@@ -146,4 +146,4 @@ function clotSm(rep) {
   const S = samu; arreteSm(); Samu.finir(S, rep); const s = Dechoc.bilan(S), k = Dechoc.idScore(S), a = progress[k] || { best: 0, attempts: 0 }; progress[k] = { best: Math.max(a.best, s.total), attempts: a.attempts + 1, last: s.total, date: Date.now() }; store.set('progress', progress); sauveSm();
   if (Cloud.loggedIn) Cloud.saveResult(k, progress[k], null).catch(x => toast('Note gardée sur l’appareil mais pas envoyée en ligne (' + x.message + ').')); bilanSm();
 }
-function bilanSm() { if (sm3d) { sm3d.dispose(); sm3d = null; } renderBilanDz(samu, { ic: '🚑', cats: Samu.CATS, neuf: '🚑 Autre sortie', plus: Surprises.carte(samu.sm.surp), sortir: () => { samu = null; sauveSm(); }, accueil: renderSamuAccueil }); }
+function bilanSm() { if (sm3d) { sm3d.dispose(); sm3d = null; } renderBilanDz(samu, { ic: '🚑', lieu: 'samu', cats: Samu.CATS, neuf: '🚑 Autre sortie', plus: Surprises.carte(samu.sm.surp), sortir: () => { samu = null; sauveSm(); }, accueil: renderSamuAccueil }); }

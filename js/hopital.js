@@ -494,7 +494,7 @@ function gesteH(k, id) {
   startStation(o.geste, { garde: { fini(res) { (S.p[k].g = S.p[k].g || {})[id] = res.score20; const nv = Hopital.avancer(S, 30); sauveStage(); renderDossier(k, [`Geste terminé : ${res.score20.toFixed(1).replace('.', ',')}/20.`, ...phrasesH(nv)]); }, quitter() { const nv = Hopital.avancer(S, 15); sauveStage(); renderDossier(k, ['Le senior a terminé le geste à ta place.', ...phrasesH(nv)]); } } });
 }
 
-const ligneDec = x => `<li>${x.got === x.pts ? '✅' : x.got ? '🟠' : '❌'} <b>${esc(x.l)}</b>${x.j ? `, ${HOPITAL.jourDe(x.j)}${x.tard ? ` (attendu au plus tard ${HOPITAL.jourDe(x.lim)})` : ''}` : ' : pas fait'}<span class="note">${esc(x.pq)}</span></li>`;
+const ligneDec = x => `<li data-r="${x.got === x.pts ? 'ok' : x.got ? 'mi' : 'non'}">${x.got === x.pts ? '✅' : x.got ? '🟠' : '❌'} <b>${esc(x.l)}</b>${x.j ? `, ${HOPITAL.jourDe(x.j)}${x.tard ? ` (attendu au plus tard ${HOPITAL.jourDe(x.lim)})` : ''}` : ' : pas fait'}<span class="note">${esc(x.pq)}</span></li>`;
 function renderSoir() {
   stopStation(); const S = stage, ent = S.mode === 'entrainement', ks = Object.keys(S.p), j = S.jour;
   const bloc = k => {
@@ -540,15 +540,14 @@ function renderFinStage() {
   stopStation(); const S = stage, s = Hopital.score(S), n = x => x.toFixed(1).replace('.', ','), ks = Object.keys(S.p), av = { ...progress }, id = Hopital.idScore(S);
   if (S.avant) av[id] = S.avant; else delete av[id];
   const morts = ks.filter(k => S.p[k].etat === 'mort').length;
-  $app.innerHTML = `<div class="debrief garde hv"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
-    <div class="card"><div class="score-hero"><div class="score-ring" style="--p:${Math.round(s.total * 5)};--sc:${s.total >= 14 ? 'var(--green)' : s.total >= 10 ? 'var(--amber)' : 'var(--red)'}"><div><b>${s.total.toFixed(1)}</b><span>/ 20</span></div></div>
+  $app.innerHTML = `<div class="debrief bilan garde hv">${Bilan.tete('hopital', s.total)}
       <div><div class="small muted">${Hopital.MODES[S.mode].ic} ${Hopital.SERVICES[S.service].nom}, mode ${Hopital.MODES[S.mode].nom}</div><div class="verdict">${morts ? `Semaine terminée, ${morts} décès` : s.total >= 16 ? 'Semaine maîtrisée 👏' : s.total >= 12 ? 'Bonne semaine' : s.total >= 10 ? 'Semaine difficile' : 'Semaine à refaire'}</div></div></div>
       <div class="bars">${[['Décisions', s.decision], ['Visites', s.visites], ['Appels', s.appels]].map(([a, b]) => `<div class="bar-row"><span>${a}</span><div class="bar"><i style="width:${b * 5}%"></i></div><span class="pts">${n(b)}/20</span></div>`).join('')}</div></div>
     ${Surprises.carte(S.surp)}
     ${carteGains(Carriere.etat(av, S.jours0 || []), maCarriere())}
     ${ks.map(k => { const p = S.p[k], er = Hopital.erreurs(S, k); return `<article class="card h-soir"><h3>${nomH(k)} <small>${n(Hopital.notePatient(S, k))}/20</small></h3><p><b>${p.etat === 'la' ? (p.fin ? esc(p.fin) : 'Toujours dans le service') : etatH(k) + (p.etat === 'sorti' ? '' : ' : ' + esc(p.fin))}</b></p>
       ${p.hist.length ? `<h4>Ce qui s’est passé</h4><ul class="g-ch h-dec">${p.hist.map(h => `<li>${h.cause ? '⚠️' : '➡️'} <b>${h.j > 5 ? 'Vendredi soir' : majus(HOPITAL.jourDe(h.j))}</b> : ${esc(h.txt)}</li>`).join('')}</ul>` : ''}
-      <details><summary>Tes décisions, une par une</summary><ul class="g-ch h-dec">${Hopital.decisions(S, k).map(ligneDec).join('')}${er.map(x => `<li>⛔ <b>${esc(x.l)}</b>, ${HOPITAL.jourDe(x.j)}<span class="note">${esc(x.pq)}</span></li>`).join('')}</ul></details>
+      <details class="b-bil"><summary>Tes décisions, une par une</summary><ul class="g-ch h-dec">${Hopital.decisions(S, k).map(ligneDec).join('')}${er.map(x => `<li data-r="non">⛔ <b>${esc(x.l)}</b>, ${HOPITAL.jourDe(x.j)}<span class="note">${esc(x.pq)}</span></li>`).join('')}</ul></details>
       ${Object.keys(p.cr || {}).length ? `<div class="h-crs">${Object.keys(p.cr).map(j => `<button class="btn small" data-cr="${k}" data-j="${j}">Visite de ${HOPITAL.jourDe(+j)} : ${n(p.v[j])}</button>`).join('')}</div>` : ''}</article>`; }).join('')}
     <div class="card"><h3>Sources</h3><ul>${Hopital.SERVICES[S.service].sources.map(([a, b]) => `<li><b>${a}</b> : ${b}</li>`).join('')}</ul><p class="small muted">Écrit par une IA à partir de ces textes et simplifié pour le jeu. Tes cours et les recommandations en vigueur font foi.</p></div>
     <div class="actions-row"><button class="btn primary big" id="h-new">Nouvelle semaine</button>${S.mode === 'entrainement' ? '<button class="btn big" id="h-back">↩️ Revenir en arrière</button>' : ''}<button class="btn big" id="home2">🏥 Retour à l'hôpital</button></div></div>`;
@@ -557,5 +556,5 @@ function renderFinStage() {
   if (document.getElementById('h-back')) document.getElementById('h-back').onclick = ouvreRetour;
   document.getElementById('voir-carriere').onclick = renderCarriere;
   $app.querySelectorAll('[data-cr]').forEach(b => b.onclick = () => correctionVisite(b.dataset.cr, +b.dataset.j, renderFinStage));
-  window.scrollTo(0, 0);
+  Bilan.tri(); window.scrollTo(0, 0);
 }

@@ -723,24 +723,18 @@ function endStation() {
 // ───────────────────────── Débrief ─────────────────────────
 function renderDebrief(c, r, gains = '') {
   const s = SVC[c.service];
-  const pct = Math.round(r.score20 * 5);
-  const color = r.score20 >= 14 ? 'var(--green)' : r.score20 >= 10 ? 'var(--amber)' : 'var(--red)';
   const verdict = r.dead ? 'Patient décédé' : r.score20 >= 16 ? 'Excellent 👏' : r.score20 >= 12 ? 'Station validée' : r.score20 >= 10 ? 'Juste' : 'À retravailler';
   const order = ['saed_s', 'saed_a', 'saed_e', 'saed_d', 'pr_avant', 'pr_mat', 'pr_geste', 'pr_apres', 'com', 'interro', 'exam', 'para', 'raison', 'ttt', 'ecrit'];
   const rows = order.filter(k => r.cats[k]).map(k => {
     const items = r.items.filter(i => i.cat === k);
     return `<tr class="cat"><td colspan="2">${CATS[k].icon} ${CATS[k].label}</td><td class="pts">${fmtPts(r.cats[k].earned)}/${fmtPts(r.cats[k].max)}</td></tr>` +
-      items.map(i => `<tr><td>${i.got === i.pts ? '<span class="ok">✓</span>' : i.got > 0 ? '<span class="half">½</span>' : '<span class="ko">✗</span>'}</td>
+      items.map(i => `<tr data-r="${i.got === i.pts ? 'ok' : i.got > 0 ? 'mi' : 'non'}"><td>${i.got === i.pts ? '<span class="ok">✓</span>' : i.got > 0 ? '<span class="half">½</span>' : '<span class="ko">✗</span>'}</td>
         <td>${esc(i.label)}${i.crit ? ' <span class="badge ecos">clé</span>' : ''}<span class="note">${esc(i.note)}</span></td>
         <td class="pts">${fmtPts(i.got)}/${fmtPts(i.pts)}</td></tr>`).join('');
   }).join('');
   $app.innerHTML = `
-  <div class="debrief">
-    <button class="btn ghost" id="home">← Retour à l'hôpital</button>
-    ${r.dead ? '<div class="dead-banner">💀 Le patient est décédé pendant la station. Dans la vraie vie, cette erreur aurait été fatale : c’est exactement pour ça qu’on s’entraîne ici.</div>' : ''}
-    <div class="card">
-      <div class="score-hero">
-        <div class="score-ring" style="--p:${pct};--sc:${color}"><div><b>${r.score20.toFixed(1)}</b><span>/ 20</span></div></div>
+  <div class="debrief bilan">
+    ${Bilan.tete(c.appel ? 'samu' : c.stationType === 'SANS' ? 'ecoute' : 'chambres', r.score20)}
         <div>
           <div class="small muted">${c.domain ? DOMAINS[c.domain].icon + ' ' + esc(DOMAINS[c.domain].label) : s.icon + ' ' + esc(s.name) + ' · cas complet'} · ${LEVELS[c.level]} · durée ${fmt(r.time)}</div>
           <div class="verdict">${verdict}</div>
@@ -749,17 +743,15 @@ function renderDebrief(c, r, gains = '') {
           ${r.penTotal ? `<div class="small" style="color:var(--red)">Pénalités : −${fmtPts(r.penTotal)} point(s)</div>` : ''}
         </div>
       </div>
-      ${r.missedCrit.length ? `<div class="crit-box"><b>Éléments clés manqués :</b><ul>${r.missedCrit.map(i => `<li>${esc(i.label)}</li>`).join('')}</ul></div>` : ''}
-    </div>
-
-    ${gains}
-    <div class="card">
-      <h3>Par compétence</h3>
       <div class="bars">${order.filter(k => r.cats[k]).map(k => {
         const v = r.cats[k], pc = v.max ? Math.round(v.earned / v.max * 100) : 0;
         return `<div class="bar-row"><span>${CATS[k].icon} ${CATS[k].label}</span><div class="bar"><i style="width:${pc}%"></i></div><span class="pts">${pc} %</span></div>`;
       }).join('')}</div>
+      ${r.missedCrit.length ? `<div class="crit-box"><b>Éléments clés manqués :</b><ul>${r.missedCrit.map(i => `<li>${esc(i.label)}</li>`).join('')}</ul></div>` : ''}
     </div>
+
+    ${r.dead ? '<div class="dead-banner">💀 Le patient est décédé pendant la station. Dans la vraie vie, cette erreur aurait été fatale : c’est exactement pour ça qu’on s’entraîne ici.</div>' : ''}
+    ${gains}
 
     ${c.dx ? `<div class="card">
       <h3>Diagnostic</h3>
@@ -818,7 +810,7 @@ function renderDebrief(c, r, gains = '') {
     try { await navigator.clipboard.writeText(txt); document.getElementById('copied').textContent = 'Copié ✔'; }
     catch { document.getElementById('report').value = txt; document.getElementById('copied').textContent = 'Sélectionne et copie le texte ci-dessus.'; }
   };
-  window.scrollTo(0, 0);
+  Bilan.tri(); window.scrollTo(0, 0);
 }
 const fmtPts = n => (Math.round(n * 100) / 100).toString().replace('.', ',');
 
@@ -894,26 +886,25 @@ function reinitialiser() {
 }
 function openSettings() {
   const row = (k, label, sub) => `<label class="setting"><span>${label}<small>${sub}</small></span><input type="checkbox" data-k="${k}" ${settings[k] ? 'checked' : ''}></label>`;
+  const groupe = (titre, ...l) => `<section class="regl"><h4>${titre}</h4>${l.join('')}</section>`;
   openModal(`<h3>⚙️ Réglages</h3>
-    <div class="setting"><span>Thème<small>Clair, sombre, ou comme ton appareil.</small></span>
-      <span class="seg" role="group" aria-label="Thème">${['auto', 'light', 'dark'].map(t => `<button data-theme-set="${t}" class="${theme === t ? 'on' : ''}">${{ auto: 'Auto', light: 'Clair', dark: 'Sombre' }[t]}</button>`).join('')}</span></div>
-    ${row('p3d', 'Patient en 3D', 'Visage réaliste animé (désactive-le si ton appareil rame).')}
-    ${row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations d’examen, les cas complets et les gardes, adultes et enfants.')}
-    ${row('sfx', 'Sons de la chambre', 'Auscultation, bips du scope, matériel. Un casque aide beaucoup.')}
-    ${row('tts', 'Voix du patient', 'Le patient répond à voix haute (synthèse vocale de l’appareil).')}
-    ${row('autoSend', 'Envoi automatique après dictée', 'Ta phrase dictée est envoyée dès que tu as fini de parler.')}
-    ${row('timed', 'Chronomètre', 'Stations chronométrées comme à l’ECOS.')}
-    ${row('ai', 'IA si l’app ne comprend pas', 'Avec un compte connecté : une phrase non comprise est envoyée à Google Gemini (offre gratuite), qui choisit l’action correspondante. Seule la phrase est envoyée, jamais ton nom.')}
-    ${Surprises.reglage()}
-    ${row('help', 'Aide pendant la station', 'Affiche la liste de ce que l’app reconnaît (désactivé = conditions réelles).')}
-    <div class="row" style="justify-content:space-between;margin-top:12px">
-      <button class="btn danger" id="reset">Repartir de zéro</button>
-      <button class="btn primary" id="m-close">Fermer</button></div>`);
+    ${groupe('🎨 Apparence', `<div class="setting"><span>Thème<small>Clair, sombre, ou comme ton appareil.</small></span>
+      <span class="seg" role="group" aria-label="Thème">${['auto', 'light', 'dark'].map(t => `<button data-theme-set="${t}" class="${theme === t ? 'on' : ''}" aria-pressed="${theme === t}">${{ auto: 'Auto', light: 'Clair', dark: 'Sombre' }[t]}</button>`).join('')}</span></div>`,
+      row('p3d', 'Patient en 3D', 'Visage réaliste animé (désactive-le si ton appareil rame).'),
+      row('room', 'Chambre 3D', 'Examine le patient en cliquant, sur les stations d’examen, les cas complets et les gardes, adultes et enfants.'))}
+    ${groupe('🔊 Sons et voix', row('sfx', 'Sons de la chambre', 'Auscultation, bips du scope, matériel. Un casque aide beaucoup.'),
+      row('tts', 'Voix du patient', 'Le patient répond à voix haute (synthèse vocale de l’appareil).'),
+      row('autoSend', 'Envoi automatique après dictée', 'Ta phrase dictée est envoyée dès que tu as fini de parler.'))}
+    ${groupe('🩺 Pendant le jeu', row('timed', 'Chronomètre', 'Stations chronométrées comme à l’ECOS.'),
+      row('help', 'Aide pendant la station', 'Affiche la liste de ce que l’app reconnaît (désactivé = conditions réelles).'), Surprises.reglage())}
+    ${groupe('🤖 Intelligence artificielle', row('ai', 'IA si l’app ne comprend pas', 'Avec un compte connecté : une phrase non comprise est envoyée à Google Gemini (offre gratuite), qui choisit l’action correspondante. Seule la phrase est envoyée, jamais ton nom.'))}
+    ${groupe('🗂️ Ta progression', '<div class="setting"><span>Repartir de zéro<small>Efface tes scores et ta carrière. Une confirmation est demandée avant.</small></span><button class="btn danger" id="reset">Repartir de zéro</button></div>')}
+    <div class="row regl-bas"><button class="btn primary" id="m-close">Fermer</button></div>`);
   $mbody.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { settings[i.dataset.k] = i.checked; saveSettings(); });
   Surprises.brancher();
   $mbody.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => {
     setTheme(b.dataset.themeSet);
-    $mbody.querySelectorAll('[data-theme-set]').forEach(x => x.classList.toggle('on', x === b));
+    $mbody.querySelectorAll('[data-theme-set]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
   });
   document.getElementById('m-close').onclick = () => { closeModal(); renderHome(); };
   document.getElementById('reset').onclick = reinitialiser;

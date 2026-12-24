@@ -348,13 +348,12 @@ function renderBilanGarde() {
   for (const k in g.avant || {}) if (g.avant[k]) avantP[k] = g.avant[k]; else delete avantP[k];
   const ordre = g.patients.slice().sort((a, b) => Garde.tri(g, a.id) - Garde.tri(g, b.id));
   const mots = s.total >= 16 ? 'Garde maîtrisée 👏' : s.total >= 12 ? 'Bonne garde' : s.total >= 10 ? 'Garde difficile' : 'Garde à refaire';
-  $app.innerHTML = `<div class="debrief garde"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
-    <div class="card"><div class="score-hero"><div class="score-ring" style="--p:${Math.round(s.total * 5)};--sc:${s.total >= 14 ? 'var(--green)' : s.total >= 10 ? 'var(--amber)' : 'var(--red)'}"><div><b>${s.total.toFixed(1)}</b><span>/ 20</span></div></div>
+  $app.innerHTML = `<div class="debrief bilan garde">${Bilan.tete('garde', s.total)}
       <div><div class="small muted">${Garde.TYPES[g.type].ic} ${Garde.TYPES[g.type].nom} · 20:00 – ${heureGarde(g.t)}</div><div class="verdict">${mots}</div></div></div>
       <div class="bars">${[['Soins', s.soins], ['Choix', s.choix], ['Délais', s.delais]].map(([a, b]) => `<div class="bar-row"><span>${a}</span><div class="bar"><i style="width:${b * 5}%"></i></div><span class="pts">${n(b)}/20</span></div>`).join('')}</div></div>
     ${Surprises.carte(g.surp)}
     ${carteGains(Carriere.etat(avantP, g.jours0 || []), maCarriere())}
-    ${g.choix.length ? `<div class="card"><h3>Tes choix</h3><ul class="g-ch">${g.choix.map(c => `<li>${c.pts === 1 ? '✅' : c.pts ? '🟠' : '❌'} Tu as vu <b>${esc(nomDe(byIdSafe(c.id)))}</b>${c.mieux ? `, mais <b>${esc(nomDe(byIdSafe(c.mieux)))}</b> passait avant.` : ' : le bon choix à ce moment-là.'}</li>`).join('')}</ul></div>` : ''}
+    ${g.choix.length ? `<div class="card"><h3>Tes choix</h3><ul class="g-ch">${g.choix.map(c => `<li data-r="${c.pts === 1 ? 'ok' : c.pts ? 'mi' : 'non'}">${c.pts === 1 ? '✅' : c.pts ? '🟠' : '❌'} Tu as vu <b>${esc(nomDe(byIdSafe(c.id)))}</b>${c.mieux ? `, mais <b>${esc(nomDe(byIdSafe(c.mieux)))}</b> passait avant.` : ' : le bon choix à ce moment-là.'}</li>`).join('')}</ul></div>` : ''}
     <h3>Tes patients, par ordre de priorité</h3>
     ${ordre.map(p => { const c = byIdSafe(p.id), [t, why] = TRI[g.type][p.id]; return `<article class="card g-bil"><span class="g-tri t${t}">Tri ${t}</span><div><b>${esc(nomDe(c))}, ${esc(ageDe(c))}</b> : ${esc(c.title)}<p>${esc(why)}</p>
       <p class="small muted">${p.etat === 'chef' ? 'Pris en charge par le senior' : p.attendu ? `A attendu ${Math.round(p.attendu)} min` : 'Vu dès son arrivée'}${p.aggr && p.etat !== 'chef' ? ', état aggravé par l’attente' : ''}${p.mort ? ' · décédé·e pendant la prise en charge' : ''}</p></div>
@@ -369,5 +368,5 @@ function renderBilanGarde() {
     const p = g.patients.find(x => x.id === b.dataset.cor); renderDebrief(byIdSafe(p.id), p.res);
     for (const i of ['home', 'home2']) { const e = document.getElementById(i); e.textContent = '← Retour au bilan de garde'; e.onclick = renderBilanGarde; }
   });
-  window.scrollTo(0, 0);
+  Bilan.tri(); window.scrollTo(0, 0);
 }

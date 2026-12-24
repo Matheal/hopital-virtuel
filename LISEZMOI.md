@@ -96,6 +96,7 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/voice.js` | Dictée vocale et voix du patient (gratuites, intégrées au navigateur) |
 | `js/accueil.js` | Accueil : personnage, bouton « Reprendre », quatre portes ; page des stations ECOS (recherche, filtres, services) |
 | `js/entree.js` | Pages d'entrée des modes : vue du lieu, titre, règles repliables (images dans `img/lieux`, photographiées dans la 3D du site) |
+| `js/bilan.js` | Bilans : en-tête commun (lieu, note) et tri des lignes « à revoir, en partie, réussi » (ne change aucune note) |
 | `js/hall3d.js` | Le hall de l'accueil en 3D : décor, portes, déplacement du personnage |
 | `js/app.js` | Interface : patients, situations, porte de station, station, débrief |
 | `js/config.js` | Adresse et clé publique du projet Supabase (vides = pas de comptes) |

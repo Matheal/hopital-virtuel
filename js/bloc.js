@@ -272,8 +272,7 @@ function cloreBloc() {
 function renderBilanBloc() {
   stopStation(); if (!bloc.clos) return cloreBloc(); const S = bloc, c = Bloc.cas(S), b = Bloc.bilan(S), n = x => x.toFixed(1).replace('.', ','), k = Bloc.idScore(S), avant = { ...progress }; if (S.avant) avant[k] = S.avant; else delete avant[k];
   const mot = b.total >= 16 ? 'Le bloc te redemande 👏' : b.total >= 12 ? 'Bonne matinée' : b.total >= 10 ? 'Matinée difficile' : 'À refaire';
-  $app.innerHTML = `<div class="debrief garde bloc"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
-    <div class="card"><div class="score-hero"><div class="score-ring" style="--p:${Math.round(b.total * 5)};--sc:${b.total >= 14 ? 'var(--green)' : b.total >= 10 ? 'var(--amber)' : 'var(--red)'}"><div><b>${b.total.toFixed(1)}</b><span>/ 20</span></div></div><div><div class="small muted">😷 ${esc(c.t)} · ${Bloc.MODES[S.mode][1]}</div><div class="verdict">${mot}</div></div></div>
+  $app.innerHTML = `<div class="debrief bilan garde bloc">${Bilan.tete('bloc', b.total)}<div><div class="small muted">😷 ${esc(c.t)} · ${Bloc.MODES[S.mode][1]}</div><div class="verdict">${mot}</div></div></div>
       <div class="bars">${Object.entries(Bloc.CATS).filter(([q]) => b.cats[q]).map(([q, [, t]]) => { const x = b.cats[q], v = 20 * x.a / x.b; return `<div class="bar-row"><span>${t}</span><div class="bar"><i style="width:${v * 5}%"></i></div><span class="pts">${n(v)}/20</span></div>`; }).join('')}</div></div>
     ${carteGains(Carriere.etat(avant, S.jours0 || []), maCarriere())}
     ${Object.entries(Bloc.CATS).filter(([q]) => b.cats[q]).map(([q, [ic, t]]) => `<details class="card b-bil" ${b.cats[q].l.some(x => x.f < 0.99) ? 'open' : ''}><summary><h3>${ic} ${t}</h3></summary>${b.cats[q].l.map(x => `<div class="b-ver ${x.f >= 0.99 ? 'ok' : x.f > 0 ? 'mi' : 'non'}"><b>${x.f >= 0.99 ? '✅' : x.f > 0 ? '🟠' : '❌'} ${esc(x.t)}</b><p class="small muted">Toi : ${esc(x.toi)}</p>${x.rep ? `<p>${esc(x.rep)}</p>` : ''}</div>`).join('')}</details>`).join('')}
@@ -282,5 +281,5 @@ function renderBilanBloc() {
     <div class="actions-row"><button class="btn primary big" id="b-new">😷 Autre intervention</button><button class="btn big" id="home2">🏥 Retour à l'hôpital</button></div></div>`;
   const sortir = () => { bloc = null; sauveBloc(); }; document.getElementById('home').onclick = document.getElementById('home2').onclick = () => { sortir(); renderHome(); }; document.getElementById('b-new').onclick = () => { sortir(); renderBlocAccueil(); };
   const $vc = document.getElementById('voir-carriere'); if ($vc) $vc.onclick = () => { sortir(); renderCarriere(); };
-  $app.querySelectorAll('[data-z]').forEach(z => { z.setAttribute('aria-label', c.noms[z.dataset.z]); const f = () => { document.getElementById('b-leg').innerHTML = `<b>${esc(c.noms[z.dataset.z])}</b>`; }; z.onclick = f; z.onfocus = f; }); window.scrollTo(0, 0);
+  $app.querySelectorAll('[data-z]').forEach(z => { z.setAttribute('aria-label', c.noms[z.dataset.z]); const f = () => { document.getElementById('b-leg').innerHTML = `<b>${esc(c.noms[z.dataset.z])}</b>`; }; z.onclick = f; z.onfocus = f; }); Bilan.tri(); window.scrollTo(0, 0);
 }

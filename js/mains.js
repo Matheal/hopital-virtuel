@@ -340,13 +340,12 @@ function cloreG() {
 }
 function renderBilanG() {
   stopStation(); finG(); closeModal(); const S = mainsS, b = Mains.note(S), k = Mains.idScore(S), avant = { ...progress }, so = SOURCES_MAINS[S.g]; if (S.avantP) avant[k] = S.avantP; else delete avant[k];
-  $app.innerHTML = `<div class="debrief garde bloc"><button class="btn ghost" id="home">← Atelier</button>
-    <div class="card"><div class="score-hero"><div class="score-ring" style="--p:${Math.round(b.total * 5)};--sc:${b.total >= 14 ? 'var(--green)' : b.total >= 10 ? 'var(--amber)' : 'var(--red)'}"><div><b>${b.total.toFixed(1)}</b><span>/ 20</span></div></div><div><div class="small muted">${nomG(S.g)} · ${Mains.MODES[S.mode][1]} · ${esc(MAINS_CAS[S.cas].n)}</div><div class="verdict">${b.total >= 16 ? 'Des mains très sûres 👏' : b.total >= 12 ? 'Bon travail' : b.total >= 10 ? 'La moyenne, à consolider' : 'À refaire'}</div></div></div></div>
+  $app.innerHTML = `<div class="debrief bilan garde bloc">${Bilan.tete('mains', b.total, '← Atelier')}<div><div class="small muted">${nomG(S.g)} · ${Mains.MODES[S.mode][1]} · ${esc(MAINS_CAS[S.cas].n)}</div><div class="verdict">${b.total >= 16 ? 'Des mains très sûres 👏' : b.total >= 12 ? 'Bon travail' : b.total >= 10 ? 'La moyenne, à consolider' : 'À refaire'}</div></div></div></div>
     ${carteGains(Carriere.etat(avant, S.jours0 || []), maCarriere())}
     ${Object.entries(b.N).map(([E, l]) => { const t = l.reduce((s, x) => s + x.p * x.f, 0), m = l.reduce((s, x) => s + x.p, 0); return `<details class="card b-bil" ${t < m * 0.99 ? 'open' : ''}><summary><h3>${Mains.TITRES[E]} · ${t.toFixed(1).replace('.', ',')}/${String(m).replace('.', ',')}</h3></summary>${E === 'alea' ? `<p>${esc(MAINS_CAS[S.cas].al[0])}</p>` : E === 'av' ? `<p>${esc(MAINS_CAS[S.cas].s)}</p>` : ''}${l.map(ligneG).join('')}</details>`; }).join('')}
     <div class="card"><h3>À retenir</h3><ul>${MAINS_GESTES[S.g].ret.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>
     <div class="card small muted"><p>Écrit par une IA, sans relecture par un médecin : à vérifier avec tes cours et le protocole de ton service.</p><p>Pour vérifier : <a href="${so[1]}" target="_blank" rel="noopener">${esc(so[0])}</a></p></div>
     <div class="actions-row"><button class="btn primary big" id="i-re">🔁 Refaire, autre patient</button><button class="btn big" id="i-new">🧤 Retour à l’atelier</button><button class="btn big" id="home2">🏥 Retour à l'hôpital</button></div></div>`;
   const sortir = () => { mainsS = null; sauveG(); }, g = S.g; document.getElementById('home').onclick = document.getElementById('i-new').onclick = () => { sortir(); renderMains(); }; document.getElementById('i-re').onclick = () => { sortir(); lieuG(g); }; document.getElementById('home2').onclick = () => { sortir(); renderHome(); };
-  const $vc = document.getElementById('voir-carriere'); if ($vc) $vc.onclick = () => { sortir(); renderCarriere(); }; window.scrollTo(0, 0);
+  const $vc = document.getElementById('voir-carriere'); if ($vc) $vc.onclick = () => { sortir(); renderCarriere(); }; Bilan.tri(); window.scrollTo(0, 0);
 }

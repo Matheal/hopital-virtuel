@@ -174,8 +174,7 @@ function renderBilanNuit() {
   stopStation(); const S = nuitG, b = Nuit.bilan(S), n = x => x.toFixed(1).replace('.', ','), k = Nuit.idScore(S), avant = { ...progress }; if (S.avantP) avant[k] = S.avantP; else delete avant[k];
   const mot = b.total >= 16 ? 'Les étages ont bien dormi 👏' : b.total >= 12 ? 'Bonne garde' : b.total >= 10 ? 'Nuit difficile' : 'À refaire', src = [...new Set(S.appels.flatMap(a => NUIT_CAS[a.k].src))];
   const ligne = x => `<div class="b-ver ${x.f >= 0.99 ? 'ok' : x.f > 0 ? 'mi' : 'non'}"><b>${x.f >= 0.99 ? '✅' : x.f > 0 ? '🟠' : '❌'} ${esc(x.t)}</b><p class="small muted">Toi : ${esc(x.toi)}</p>${x.rep ? `<p>${esc(x.rep)}</p>` : ''}</div>`;
-  $app.innerHTML = `<div class="debrief garde bloc"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
-    <div class="card"><div class="score-hero"><div class="score-ring" style="--p:${Math.round(b.total * 5)};--sc:${b.total >= 14 ? 'var(--green)' : b.total >= 10 ? 'var(--amber)' : 'var(--red)'}"><div><b>${b.total.toFixed(1)}</b><span>/ 20</span></div></div><div><div class="small muted">🌙 ${Nuit.THEMES[S.theme][1]} · ${Nuit.MODES[S.mode][1]}</div><div class="verdict">${mot}</div></div></div>
+  $app.innerHTML = `<div class="debrief bilan garde bloc">${Bilan.tete('nuit', b.total)}<div><div class="small muted">🌙 ${Nuit.THEMES[S.theme][1]} · ${Nuit.MODES[S.mode][1]}</div><div class="verdict">${mot}</div></div></div>
       <div class="bars">${Object.entries(Nuit.CATS).filter(([q]) => b.cats[q]).map(([q, [, t]]) => { const x = b.cats[q], v = 20 * x.a / x.b; return `<div class="bar-row"><span>${t}</span><div class="bar"><i style="width:${v * 5}%"></i></div><span class="pts">${n(v)}/20</span></div>`; }).join('')}</div></div>
     ${Surprises.carte(S.surp)}
     ${carteGains(Carriere.etat(avant, S.jours0 || []), maCarriere())}
@@ -184,5 +183,5 @@ function renderBilanNuit() {
     <div class="card small muted"><p>🔴 tout de suite, 🟠 dans l’heure, 🟢 peut attendre. Les histoires et les réponses attendues sont écrites par une IA, sans relecture par un médecin : à vérifier avec tes cours.</p><ul>${src.map(s => `<li><a href="${SOURCES_NUIT[s][1]}" target="_blank" rel="noopener">${SOURCES_NUIT[s][0]}</a></li>`).join('')}</ul></div>
     <div class="actions-row"><button class="btn primary big" id="i-new">🌙 Autre garde</button><button class="btn big" id="home2">🏥 Retour à l'hôpital</button></div></div>`;
   const sortir = () => { nuitG = null; sauveNuit(); }; document.getElementById('home').onclick = document.getElementById('home2').onclick = () => { sortir(); renderHome(); }; document.getElementById('i-new').onclick = () => { sortir(); renderNuitAccueil(); };
-  const $vc = document.getElementById('voir-carriere'); if ($vc) $vc.onclick = () => { sortir(); renderCarriere(); }; window.scrollTo(0, 0);
+  const $vc = document.getElementById('voir-carriere'); if ($vc) $vc.onclick = () => { sortir(); renderCarriere(); }; Bilan.tri(); window.scrollTo(0, 0);
 }

@@ -222,10 +222,10 @@ async function renderFriends(gid, svc = 'all') {
   catch (e) { $b.innerHTML = `<p class="form-err">${esc(e.message)}</p><button class="btn" id="retry">Réessayer</button>`; document.getElementById('retry').onclick = () => renderFriends(gid, svc); return; }
   store.set('seenChallenges', Date.now()); newChallenges = 0;
 
-  const joinCreate = `<div class="card join-create">
-      <div><h3>Rejoindre un groupe</h3><p class="small muted">Demande le code à un ami.</p>
+  const joinCreate = `<div class="join-create">
+      <div class="card"><h3>🔑 Rejoindre un groupe</h3><p class="small muted">Demande le code à un ami.</p>
         <form id="join-form" class="inline-form"><input id="join-code" maxlength="8" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button class="btn primary" id="join-ok">Rejoindre</button></form></div>
-      <div><h3>Créer un groupe</h3><p class="small muted">Ta promo, ta sous-colle, tes coloc'…</p>
+      <div class="card"><h3>➕ Créer un groupe</h3><p class="small muted">Ta promo, ta sous-colle, tes coloc'…</p>
         <form id="create-form" class="inline-form"><input id="create-name" maxlength="40" placeholder="Nom du groupe"><button class="btn primary" id="create-ok">Créer</button></form></div>
       <p class="form-err" id="jc-err" role="alert"></p>
     </div>`;
@@ -313,10 +313,11 @@ function renderGroupBody(g, data, svc) {
   document.getElementById('g-body').innerHTML = `
     <div class="lb-head"><h4>🏆 Classement</h4>
       <select id="svc-filter"><option value="all">Tous les services</option>${SERVICES.map(s => `<option value="${s.id}" ${svc === s.id ? 'selected' : ''}>${s.icon} ${esc(s.name)}</option>`).join('')}</select></div>
-    <table class="lb"><thead><tr><th></th><th>Pseudo</th><th>Stations</th><th>Moyenne</th><th>Points</th></tr></thead><tbody>
-      ${rows.map((r, i) => `<tr class="${r.id === me ? 'me' : ''}"><td>${medal(i)}</td><td>${esc(r.pseudo)}${r.id === me ? ' <small>(toi)</small>' : ''}${r.last ? `<small class="muted"> · actif le ${dateFr(r.last)}</small>` : ''}<small class="lb-grade">${esc(r.grade)}</small></td>
-        <td>${r.n}/${total}</td><td>${r.n ? r.avg.toFixed(1).replace('.', ',') : '–'}</td><td><b>${Math.round(r.pts)}</b></td></tr>`).join('')}
-    </tbody></table>
+    <ol class="lb">
+      ${rows.map((r, i) => `<li class="${r.id === me ? 'me' : ''}"><span class="lb-rg">${medal(i)}</span><span class="avatar">${esc(r.pseudo.slice(0, 1).toUpperCase())}</span>
+        <span class="lb-qui"><b>${esc(r.pseudo)}${r.id === me ? ' <small>(toi)</small>' : ''}</b><small>${esc(r.grade)}</small><small>${r.n}/${total} stations${r.n ? ` · moyenne ${r.avg.toFixed(1).replace('.', ',')}` : ''}${r.last ? ` · actif le ${dateFr(r.last)}` : ''}</small></span>
+        <span class="lb-pts"><b>${Math.round(r.pts)}</b><small>point${Math.round(r.pts) > 1 ? 's' : ''}</small></span></li>`).join('')}
+    </ol>
     <p class="small muted">Points = somme des meilleurs scores de chaque station. Plus tu fais de stations et mieux tu les réussis, plus tu montes.</p>
     <h4>🎯 Défis ${chal.length ? '' : '<small class="muted">(aucun pour l’instant : lance-en un depuis la correction d’une station)</small>'}</h4>
     <div class="chal-list">${chal.map(ch => {
