@@ -5,9 +5,7 @@ function renderEcoute() {
   const carte = (genre, k, x) => `<article class="card son" data-genre="${genre}" data-son="${k}">
     <div class="son-head"><button class="btn primary son-play" aria-label="Écouter : ${esc(x.nom)}">▶</button><h3>${esc(x.nom)}</h3></div>
     <canvas class="son-trace" height="84" role="img" aria-label="Tracé du bruit : ${esc(x.nom)}"></canvas><p>${esc(x.def)}</p></article>`;
-  $app.innerHTML = `<div class="debrief ecoute">
-    <button class="btn ghost" id="home">← Retour à l'hôpital</button>
-    <h2>🎧 Bruits d’auscultation</h2>
+  $app.innerHTML = `<div class="debrief ecoute entree">${Entree.tete('ecoute', `🎧 Bruits d’auscultation`, `Chaque souffle et chaque bruit, avec son tracé et sa définition.`)}
     <p class="muted">Mets un casque : les bruits du cœur sont graves, un haut-parleur de téléphone les rend mal. Ce sont des imitations calculées d’après les définitions, pas des enregistrements de patients.</p>
     <label class="toggle"><input type="checkbox" id="lent"> 🐢 Au ralenti, pour bien repérer B1, B2 et le souffle</label>
     <h3 class="son-titre">❤️ Cœur</h3><div class="sons">${Object.entries(Auscult.COEUR).map(([k, x]) => carte('coeur', k, x)).join('')}</div>

@@ -272,8 +272,7 @@ function renderChoixService(svc = 'interne') {
   stopStation();
   const best = m => { const p = progress[`hopital~${svc}~${m}`]; return p ? `Meilleure semaine : ${p.best.toFixed(1).replace('.', ',')}/20` : 'Pas encore faite'; };
   let mode = 'entrainement';
-  $app.innerHTML = `<div class="debrief garde hv"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
-    <section class="h-hero"><h2>Ta semaine d’interne</h2><p>Du lundi au vendredi, tu suis six patients. Ce que tu fais ou oublies un jour change les jours suivants.</p></section>
+  $app.innerHTML = `<div class="debrief garde hv entree">${Entree.tete('hopital', `🗓️ Ta semaine d’interne`, `Du lundi au vendredi, tu suis six patients. Ce que tu fais ou oublies un jour change les jours suivants.`)}
     <h3>Le service</h3>
     <div class="h-services">${Object.entries(Hopital.SERVICES).map(([s, x]) => { const w = semaineDe(s); return `<button class="card h-serv" data-svc="${s}"><span>${x.ic}</span><b>${x.nom}</b><small>${w ? (w.fini ? 'Bilan à lire' : `En cours : ${HOPITAL.jourDe(w.jour)}`) : `${Object.keys(x.patients).length} patients`}</small></button>`; }).join('')}</div>
     <div id="h-diff"><h3>La difficulté</h3>

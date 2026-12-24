@@ -877,8 +877,7 @@ function openDx(st) {
 function renderChambres() {
   stopStation();
   const list = Object.keys(ROOMS).map(id => STATIONS.find(s => s.id === id)).filter(Boolean);
-  $app.innerHTML = `<div class="debrief ecoute"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
-    <h2>🎮 Chambre 3D</h2><p class="muted">Pas d’aide, pas de réponse donnée : tu examines, tu dis ce que tu trouves, et tu vois au débrief si c’était juste.</p>
+  $app.innerHTML = `<div class="debrief ecoute entree">${Entree.tete('chambres', `🛏️ Chambres 3D`, `Pas d’aide, pas de réponse donnée : tu examines, tu dis ce que tu trouves, et tu vois au débrief si c’était juste.`)}
     <div class="sons">${list.map(s => `<button class="card chambre" data-id="${s.id}"><b>${esc(shortName(s))}, ${esc(s.patient.ageLabel || s.patient.age + ' ans')}</b><span class="muted">${esc(s.sdd[0] ? sddLabel(s.sdd[0]) : 'Examen clinique')}</span><span class="small">${LEVELS[s.level]}${progress[s.id] ? ` · meilleur score ${progress[s.id].best}/20` : ''}</span></button>`).join('')}</div></div>`;
   document.getElementById('home').onclick = () => renderHome();
   $app.querySelectorAll('.chambre').forEach(b => b.onclick = () => renderBrief(b.dataset.id));

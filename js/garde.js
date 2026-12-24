@@ -226,16 +226,14 @@ function renderGarde() {
   if (garde && Garde.finie(garde)) return renderBilanGarde();
   if (garde) return renderSalle();
   const meilleur = k => progress[k] ? `Meilleure garde : ${progress[k].best.toFixed(1).replace('.', ',')}/20` : 'Pas encore faite';
-  $app.innerHTML = `<div class="debrief garde"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
-    <section class="g-hero"><h2>🌙 Mode garde</h2><p>Il est 20 h, tu prends la garde aux urgences. Plusieurs patients attendent : à toi de choisir qui voir en premier.</p></section>
-    <div class="g-choix">${Object.entries(Garde.TYPES).flatMap(([t, T]) => Object.entries(Garde.DUREES).map(([d, D]) => `<button class="card g-type" data-t="${t}" data-d="${d}"><span>${T.ic}</span><b>${T.nom}</b><span class="g-dur">${D.nom} · ${D.n} patients</span><small>Jusqu’à ${d === 'courte' ? 35 : 60} min, tu peux t’arrêter entre deux patients</small><small>${meilleur(`garde~${t}~${d}`)}</small></button>`)).join('')}</div>
-    <div class="card"><h3>Comment ça marche</h3><ul>
+  $app.innerHTML = `<div class="debrief garde entree">${Entree.tete('garde', `🌙 Mode garde`, `Il est 20 h, tu prends la garde aux urgences. Plusieurs patients attendent : à toi de choisir qui voir en premier.`)}
+    <h3>Ta garde</h3><div class="g-choix">${Object.entries(Garde.TYPES).flatMap(([t, T]) => Object.entries(Garde.DUREES).map(([d, D]) => `<button class="card g-type" data-t="${t}" data-d="${d}"><span>${T.ic}</span><b>${T.nom}</b><span class="g-dur">${D.nom} · ${D.n} patients</span><small>Jusqu’à ${d === 'courte' ? 35 : 60} min, tu peux t’arrêter entre deux patients</small><small>${meilleur(`garde~${t}~${d}`)}</small></button>`)).join('')}</div>
+    ${Entree.regles('garde', `<ul>
       <li>Tu te déplaces dans les urgences en 3D : va voir chaque patient en salle d’attente, ou demande les fiches à Sam, au tri. Le bouton « Liste » permet de jouer sans la 3D.</li>
       <li>Lis le motif et les constantes de chacun, puis choisis. Aucune indication de priorité ne t’est donnée.</li>
       <li>Tu mènes la prise en charge complète : interrogatoire, examen, examens complémentaires, traitement.</li>
       <li>Pendant ce temps, les autres attendent. Un patient grave qu’on laisse attendre s’aggrave, puis le senior finit par le prendre à ta place.</li>
-      <li>De nouveaux patients peuvent arriver.</li><li>Les corrections arrivent à la fin, au bilan de garde : 60 % pour les soins, 25 % pour tes choix, 15 % pour les délais.</li></ul>
-      <p class="small muted">Les priorités s’inspirent de l’échelle de tri FRENCH, mais ont été attribuées par une IA : vérifie avec tes cours.</p></div></div>`;
+      <li>De nouveaux patients peuvent arriver.</li><li>Les corrections arrivent à la fin, au bilan de garde : 60 % pour les soins, 25 % pour tes choix, 15 % pour les délais.</li></ul>`, `Les priorités s’inspirent de l’échelle de tri FRENCH, mais ont été attribuées par une IA : vérifie avec tes cours.`)}</div>`;
   document.getElementById('home').onclick = () => renderHome();
   $app.querySelectorAll('.g-type').forEach(b => b.onclick = () => {
     const rec = store.get('gardeRecents', []);

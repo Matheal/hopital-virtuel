@@ -178,8 +178,7 @@ const nomG = g => `${MAINS_GESTES[g].i} ${MAINS_GESTES[g].t}`;
 function renderMains(infos = []) { stopStation(); finG(); if (!(mainsEn3d() && renderMains3d(infos))) renderMainsListe(infos); }
 function renderMainsListe(infos = []) {
   const n = g => { const l = ['reel', 'entrainement'].map(m => progress[`main~${g}~${m}`]).filter(Boolean).map(p => p.best); return l.length ? `Meilleure note ${Math.max(...l).toFixed(1).replace('.', ',')}/20` : 'Pas encore fait'; };
-  $app.innerHTML = `<div class="debrief garde bloc"><button class="btn ghost" id="home">← Retour à l'hôpital</button>
-    <section class="g-hero gx-hero"><h2>🧤 Atelier de gestes</h2><p>Six mannequins t’attendent. Ici, personne n’a mal.</p></section>
+  $app.innerHTML = `<div class="debrief garde bloc entree">${Entree.tete('mains', `🧤 Atelier de gestes`, `Six mannequins t’attendent. Ici, personne n’a mal.`)}
     ${peut3d() ? '<div class="actions-row"><button class="btn" id="i-3d">🚶 Entrer dans la salle en 3D</button></div>' : ''}${infos.length ? `<div class="g-infos" role="status">${infos.map(i => `<p>${i}</p>`).join('')}</div>` : ''}
     <div class="g-liste">${Object.entries(MAINS_GESTES).map(([g, G]) => `<button class="card b-lieu" data-t="${g}"><b>${G.i} ${G.t}</b><br><small class="muted">${G.d}</small><br><small>${mainsS && mainsS.g === g ? '<b>En cours : reprendre</b>' : n(g)}</small></button>`).join('')}</div>
     <p class="small muted">Tu travailles ici les repères, les angles, l’ordre et les réactions. Le vrai toucher s’apprend sur le mannequin de ta fac. Contenu écrit par une IA, sans relecture par un médecin : vérifie avec tes cours.</p></div>`;
