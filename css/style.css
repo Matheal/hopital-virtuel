@@ -820,3 +820,8 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 .b-tete + .cab-porte, .b-tete + .cab-ch, .b-tete + .cab-ag { margin-top: 12px; } .cab-porte ~ .b-col { display: grid; gap: 8px; margin-top: 12px; } .cab-porte ~ .b-col .btn { white-space: normal; }
 .cab-porte { margin: 0 0 10px; padding: 12px 16px; border-left: 4px solid #d2965a; background: var(--bg); border-radius: 0 12px 12px 0; font-size: 1.1rem; line-height: 1.45; }
 @media (max-width: 760px) { .cab-qui { left: 8px; top: calc(60px + var(--safe-t)); padding: 6px 10px; font-size: .9rem; } .cabc:not(.plat) #dz-log { max-height: 30vh; } .cabc.plat #dz-log { max-height: 60vh; } }
+/* Psychiatrie */
+.psy-hero { background: linear-gradient(120deg, #35585a, #6f8f7c 70%, #d9b98a); } .psy-3114 { margin: 10px 0; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); font-size: .92rem; }
+.psy-suivis { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; } .psy-suivis .card { display: grid; gap: 6px; margin: 0; align-content: start; } .psy-suivis .btn { display: grid; gap: 1px; text-align: left; justify-items: start; justify-content: start; white-space: normal; } .psy-suivis .btn small { font-weight: 400; opacity: .75; }
+.psy-th { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; } .psy-th label { display: flex; gap: 8px; align-items: center; min-height: 32px; } .cab-ch select { width: 100%; box-sizing: border-box; min-height: 44px; font: inherit; font-size: 16px; padding: .5em .7em; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+@media (max-width: 760px) { .psyc:not(.plat) .cab-qui { max-width: 62%; } }

@@ -90,6 +90,7 @@ function renderHome(keepScroll) {
         <button class="banner room-banner" id="btn-ecg">📈 <b>${atel ? 'Reprendre à l’atelier ECG.' : 'Atelier ECG.'}</b> ${atel ? (atel.clos ? 'Ton bilan t’attend' : objectifA()) : objectifA()} →</button>
         <button class="banner room-banner" id="btn-mains">🧤 <b>${mainsS ? 'Reprendre à l’atelier de gestes.' : 'Atelier de gestes.'}</b> ${mainsS && mainsS.clos ? 'Ton bilan t’attend' : objectifG()} →</button>
         <button class="banner room-banner" id="btn-cab">🏡 <b>${cabS ? 'Reprendre au cabinet.' : 'Cabinet de médecine générale.'}</b> ${cabS ? objectifCab() : 'Une matinée de consultations, un appel à trier, une visite à domicile ; tes patients reviennent'} →</button>
+        <button class="banner room-banner" id="btn-psy">🪑 <b>${psyS ? 'Reprendre en psychiatrie.' : 'Psychiatrie.'}</b> ${psyS ? objectifPsy() : 'Dix-huit entretiens : ce que tu dis et tes silences changent la personne en face'} →</button>
         <button class="banner room-banner" id="btn-ecoute">🎧 <b>Bruits d’auscultation.</b> Écoute chaque souffle et chaque bruit respiratoire, avec sa définition →</button>
       </div>
     </header>
@@ -128,6 +129,7 @@ function renderHome(keepScroll) {
   document.getElementById('btn-ecg').onclick = () => renderAtelier();
   document.getElementById('btn-mains').onclick = () => renderMains();
   document.getElementById('btn-cab').onclick = () => renderCabAccueil();
+  document.getElementById('btn-psy').onclick = () => renderPsyAccueil();
   document.getElementById('btn-mat').onclick = renderMaterniteAccueil;
   document.getElementById('btn-dz').onclick = renderDechocAccueil;
   document.getElementById('btn-sm').onclick = renderSamuAccueil;
@@ -1004,7 +1006,7 @@ function renderChambres() {
   window.scrollTo(0, 0);
 }
 // Remise à zéro : scores, XP, grades, badges, série de jours, garde et semaine d'interne en cours. Les réglages, le compte et les groupes sont gardés.
-function effaceSuivi() { perso.faits = {}; if (perso.maj) sauvePerso(); store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); bloc = null; store.set('bloc', null); imagerie = null; store.set('imagerie', null); dechoc = null; store.set('dechoc', null); samu = null; store.set('samu', null); reaG = null; store.set('rea', null); store.set('reaRecents', []); atel = null; store.set('atelier', null); store.set('atelierRecents', {}); mainsS = null; store.set('mains', null); store.set('mainsRecents', []); cabS = null; store.set('cabinet', null); store.set('cabSuites', {}); maternite = null; store.set('maternite', null); nuitG = null; store.set('nuit', null); stage = null; store.set('hopital', null); autresStages = {}; store.set('hopitalAutres', null); delete settings.stetho; saveSettings(); }
+function effaceSuivi() { perso.faits = {}; if (perso.maj) sauvePerso(); store.set('jours', []); store.set('stationJour', null); store.set('gardeRecents', []); garde = null; store.set('garde', null); bloc = null; store.set('bloc', null); imagerie = null; store.set('imagerie', null); dechoc = null; store.set('dechoc', null); samu = null; store.set('samu', null); reaG = null; store.set('rea', null); store.set('reaRecents', []); atel = null; store.set('atelier', null); store.set('atelierRecents', {}); mainsS = null; store.set('mains', null); store.set('mainsRecents', []); cabS = null; store.set('cabinet', null); store.set('cabSuites', {}); psyS = null; store.set('psy', null); store.set('psySuites', {}); maternite = null; store.set('maternite', null); nuitG = null; store.set('nuit', null); stage = null; store.set('hopital', null); autresStages = {}; store.set('hopitalAutres', null); delete settings.stetho; saveSettings(); }
 function reinitialiser() {
   const n = Object.keys(progress).length, quoi = `Tu repars de zéro : ${n ? `${n} score${n > 1 ? 's' : ''}, ` : 'scores, '}XP, grade, badges, série de jours, histoire, garde et semaine d’interne en cours seront effacés. C’est définitif. Tes réglages sont gardés. `;
   confirmModal(quoi + (Cloud.loggedIn ? 'Ça vaut aussi pour ton compte, donc pour tes autres appareils et ton classement entre amis.' : Cloud.enabled ? 'Tu n’es pas connecté·e : si tu as un compte, connecte-toi d’abord, sinon ses anciens scores reviendront à la prochaine connexion.' : ''), 'Tout effacer', async () => {
@@ -1048,7 +1050,7 @@ chargeSamu();
 chargeMaternite();
 chargeNuit();
 chargeRea();
-chargeAtelier(); chargeMains(); chargeCab();
+chargeAtelier(); chargeMains(); chargeCab(); chargePsy();
 chargeStage();
 chargePerso();
 renderHome();

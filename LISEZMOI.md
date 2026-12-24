@@ -73,6 +73,9 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/cabinet-cas.js` | Cabinet de médecine générale : onze patients, dix-huit consultations sur trois matinées, ce qui change d’une fois à l’autre, sources |
 | `js/cabinet.js` | Cabinet : agenda, consultation écrite, tri au téléphone, motif dit à la porte, notation et écrans |
 | `js/cabinet3d.js` | Cabinet en 3D : la salle d’attente, le bureau, le domicile |
+| `js/psy-cas.js` | Psychiatrie : dix patients inventés, dix-huit entretiens dont quatre suivis sur trois rendez-vous, sources |
+| `js/psy.js` | Psychiatrie : entretien écrit, silences, lien, décision, notation et écrans |
+| `js/psy3d.js` | Psychiatrie en 3D : bureau d’entretien, chambre, box calme ; la posture suit le lien |
 | `js/surprises.js` | Les événements surprises : contenu, fréquence (Aucune, Rares, Fréquentes) et affichage ; jamais pendant une station |
 | `js/maternite-cas.js` | Maternité : tracés du cœur fœtal, accouchements, nouveau-nés, suites de couches, sources |
 | `js/maternite.js` | Maternité : dessin des tracés, notation et écrans |
