@@ -38,131 +38,9 @@ const openRooms = new Set(); // services dépliés sur l'accueil
 const BEDS_SHOWN = 4;
 
 // ───────────────────────── Accueil ─────────────────────────
-function renderHome(keepScroll) {
-  stopStation();
-  const done = STATIONS.filter(s => progress[s.id]).map(s => progress[s.id]);
-  const avg = done.length ? (done.reduce((s, p) => s + p.best, 0) / done.length).toFixed(1) : '–';
-  const pct = Math.round(100 * done.length / STATIONS.length);
-  const covered = new Set(STATIONS.filter(s => progress[s.id]).flatMap(s => s.sdd)).size;
-  $app.innerHTML = `
-  <div class="home">
-    <header class="hero">
-      <div class="wrap">
-        <div class="topbar">
-          <div class="brand"><div class="brand-logo">+</div>
-            <div><h1>Hôpital Virtuel</h1><p>Patients virtuels façon ECOS</p></div></div>
-          <div class="top-actions">
-            ${accountButtons()}
-            <button class="btn" id="btn-theme" title="Changer de thème" aria-label="Changer de thème">${THEME_ICON[theme]}</button>
-            <button class="btn" id="btn-settings" title="Réglages" aria-label="Réglages">⚙️</button>
-          </div>
-        </div>
-        <div class="hero-main">
-          <div>
-            <h2 class="hero-title">${STATIONS.length} stations ECOS, ${CASES.length} patients</h2>
-            <p class="hero-sub">Comme à l'ECOS national : chaque station part d'une situation de départ et évalue un domaine (interrogatoire, examen, diagnostic, prise en charge, annonce…), en 8 minutes.</p>
-            <label class="search" for="sdd-q">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input id="sdd-q" type="search" placeholder="Une SDD : 161, douleur thoracique…" value="${esc(sddQuery)}" autocomplete="off" enterkeyhint="search">
-              <button class="btn primary" id="btn-random" type="button">🎲<span class="hide-mobile"> Au hasard</span></button>
-            </label>
-          </div>
-          <div class="hero-stats">
-            ${carriereBandeau()}
-            <div class="hstat"><b>${done.length}</b><span>stations faites</span></div>
-            <div class="hstat"><b>${avg}</b><span>moyenne /20</span></div>
-            <div class="hstat"><b>${covered}</b><span>SDD vues /356</span></div>
-            <div class="hprog" title="${pct} % des stations faites"><i style="width:${pct}%"></i></div>
-          </div>
-        </div>
-        ${Cloud.loggedIn && !Cloud.profile ? '<button class="banner" id="btn-pseudo">👤 Choisis ton pseudo pour apparaître dans le classement de tes amis →</button>' : ''}
-        ${settings.p3d && settings.room ? `<button class="banner room-banner" id="btn-room">🎮 <b>Chambre 3D : ${Object.keys(ROOMS).length} patients.</b> Examine-les et dis toi-même ce que tu trouves, comme en stage →</button>` : ''}
-        ${persoBandeau()}
-        <button class="banner room-banner" id="btn-hopital">🏥 <b>${stage ? 'Reprendre ta semaine d’interne.' : 'Hôpital vivant.'}</b> ${stage ? (stage.fini ? 'Ton bilan t’attend' : 'Tu en es à ' + HOPITAL.jourDe(stage.jour)) : 'Médecine interne, cardiologie, pneumologie, neurologie ou pédiatrie : six patients à suivre du lundi au vendredi, avec les conséquences de tes choix'} →</button>
-        <button class="banner room-banner" id="btn-garde">🌙 <b>${garde ? 'Reprendre ta garde.' : 'Mode garde.'}</b> ${garde ? 'Des patients t’attendent aux urgences' : 'Plusieurs patients aux urgences : qui vois-tu en premier ?'} →</button>
-        <button class="banner room-banner" id="btn-nuit">🌙 <b>${nuitG ? 'Reprendre la garde de nuit.' : 'Garde de nuit.'}</b> ${nuitG ? (nuitG.clos ? 'Ton bilan t’attend' : objectifN(nuitG)) : 'Quatre étages, un téléphone, et c’est toi qu’on appelle'} →</button>
-        <button class="banner room-banner" id="btn-mat">🤰 <b>${maternite ? 'Reprendre à la maternité.' : 'Maternité.'}</b> ${maternite ? (maternite.clos ? 'Ton bilan t’attend' : objectifM(maternite)) : 'Lis les tracés, suis une naissance, accueille le bébé, vois les mères'} →</button>
-        <button class="banner room-banner" id="btn-dz">🚨 <b>${dechoc ? 'Reprendre au déchocage.' : 'Déchocage.'}</b> ${dechoc ? (dechoc.clos ? 'Ton bilan t’attend' : 'Ton patient t’attend') : 'Un patient en danger, une équipe, et tes ordres en temps réel'} →</button>
-        <button class="banner room-banner" id="btn-sm">🚑 <b>${samu ? 'Reprendre avec le SAMU.' : 'SAMU.'}</b> ${samu ? (samu.clos ? 'Ton bilan t’attend' : objectifSm(samu)) : 'Réponds à l’appel, pars en ambulance, soigne sur place et choisis l’hôpital'} →</button>
-        <button class="banner room-banner" id="btn-rea">🫁 <b>${reaG ? 'Reprendre en réanimation.' : 'Réanimation.'}</b> ${reaG ? (reaG.clos ? 'Ton bilan t’attend' : objectifR(reaG)) : 'Quatre patients pendant vingt-quatre heures, leurs machines à régler et leurs familles'} →</button>
-        <button class="banner room-banner" id="btn-bloc">😷 <b>${bloc ? 'Reprendre au bloc.' : 'Bloc opératoire.'}</b> ${bloc ? esc(BLOC_CAS[bloc.op].t) : 'Trois interventions à suivre, du vestiaire à la salle de réveil : asepsie, check-list, aide opératoire'} →</button>
-        <button class="banner room-banner" id="btn-img">🩻 <b>${imagerie ? 'Reprendre à l’imagerie.' : 'Imagerie.'}</b> ${imagerie ? objectifI(imagerie) : 'Lis de vrais clichés, conclus, et téléphone quand ça presse'} →</button>
-        <button class="banner room-banner" id="btn-ecg">📈 <b>${atel ? 'Reprendre à l’atelier ECG.' : 'Atelier ECG.'}</b> ${atel ? (atel.clos ? 'Ton bilan t’attend' : objectifA()) : objectifA()} →</button>
-        <button class="banner room-banner" id="btn-mains">🧤 <b>${mainsS ? 'Reprendre à l’atelier de gestes.' : 'Atelier de gestes.'}</b> ${mainsS && mainsS.clos ? 'Ton bilan t’attend' : objectifG()} →</button>
-        <button class="banner room-banner" id="btn-cab">🏡 <b>${cabS ? 'Reprendre au cabinet.' : 'Cabinet de médecine générale.'}</b> ${cabS ? objectifCab() : 'Une matinée de consultations, un appel à trier, une visite à domicile ; tes patients reviennent'} →</button>
-        <button class="banner room-banner" id="btn-psy">🪑 <b>${psyS ? 'Reprendre en psychiatrie.' : 'Psychiatrie.'}</b> ${psyS ? objectifPsy() : 'Dix-huit entretiens : ce que tu dis et tes silences changent la personne en face'} →</button>
-        <button class="banner room-banner" id="btn-ecoute">🎧 <b>Bruits d’auscultation.</b> Écoute chaque souffle et chaque bruit respiratoire, avec sa définition →</button>
-      </div>
-    </header>
-    <main class="wrap">
-      <div class="toolbar">
-        ${[['all', 'Tous niveaux'], ['debutant', 'Débutant'], ['ecos', 'Niveau ECOS']].map(([k, l]) =>
-          `<button class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}
-        <span class="spacer"></span>
-        <button class="btn" id="btn-sdd">📋 Les 356 SDD</button>
-      </div>
-      <div class="domains" role="group" aria-label="Domaine de compétence">
-        <button class="dom ${domFilter === 'all' ? 'on' : ''}" data-dom="all"><b>Tous les domaines</b><span>${STATIONS.length}</span></button>
-        ${Object.entries(DOMAINS).map(([k, d]) => { const n = STATIONS.filter(s => s.domain === k).length;
-          return `<button class="dom ${domFilter === k ? 'on' : ''}" data-dom="${k}" ${n ? '' : 'disabled title="Bientôt"'}><b>${d.icon} ${esc(d.short)}</b><span>${n || 'bientôt'}</span></button>`; }).join('')}
-      </div>
-      <div id="home-main"></div>
-      <details class="info">
-        <summary>Comment ça marche ?</summary>
-        <ul>
-          <li>Choisis un patient dans un service, ou cherche une situation de départ. Lis la consigne sur la porte, puis entre dans la salle.</li>
-          <li>Parle (🎤) ou écris comme à un vrai patient : « Bonjour, je suis l'externe… », « Depuis quand avez-vous mal ? », « J'ausculte les poumons », « Je prescris un ECG »…</li>
-          <li>Le patient <b>évolue en temps réel</b> : il peut s'aggraver si tu tardes ou si tu fais un mauvais choix.</li>
-          <li>Selon la station : annonce ton diagnostic (🧠), rédige un document (📝) ou analyse un examen (📄). Termine pour voir ta grille de correction.</li>
-          <li>${Cloud.enabled ? 'Sans compte, ta progression reste sur cet appareil. Avec un compte (👤), tu la retrouves partout et tu peux te mesurer à tes amis (👥).' : 'Ta progression reste enregistrée sur cet appareil.'}</li>
-        </ul>
-        <div class="warn-box">⚠️ Ces cas ont été rédigés par une IA à partir des référentiels. Ils servent à <b>s'entraîner au raisonnement</b>, pas à remplacer tes collèges et les recommandations officielles, qui font foi. Si tu repères une erreur, signale-la depuis le débrief.</div>
-      </details>
-    </main>
-  </div>`;
-  document.getElementById('btn-carriere').onclick = renderCarriere;
-  document.getElementById('btn-perso').onclick = () => renderPerso('histoire');
-  document.getElementById('btn-hopital').onclick = renderHopital;
-  document.getElementById('btn-garde').onclick = renderGarde;
-  document.getElementById('btn-nuit').onclick = renderNuitAccueil;
-  document.getElementById('btn-rea').onclick = renderReaAccueil;
-  document.getElementById('btn-ecg').onclick = () => renderAtelier();
-  document.getElementById('btn-mains').onclick = () => renderMains();
-  document.getElementById('btn-cab').onclick = () => renderCabAccueil();
-  document.getElementById('btn-psy').onclick = () => renderPsyAccueil();
-  document.getElementById('btn-mat').onclick = renderMaterniteAccueil;
-  document.getElementById('btn-dz').onclick = renderDechocAccueil;
-  document.getElementById('btn-sm').onclick = renderSamuAccueil;
-  document.getElementById('btn-bloc').onclick = renderBlocAccueil;
-  document.getElementById('btn-img').onclick = renderImagerieAccueil;
-  document.getElementById('btn-ecoute').onclick = renderEcoute;
-  if (document.getElementById('btn-room')) document.getElementById('btn-room').onclick = renderChambres;
-  renderHomeMain();
-  const $q = document.getElementById('sdd-q');
-  $q.oninput = () => { sddQuery = $q.value; renderHomeMain(); };
-  document.getElementById('btn-sdd').onclick = () => renderSddList();
-  $app.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
-    filter = b.dataset.filter; store.set('filter', filter);
-    $app.querySelectorAll('[data-filter]').forEach(x => x.classList.toggle('on', x === b));
-    renderHomeMain();
-  });
-  $app.querySelectorAll('[data-dom]').forEach(b => b.onclick = () => {
-    domFilter = b.dataset.dom; store.set('domFilter', domFilter);
-    $app.querySelectorAll('[data-dom]').forEach(x => x.classList.toggle('on', x === b));
-    renderHomeMain();
-  });
-  document.getElementById('btn-random').onclick = () => {
-    const list = stationPool(), fresh = list.filter(s => !progress[s.id]);
-    const pool = fresh.length ? fresh : list;
-    if (pool.length) renderBrief(pool[Math.floor(Math.random() * pool.length)].id);
-  };
-  document.getElementById('btn-settings').onclick = openSettings;
-  document.getElementById('btn-theme').onclick = e => { setTheme(THEME_NEXT[theme]); e.currentTarget.textContent = THEME_ICON[theme]; toast(THEME_LABEL[theme]); };
-  wireAccountButtons();
-  if (!keepScroll) window.scrollTo(0, 0);
-}
+// renderHome et renderStations : js/accueil.js
 
-// Partie basse de l'accueil : les services, ou les résultats de la recherche (re-rendue à chaque frappe, sans toucher au champ).
+// Partie basse de la page des stations : les services, ou les résultats de la recherche (re-rendue à chaque frappe, sans toucher au champ).
 function renderHomeMain() {
   const box = document.getElementById('home-main'); if (!box) return;
   const pool = stationPool();
@@ -202,12 +80,13 @@ const THEME_ICON = { auto: '🌗', light: '☀️', dark: '🌙' };
 const THEME_LABEL = { auto: 'Thème : comme l’appareil', light: 'Thème clair', dark: 'Thème sombre' };
 const THEME_NEXT = { auto: 'light', light: 'dark', dark: 'auto' };
 let theme = store.get('theme', 'auto');
+const estSombre = () => theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 function setTheme(t) {
   theme = t; store.set('theme', t);
   if (t === 'auto') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.dataset.theme = t;
-  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0d2a28' : '#0a3f3a');
+  const dark = estSombre();
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1a140e' : '#f8f1e4');
 }
 setTheme(theme);
 
@@ -263,7 +142,7 @@ function renderPatient(id) {
       <button class="btn" data-case="${c.id}">Lancer le cas complet →</button>
     </div>
   </div>`;
-  document.getElementById('back').onclick = () => renderHome();
+  document.getElementById('back').onclick = () => retourAccueil();
   wireBeds($app);
   window.scrollTo(0, 0);
 }
@@ -311,7 +190,7 @@ function renderSddList(fam = store.get('sddFam', 'clinique')) {
       return `<button class="sdd-row" data-sdd="${s.n}"><span class="n">${s.n}</span><span class="t">${esc(s.t)}</span>
         <span class="sdd-count ${cs.length ? '' : 'zero'}">${cs.length ? `${doneN}/${cs.length} faite${doneN > 1 ? 's' : ''}` : relatedForSdd(s.n).length ? 'cas complet' : 'à venir'}</span></button>`;
     }).join('')}</div></div>`;
-  document.getElementById('back').onclick = () => renderHome();
+  document.getElementById('back').onclick = () => retourAccueil();
   $app.querySelectorAll('[data-fam]').forEach(b => b.onclick = () => renderSddList(b.dataset.fam));
   $app.querySelectorAll('[data-sdd]').forEach(b => b.onclick = () => renderSdd(+b.dataset.sdd));
   window.scrollTo(0, 0);
@@ -925,8 +804,8 @@ function renderDebrief(c, r, gains = '') {
       <button class="btn big" id="home2">🏥 Retour à l'hôpital</button>
     </div>
   </div>`;
-  document.getElementById('home').onclick = renderHome;
-  document.getElementById('home2').onclick = renderHome;
+  document.getElementById('home').onclick = () => retourAccueil();
+  document.getElementById('home2').onclick = () => renderHome();
   const $vc = document.getElementById('voir-carriere'); if ($vc) $vc.onclick = renderCarriere;
   document.getElementById('retry').onclick = () => renderBrief(c.id);
   const $pt = document.getElementById('patient'); if ($pt) $pt.onclick = () => renderPatient(c.caseId || c.id);

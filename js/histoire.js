@@ -110,10 +110,6 @@ const salutPerso = qui => Perso.salut({ infirmier: 'camille', senior: 'morel', a
 const objetsVisibles = e => Perso.objets(e, perso).filter(o => o.ok && !perso.caches.includes(o.id)).map(o => o.id);
 
 // Bandeau de l'accueil
-function persoBandeau() {
-  const n = Perso.dispo(maCarriere(), perso).length;
-  return `<button class="banner room-banner" id="btn-perso">🧑‍⚕️ <b>${perso.maj ? 'Mon personnage.' : 'Crée ton personnage.'}</b> ${n ? (Perso.nFaits(perso) ? 'Quelqu’un veut te parler' : 'Ton premier jour à l’hôpital commence') : 'Ta chambre de garde, tes collègues et ton histoire'} →</button>`;
-}
 function quitteVuePerso() { if (vuePerso) { vuePerso.dispose(); vuePerso = null; } Voice.hush(); }
 
 function renderPerso(onglet = persoOnglet) {

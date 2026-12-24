@@ -183,16 +183,6 @@ function stationDuJour() {
 }
 
 // Bandeau de l'accueil
-function carriereBandeau() {
-  const e = maCarriere();
-  return `<button class="car-strip" id="btn-carriere">
-    <span class="car-ic" aria-hidden="true">${e.grade.ic}</span>
-    <span class="car-mid"><span class="car-nom">${esc(e.grade.nom)} <small>niveau ${e.niveau}</small></span>
-      <span class="car-bar"><i style="width:${e.pct}%"></i></span>
-      <small>${nbFr(e.haut - e.xp)} XP avant le niveau ${e.niveau + 1}</small></span>
-    <span class="car-serie ${e.serie.fait ? 'on' : ''}" title="${e.serie.fait ? 'Tu as joué aujourd’hui' : 'Pas encore joué aujourd’hui'}">🔥<b>${e.serie.n}</b></span></button>`;
-}
-
 function renderCarriere() {
   stopStation();
   const e = maCarriere(), jourS = stationDuJour(), faite = progress[jourS.id] && Carriere.jour(progress[jourS.id].date || 0) === Carriere.jour(Date.now());

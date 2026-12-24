@@ -1,9 +1,11 @@
 // Le personnage en 3D : dans sa chambre de garde (objets gagnés) et dans les scènes de l'histoire (js/histoire.js). Tout est modélisé ici.
-// window.Perso3D.mount(conteneur, { mode: 'chambre' | 'scene', moi, autre, lieu, objets, mur }) → { moi, objets, mur, vue, parle, reagit, dispose }
+// Mode « hall » : l'accueil du site (js/hall3d.js), où le personnage marche. Options en plus : { portes, nuit, passant, on } ; en retour, choisit(i).
+// window.Perso3D.mount(conteneur, { mode: 'chambre' | 'scene' | 'hall', moi, autre, lieu, objets, mur }) → { moi, objets, mur, vue, parle, reagit, dispose }
 import * as THREE from 'three';
 import { RoomEnvironment } from '../vendor/three/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from '../vendor/three/jsm/utils/BufferGeometryUtils.js';
 import { roundBox, sweep, loft, canvasTex } from './room3d.js';
+import { batirHall } from './hall3d.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const SOMBRE = '#24363b', METAL = '#b9c6ca', BOIS = '#d9a874', BOIS2 = '#b98652', BLANC = '#f8faf9';
@@ -12,11 +14,11 @@ const supported = () => !!(window.Room3D && window.Room3D.supported());
 function mount(boite, opts = {}) {
   if (!supported()) return null;
   let rendu; try { rendu = new THREE.WebGLRenderer({ antialias: true }); } catch { return null; }
-  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, enScene = opts.mode === 'scene';
+  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, enScene = opts.mode === 'scene', enHall = opts.mode === 'hall';
   rendu.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 0.92; rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
   const dom = rendu.domElement; dom.style.touchAction = enScene ? 'auto' : 'pan-y'; boite.appendChild(dom);
   const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(rendu); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.32;
-  scene.add(new THREE.HemisphereLight('#fff6ea', '#b9c6c6', 0.8)); const sol1 = new THREE.DirectionalLight('#fff0d8', 1.9); sol1.position.set(2.4, 4.2, 3.4); sol1.castShadow = true; sol1.shadow.mapSize.set(1024, 1024); sol1.shadow.radius = 5; sol1.shadow.bias = -0.0006; sol1.shadow.normalBias = 0.03; Object.assign(sol1.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, far: 12 }); scene.add(sol1);
+  const ciel = new THREE.HemisphereLight('#fff6ea', '#b9c6c6', 0.8); scene.add(ciel); const sol1 = new THREE.DirectionalLight('#fff0d8', 1.9); sol1.position.set(2.4, 4.2, 3.4); sol1.castShadow = true; sol1.shadow.mapSize.set(1024, 1024); sol1.shadow.radius = 5; sol1.shadow.bias = -0.0006; sol1.shadow.normalBias = 0.03; Object.assign(sol1.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, far: 12 }); scene.add(sol1);
   const cam = new THREE.PerspectiveCamera(36, 1, 0.05, 40);
 
   // ───────── Assemblage : les pièces d'un même objet sont fondues en une seule géométrie colorée ─────────
@@ -53,7 +55,7 @@ function mount(boite, opts = {}) {
     const g = new THREE.Group(), corps = new THREE.Group(), rang = l.rang || 0, T = l.tenue, B = l.blouse, manche = B ? BLANC : T, large = B && !rang ? 1.07 : 1; // première blouse : trop grande
     const pant = l.civil ? '#4c5661' : T;
     corps.add(objet(() => {
-      for (const s of [-1, 1]) { met(sweep([V(s * 0.085, 0.88, 0), V(s * 0.095, 0.48, 0.012), V(s * 0.095, 0.09, 0)], [0.092, 0.075, 0.064], 16, 14), pant); bloc(0.104, 0.075, 0.25, l.civil ? '#5b3d2a' : clair(T), [s * 0.097, 0.04, 0.045], { r: 0.034 }); }
+      if (!l.marche) for (const s of [-1, 1]) { met(sweep([V(s * 0.085, 0.88, 0), V(s * 0.095, 0.48, 0.012), V(s * 0.095, 0.09, 0)], [0.092, 0.075, 0.064], 16, 14), pant); bloc(0.104, 0.075, 0.25, l.civil ? '#5b3d2a' : clair(T), [s * 0.097, 0.04, 0.045], { r: 0.034 }); }
       met(loft([[0.80, 0.165, 0.115, 0.115], [0.95, 0.158, 0.105, 0.105], [1.1, 0.152, 0.11, 0.095], [1.28, 0.188, 0.12, 0.1], [1.385, 0.165, 0.085, 0.085], [1.435, 0.062, 0.055, 0.055]], 28, 28), T);
       if (!B) met(loft([[0.74, 0.192, 0.132, 0.13], [0.86, 0.19, 0.128, 0.126], [1.0, 0.17, 0.115, 0.108], [1.12, 0.156, 0.108, 0.094]], 30, 18), T); // bas du haut, par-dessus le pantalon
       met(tube(0.05, 0.13, 0.047), l.peau, [0, 1.455, 0]);
@@ -68,6 +70,11 @@ function mount(boite, opts = {}) {
       if (l.steto) { met(sweep([V(0.086, 1.18, 0.146), V(0.092, 1.36, 0.11), V(0.05, 1.44, -0.05), V(-0.05, 1.44, -0.05), V(-0.092, 1.36, 0.11), V(-0.066, 1.14, 0.15)], [0.0105, 0.0105, 0.0105, 0.0105, 0.0105], 10, 50), l.steto); met(tube(0.026, 0.014), METAL, [-0.066, 1.122, 0.154], { rot: [PI / 2, 0, 0] }); met(tube(0.018, 0.016), l.steto, [-0.066, 1.122, 0.156], { rot: [PI / 2, 0, 0] }); }
       if (l.civil && l.tenue) for (let i = 0; i < 4; i++) met(tube(0.008, 0.006), clair(T), [0, 1.3 - i * 0.1, 0.116 - (i ? 0.004 : 0.004)], { rot: [PI / 2, 0, 0] });
     }));
+    // Pour marcher (hall) : cuisse et jambe articulées, à la place des jambes d'une pièce
+    const jambes = l.marche ? [-1, 1].map(s => {
+      const h = new THREE.Group(), b = new THREE.Group(); h.position.set(s * 0.085, 0.88, 0); h.add(objet(() => met(sweep([V(0, 0, 0), V(s * 0.006, -0.2, 0.006), V(s * 0.01, -0.41, 0.01)], [0.092, 0.083, 0.074], 16, 10), pant)));
+      b.position.set(s * 0.01, -0.4, 0.01); b.add(objet(() => { met(sweep([V(0, 0, 0), V(0, -0.2, 0), V(0, -0.39, -0.01)], [0.075, 0.07, 0.064], 16, 10), pant); bloc(0.104, 0.075, 0.25, l.civil ? '#5b3d2a' : clair(T), [s * 0.002, -0.44, 0.035], { r: 0.034 }); })); h.add(b); return { h, b, s };
+    }) : [];
     const bras = [-1, 1].map(s => {
       const h = new THREE.Group(); h.position.set(s * 0.178, 1.335, 0); h.add(objet(() => met(sweep([V(0, 0, 0), V(s * 0.03, -0.12, 0), V(s * 0.05, -0.25, -0.01)], [0.064, 0.056, 0.05], 14, 14), manche)));
       const a = new THREE.Group(); a.position.set(s * 0.05, -0.25, -0.01); a.add(objet(() => {
@@ -87,9 +94,9 @@ function mount(boite, opts = {}) {
     const yeux = new THREE.Group(); yeux.position.y = 0.131; yeux.add(objet(() => { for (const s of [-1, 1]) { met(bille(0.0165, 18), '#ffffff', [s * 0.037, 0, 0.0855], { s: [1.18, 0.95, 0.65] }); met(bille(0.0092, 14), '#4a3323', [s * 0.036, 0, 0.0945], { s: [1, 1.05, 0.4] }); met(bille(0.0052, 12), '#120d0b', [s * 0.036, 0, 0.0972], { s: [1, 1, 0.35] }); met(bille(0.0021, 8), '#ffffff', [s * 0.036 + 0.003, 0.0035, 0.0988], { lueur: true }); } })); tete.add(yeux);
     const pau = objet(() => { for (const s of [-1, 1]) met(sweep([V(s * 0.02, 0.139, 0.0975), V(s * 0.037, 0.147, 0.099), V(s * 0.055, 0.139, 0.0895)], [0.0022, 0.0034, 0.002], 6, 10), ombre(l.peau)); }); tete.add(pau);
     const LV = '#b0584f', sourire = objet(() => met(sweep([V(-0.028, 0.062, 0.0855), V(0, 0.0525, 0.0965), V(0.028, 0.062, 0.0855)], [0.0022, 0.0046, 0.0022], 8, 16), LV)), triste = objet(() => met(sweep([V(-0.022, 0.054, 0.088), V(0, 0.06, 0.0965), V(0.022, 0.054, 0.088)], [0.002, 0.004, 0.002], 8, 16), LV)), ouverte = objet(() => { met(bille(0.0145, 14), '#6d2a27', [0, 0, 0], { s: [1.15, 0.8, 0.35] }); met(new THREE.TorusGeometry(0.015, 0.003, 8, 20), LV, [0, 0, 0.001], { s: [1.15, 0.8, 1] }); });
-    ouverte.position.set(0, 0.057, 0.094); ouverte.visible = triste.visible = false; tete.add(sourire, triste, ouverte); corps.add(tete); g.add(corps);
+    ouverte.position.set(0, 0.057, 0.094); ouverte.visible = triste.visible = false; tete.add(sourire, triste, ouverte); corps.add(tete); g.add(corps); jambes.forEach(j => corps.add(j.h));
     const k = [0.93, 1, 1.12][l.carrure ?? 1] || 1; corps.children[0].scale.set(k, 1, k); bras.forEach(b => { b.h.position.x *= k; }); g.scale.setScalar([0.94, 1, 1.06][l.taille ?? 1] || 1);
-    const A = { g, corps, tete, yeux, pau, bras, sourire, triste, ouverte, regard: 0, parle: 0, geste: null, ph: Math.random() * 6, clin: 2 + Math.random() * 3, incline: 0 };
+    const A = { g, corps, tete, yeux, pau, bras, jambes, pas: 0, foulee: 0, der: 0, sourire, triste, ouverte, regard: 0, parle: 0, geste: null, ph: Math.random() * 6, clin: 2 + Math.random() * 3, incline: 0 };
     pose(A, 0); return A;
   }
   function pose(A, t) {
@@ -99,6 +106,9 @@ function mount(boite, opts = {}) {
       if (G.nom === 'salut' && i === 0) { b.h.rotation.set(-0.35 * f, 0, -1.0 * f - 0.03); b.a.rotation.set(-0.2, 0, -1.75 * f + Math.sin((t - G.t) * 9) * 0.25 * f); }
       if (G.nom === 'parle') { b.a.rotation.x = -0.2 - (i ? 0.75 : 1.15) * f - Math.sin(t * 4 + i) * 0.1 * f; b.h.rotation.x = -0.2 * f; }
       if (G.nom === 'baisse') b.h.rotation.x = 0.08 * f; });
+    if (A.jambes.length) { const dt = clamp(t - A.der, 0, 0.1), k = calme ? 0 : A.pas; A.der = t; A.foulee += dt * 7.6 * (0.4 + 0.6 * k); const f = Math.sin(A.foulee);
+      A.jambes.forEach(j => { const w = Math.sin(A.foulee + (j.s > 0 ? 0 : PI)); j.h.rotation.x = -w * 0.42 * k; j.b.rotation.x = Math.max(0, Math.cos(A.foulee + (j.s > 0 ? 0 : PI))) * 0.85 * k + 0.04 * k; }); A.corps.position.y = -Math.abs(f) * 0.028 * k;
+      if (!G) A.bras.forEach(b => { const w = Math.sin(A.foulee + (b.s > 0 ? PI : 0)); b.h.rotation.x += -w * 0.42 * k; b.a.rotation.x -= 0.25 * k; }); }
     const parle = t < A.parle; A.ouverte.visible = parle && !calme; if (parle) { const m = 0.35 + Math.abs(Math.sin(t * 11 + A.ph) * Math.sin(t * 6.3)) * 0.95; A.ouverte.scale.set(1.05 - m * 0.15, m, 1); }
     A.sourire.visible = !A.ouverte.visible && !A.peine; A.triste.visible = !A.ouverte.visible && !!A.peine;
     A.tete.rotation.set((parle ? Math.sin(t * 3.1) * 0.025 : 0) + (G && G.nom === 'baisse' ? e * 0.25 : 0) + (G && G.nom === 'oui' ? Math.sin(q * PI * 4) * 0.09 : 0), A.regard + (calme ? 0 : Math.sin(t * 0.43 + A.ph) * 0.05), (calme ? 0 : Math.sin(t * 0.7 + A.ph) * 0.018));
@@ -185,29 +195,33 @@ function mount(boite, opts = {}) {
   // ───────── Montage ─────────
   let M = null, O = null, t = 0, vivant = true, raf = 0, der = performance.now(), vue = 'moi', lacet = 0, ecart = 0;
   const VUES = { moi: { v: [0.32, 0.98, 0], d: 3.75, a: 0.34, h: 0.28 }, portrait: { v: [0.35, 1.42, 0.35], d: 1.55, a: 0.12, h: 0.05 }, chambre: { v: [0.05, 1.05, -0.45], d: 4.85, a: 0.46, h: 0.7 } };
-  const posMoi = l => { if (M) jette(M.g); M = humain({ ...l, moi: true }); if (enScene) { M.g.position.set(-0.48, 0, 0.1); M.g.rotation.y = 0.72; M.regard = 0.22; } else { M.g.position.set(0.35, 0, 0.35); M.g.rotation.y = 0.2; } scene.add(M.g); };
-  if (enScene) { scene.background = new THREE.Color('#dfe9ea'); scene.add(decor(opts.lieu)); O = humain(opts.autre); O.g.position.set(0.48, 0, 0.0); O.g.rotation.y = -0.72; O.regard = -0.1; scene.add(O.g); }
+  let hall = null; const posMoi = l => { if (M) jette(M.g); M = humain({ ...l, moi: true, marche: enHall }); if (enHall) hall.moi(M); else if (enScene) { M.g.position.set(-0.48, 0, 0.1); M.g.rotation.y = 0.72; M.regard = 0.22; } else { M.g.position.set(0.35, 0, 0.35); M.g.rotation.y = 0.2; } scene.add(M.g); };
+  if (enHall) hall = batirHall({ THREE, V, scene, cam, boite, dom, sol1, ciel, objet, met, bloc, tube, bille, sweep, tableau, canvasTex, parquet, humain, pose, calme }, opts);
+  else if (enScene) { scene.background = new THREE.Color('#dfe9ea'); scene.add(decor(opts.lieu)); O = humain(opts.autre); O.g.position.set(0.48, 0, 0.0); O.g.rotation.y = -0.72; O.regard = -0.1; scene.add(O.g); }
   else { scene.background = new THREE.Color('#e9eeec'); piece = chambre(); scene.add(piece); placeObjets(opts.objets || []); }
   posMoi(opts.moi);
   const cible = V(0, 0, 0), oeil = V(0, 0, 0); let pret = false;
   function cadrage(dt) {
+    if (hall) { hall.cadre(dt, !pret); pret = true; return; }
     const w = boite.clientWidth || 1, h = boite.clientHeight || 1, r = w / h;
     if (enScene) { const haut = r < 0.8, d = haut ? 4.5 : 3.1; for (const [A, s] of [[M, -1], [O, 1]]) if (A) A.g.position.x = s * (haut ? 0.36 : 0.48); cible.set(0, haut ? 0.72 : 0.98, 0); oeil.set(calme ? 0 : Math.sin(t * 0.13) * 0.08, haut ? 1.05 : 1.25, d); cam.position.copy(oeil); cam.lookAt(cible); return; }
     const v = VUES[vue], a = v.a + lacet, d = v.d * (r < 1 ? 1 + (1 - r) * (vue === 'chambre' ? 0.75 : 0.35) : 1), k = pret && !calme ? 1 - Math.exp(-dt * 4) : 1, c = V(...v.v); pret = true;
     cible.lerp(c, k); oeil.lerp(V(c.x + Math.sin(a) * d, c.y + v.h, c.z + Math.cos(a) * d), k); cam.position.copy(oeil); cam.lookAt(cible);
   }
   let prise = null; const bas = e => { prise = e.clientX; try { dom.setPointerCapture(e.pointerId); } catch { } }, bouge = e => { if (prise === null) return; lacet = clamp(lacet - (e.clientX - prise) * 0.007, -0.95, 0.85); prise = e.clientX; }, leve = () => { prise = null; };
-  if (!enScene) { dom.addEventListener('pointerdown', bas); dom.addEventListener('pointermove', bouge); dom.addEventListener('pointerup', leve); dom.addEventListener('pointercancel', leve); }
-  function etape(dt) { t += dt; if (M) pose(M, t); if (O) pose(O, t); cadrage(dt); }
-  function image() { if (!vivant) return; if (!boite.isConnected) return dispose(); raf = requestAnimationFrame(image); const m = performance.now(), dt = Math.min((m - der) / 1000, 0.1); der = m; etape(dt); rendu.render(scene, cam); }
+  if (!enScene && !enHall) { dom.addEventListener('pointerdown', bas); dom.addEventListener('pointermove', bouge); dom.addEventListener('pointerup', leve); dom.addEventListener('pointercancel', leve); }
+  function etape(dt) { t += dt; if (hall) hall.vit(t, dt); if (M) pose(M, t); if (O) pose(O, t); cadrage(dt); }
+  // Hall : rien n'est calculé quand il est hors de l'écran ; sur un appareil lent, l'image est allégée
+  let enVue = true, nImg = 0, tImg = 0; const io = enHall ? new IntersectionObserver(l => { enVue = l[l.length - 1].isIntersecting; }) : null; if (io) io.observe(boite);
+  function image() { if (!vivant) return; if (!boite.isConnected) return dispose(); raf = requestAnimationFrame(image); const m = performance.now(), brut = (m - der) / 1000, dt = Math.min(brut, 0.1); der = m; if (hall && !enVue) return; if (hall && brut < 1 && ++nImg <= 60) { tImg += brut; if (nImg === 60 && tImg / 60 > 0.045) { rendu.setPixelRatio(1); taille(); } } etape(dt); rendu.render(scene, cam); }
   const taille = () => { const w = boite.clientWidth || 1, h = boite.clientHeight || 1; rendu.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }, ro = new ResizeObserver(() => { taille(); if (vivant) { cadrage(0); rendu.render(scene, cam); } }); ro.observe(boite); taille();
-  function dispose() { if (!vivant) return; vivant = false; cancelAnimationFrame(raf); ro.disconnect(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); scene.environment.dispose(); pm.dispose(); rendu.dispose(); rendu.forceContextLoss(); dom.remove(); }
+  function dispose() { if (!vivant) return; vivant = false; cancelAnimationFrame(raf); ro.disconnect(); if (io) io.disconnect(); if (hall) hall.fin(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); scene.environment.dispose(); pm.dispose(); rendu.dispose(); rendu.forceContextLoss(); dom.remove(); }
   const geste = (A, nom, d) => { if (A) A.geste = { nom, t, d }; };
   if (!enScene) geste(M, 'salut', 2.4); image();
   return {
-    moi(l) { posMoi(l); }, objets: placeObjets, mur(c) { if (murMat) murMat.color.set(c); }, vue(v) { vue = VUES[v] ? v : 'moi'; lacet = 0; },
+    moi(l) { posMoi(l); }, objets: placeObjets, mur(c) { if (murMat) murMat.color.set(c); }, choisit(i) { if (hall) hall.choisit(i); }, vue(v) { vue = VUES[v] ? v : 'moi'; lacet = 0; },
     parle(ms) { if (!O) return; O.parle = ms ? t + ms / 1000 : 0; O.peine = false; if (ms > 1500) geste(O, 'parle', Math.min(3.2, ms / 1000)); },
-    reagit(n) { if (!O) return; O.parle = 0; O.peine = n < 0; geste(O, n < 0 ? 'baisse' : 'oui', n < 0 ? 2.6 : 1.3); }, dispose, _t: { scene, cam, etape, dessine: () => rendu.render(scene, cam) },
+    reagit(n) { if (!O) return; O.parle = 0; O.peine = n < 0; geste(O, n < 0 ? 'baisse' : 'oui', n < 0 ? 2.6 : 1.3); }, dispose, _t: { scene, cam, etape, hall: () => hall && hall.etat(), dessine: () => rendu.render(scene, cam) },
   };
 }
 window.Perso3D = { mount: (...a) => { try { return mount(...a); } catch (e) { console.error('Personnage 3D indisponible', e); return null; } }, supported };
