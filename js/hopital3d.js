@@ -20,7 +20,7 @@ import { batirNuit, ENTREE_NUIT } from './nuit3d.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-const C = { haut: '#d9efe9', bas: '#5fb3a6', trait: '#f7fbf9', bois: '#d9a874', bois2: '#e6bd8d', blanc: '#f6f8f7', vert: '#1f9a8c', corail: '#ff7a63', metal: '#b9c6ca', sombre: '#24363b', ciel: '#7cc9bd' };
+const C = { haut: '#fbf0dc', bas: '#ddb987', trait: '#fffaf0', bois: '#c79a62', bois2: '#dcb585', blanc: '#fbf7ef', vert: '#2f6f64', corail: '#d9694a', metal: '#bdc3c0', sombre: '#33302c', ciel: '#8fbcae' };
 const DZ = 1.6, PROF = 4.6, LARG = 5, H = 2.9, RAYON = 0.27, YEUX = 1.62;
 // Chambres, dans l'ordre du plan : [abscisse de départ, côté]
 const PLACES = [[4, 'n'], [9, 'n'], [14, 'n'], [9, 's'], [14, 's'], [19, 's']];
@@ -50,28 +50,28 @@ function supported() { return !!(window.Room3D && window.Room3D.supported()); }
 function mount(boite, opts = {}) {
   if (!supported()) return null;
   const svc = opts.service || { id: 'interne', nom: 'Médecine interne', etage: '3', etages: [], equipe: {} }, cardio = svc.id === 'cardio', pneumo = svc.id === 'pneumo', neuro = svc.id === 'neuro', pedia = svc.id === 'pedia', nomDe = (q, d) => ((svc.equipe || {})[q] || {}).nom || d;
-  const TON = cardio ? '#1f4f86' : pneumo ? '#4b3684' : neuro ? '#8a4313' : pedia ? '#8d2a55' : '#17695f', TEINTES = { ...C }; if (cardio) Object.assign(C, { haut: '#e1ecf7', bas: '#8db7dd', vert: '#2f6fb3', ciel: '#a9cbe8' }); if (pneumo) Object.assign(C, { haut: '#ece8f5', bas: '#b2a2d8', vert: '#6a4fae', ciel: '#cdc0ea' }); if (neuro) Object.assign(C, { haut: '#faeee0', bas: '#e6b98c', vert: '#b8611f', ciel: '#f2d2ae' }); if (pedia) Object.assign(C, { haut: '#fff7df', bas: '#f7d57e', vert: '#c23a6e', ciel: '#f7bfcf' }); // chaque étage a sa couleur ; le hall garde celle de l'hôpital
-  if (opts.imagerie) Object.assign(C, { haut: '#eceff7', bas: '#a9b5d6', vert: '#5b6fa8', ciel: '#c5cfe8' });
-  if (opts.bloc) Object.assign(C, { haut: '#e8f1f3', bas: '#9cc6d3', vert: '#4f93b0', ciel: '#b9dbe6' });
+  const TON = cardio ? '#1f4f86' : pneumo ? '#4b3684' : neuro ? '#8a4313' : pedia ? '#8d2a55' : '#17695f', TEINTES = { ...C }; if (svc.id === 'interne') Object.assign(C, { bas: '#a9c5b2' }); if (cardio) Object.assign(C, { haut: '#f9efdf', bas: '#a9c4d4', vert: '#2f6fa3', ciel: '#bcd3df' }); if (pneumo) Object.assign(C, { haut: '#faf0e2', bas: '#c5b6d6', vert: '#6a4fa0', ciel: '#d6cae4' }); if (neuro) Object.assign(C, { haut: '#fcefdb', bas: '#e6b98c', vert: '#b8611f', ciel: '#f2d2ae' }); if (pedia) Object.assign(C, { haut: '#fff5de', bas: '#f5d384', vert: '#c23a6e', ciel: '#f7bfcf' }); // chaque étage a sa couleur ; le hall garde celle de l'hôpital
+  if (opts.imagerie) Object.assign(C, { haut: '#f8f0e3', bas: '#b4bdd3', vert: '#566a9e', ciel: '#cbd3e2' });
+  if (opts.bloc) Object.assign(C, { haut: '#f6f1e5', bas: '#a3c8c5', vert: '#3c8288', ciel: '#c2dcd7' });
   if (opts.nuit) Object.assign(C, { haut: '#a9b4c9', bas: '#66779a', vert: '#4a5f8a', ciel: '#8fa3c4', trait: '#7f8dab' });
-  if (opts.maternite) Object.assign(C, { haut: '#fbf1ee', bas: '#eec3cb', vert: '#c96f8a', ciel: '#f6dfe3' });
-  if (opts.rea) Object.assign(C, { haut: '#eef3f3', bas: '#a9c8c6', vert: '#17695f', ciel: '#bfdcdb' });
+  if (opts.maternite) Object.assign(C, { haut: '#fdf1e6', bas: '#ecc2bb', vert: '#b95f78', ciel: '#f6ddd6' });
+  if (opts.rea) Object.assign(C, { haut: '#f9f1e2', bas: '#b3ccba', vert: '#2f6f64', ciel: '#cbddcf' });
   if (opts.psy) Object.assign(C, { haut: '#f3ebdf', bas: '#cfc0a2', vert: '#4d7f76', ciel: '#d5e3df' });
   if (opts.cabinet) Object.assign(C, { haut: '#f6eddf', bas: '#d9c3a0', vert: '#3f7f78', ciel: '#d5e3df' });
-  if (opts.mains) Object.assign(C, { haut: '#eef3ef', bas: '#bcd3c6', vert: '#35705a', ciel: '#c7dccf' });
+  if (opts.mains) Object.assign(C, { haut: '#f9f1e1', bas: '#bdd1b4', vert: '#35705a', ciel: '#cfdfc8' });
   if (opts.atelier) Object.assign(C, { haut: '#f6f1e6', bas: '#d9c8a6', vert: '#2f6f73', ciel: '#c9dfe0' });
-  if (opts.dechoc) Object.assign(C, { haut: '#f1f4f5', bas: '#b7c8ce', vert: '#b9362d', ciel: '#c3d6de' });
-  if (opts.garde) Object.assign(C, { haut: '#eef3f6', bas: '#8fb3c7', vert: '#b9362d', ciel: '#bcd4e0' });
+  if (opts.dechoc) Object.assign(C, { haut: '#fbf2e3', bas: '#dcc3a0', vert: '#b9362d', ciel: '#d6dfd6' });
+  if (opts.garde) Object.assign(C, { haut: '#fbf1e0', bas: '#d6bc97', vert: '#b9362d', ciel: '#cfdcd6' });
   const on = opts.on || {}, muets = opts.muets || new Set(), sons = opts.sons || null; let gens = opts.patients || [];
   let rendu; try { rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch { return null; }
   const petit = Math.min(innerWidth, innerHeight) < 700, tactile = matchMedia('(pointer: coarse)').matches, calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let nettete = Math.min(devicePixelRatio || 1, petit ? 1.5 : 1.75);
-  rendu.setPixelRatio(nettete); rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.02;
+  rendu.setPixelRatio(nettete);  rendu.toneMappingExposure = 1.02; // de jour, un rendu qui garde les couleurs chaudes au lieu de les griser
   const dom = rendu.domElement; dom.style.touchAction = 'none'; dom.className = 'h3d-toile'; boite.appendChild(dom);
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe8ee');
   const pm = new THREE.PMREMGenerator(rendu); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45;
-  const sombre = opts.nuit || opts.samu && NUIT_SM.includes(opts.samu.lieu); scene.add(sombre ? new THREE.HemisphereLight('#93a9dd', '#3b4668', 0.95) : new THREE.HemisphereLight('#fff6e6', '#d9e6df', 1.35));
-  const l1 = new THREE.DirectionalLight('#fff0d6', sombre ? 0.5 : 1.15); l1.position.set(0.5, 1, 0.75); const l2 = new THREE.DirectionalLight('#d6ecff', sombre ? 0.25 : 0.55); l2.position.set(-0.8, 0.5, -0.6); scene.add(l1, l2);
+  const sombre = opts.nuit || opts.samu && NUIT_SM.includes(opts.samu.lieu); rendu.toneMapping = sombre ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping; scene.add(sombre ? new THREE.HemisphereLight('#93a9dd', '#3b4668', 0.95) : new THREE.HemisphereLight('#fff5e4', '#ffe9c8', 1.7));
+  const l1 = new THREE.DirectionalLight('#fff0d6', sombre ? 0.5 : 1.15); l1.position.set(0.5, 1, 0.75); const l2 = new THREE.DirectionalLight(sombre ? '#d6ecff' : '#fff0dc', sombre ? 0.25 : 0.55); l2.position.set(-0.8, 0.5, -0.6); scene.add(l1, l2);
   const cam = new THREE.PerspectiveCamera(62, 1, 0.06, 60); cam.rotation.order = 'YXZ';
 
   // ───────── Assemblage : tout ce qui ne bouge pas est fondu en un seul objet par étage ─────────
@@ -102,9 +102,10 @@ function mount(boite, opts = {}) {
   const batir = (nom, fn) => { N = niveaux[nom] = { g: new THREE.Group(), murs: [], pts: [], portes: [], asc: null, gens: [], passants: [], lampes: {}, plaques: {}, lits: {} }; lots = nouveauLot(); M = new THREE.Matrix4(); fn(); fonds(lots, N.g); N.g.visible = false; scene.add(N.g); };
 
   // Mur le long de x ('x') ou de z ('z'), avec ses passages {c centre, w largeur, h hauteur, plein: collision malgré le trou}
+  const RAINURE = '#' + new THREE.Color(C.bas).multiplyScalar(0.72).getHexString(); // lames du soubassement
   function mur(axe, a0, a1, c, trous = [], ht = H) {
     const pan = (u0, u1, y0, y1, col, ep, o) => { if (u1 - u0 < 0.01) return; const L = u1 - u0, m = (u0 + u1) / 2; bloc(axe === 'x' ? L : ep, y1 - y0, axe === 'x' ? ep : L, col, axe === 'x' ? [m, (y0 + y1) / 2, c] : [c, (y0 + y1) / 2, m], o); };
-    const plein = (u0, u1) => { pan(u0, u1, 0, 1.1, C.bas, 0.16, { pied: true }); pan(u0, u1, 1.1, ht, C.haut, 0.16); pan(u0, u1, 1.07, 1.13, C.trait, 0.19); pan(u0, u1, 0, 0.11, C.trait, 0.19); if (u1 - u0 > 0.01) axe === 'x' ? solide(u0, c - 0.08, u1, c + 0.08) : solide(c - 0.08, u0, c + 0.08, u1); };
+    const plein = (u0, u1) => { pan(u0, u1, 0, 1.1, C.bas, 0.16, { pied: true }); for (let u = Math.ceil(u0 / 0.4 + 0.2) * 0.4; u < u1 - 0.06; u += 0.4) pan(u - 0.009, u + 0.009, 0.11, 1.07, RAINURE, 0.166); pan(u0, u1, 1.1, ht, C.haut, 0.16); pan(u0, u1, 1.07, 1.13, C.trait, 0.19); pan(u0, u1, 0, 0.11, C.trait, 0.19); if (u1 - u0 > 0.01) axe === 'x' ? solide(u0, c - 0.08, u1, c + 0.08) : solide(c - 0.08, u0, c + 0.08, u1); };
     let u = a0;
     for (const t of trous.slice().sort((x, y) => x.c - y.c)) {
       const g = t.c - t.w / 2, d = t.c + t.w / 2, h = t.h || 2.1; plein(u, g); pan(g, d, h, ht, C.haut, 0.16);
@@ -115,11 +116,14 @@ function mount(boite, opts = {}) {
     plein(u, a1);
   }
   const carreaux = canvasTex(256, 256, (g, w) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, w); g.fillStyle = '#f1ece2'; g.fillRect(0, 0, w / 2, w / 2); g.fillRect(w / 2, w / 2, w / 2, w / 2); }); carreaux.wrapS = carreaux.wrapT = THREE.RepeatWrapping; carreaux.anisotropy = 8;
+  // Parquet : lames décalées, pour les pièces où l'on s'assoit ; carrelage ailleurs. De jour, les sols pâles tirent vers le miel.
+  const lames = canvasTex(512, 512, (g, w) => { for (let r = 0; r < 8; r++) for (let q = -1; q < 3; q++) { const x = q * 256 + (r * 97) % 256; g.fillStyle = ['#ffffff', '#f3e9da', '#f9f2e6', '#eee2cf'][(r * 5 + q * 3 + 8) % 4]; g.fillRect(x, r * 64, 256, 64); g.fillStyle = 'rgba(96,62,28,.28)'; g.fillRect(x, r * 64, 2, 64); g.fillRect(x, r * 64, 256, 2); } }); lames.wrapS = lames.wrapT = THREE.RepeatWrapping; lames.anisotropy = 8;
   function sol(x0, z0, x1, z1, couleur, pas = 1.2) {
+    const k = new THREE.Color(couleur), s = k.getHexString(), rv = parseInt(s.slice(0, 2), 16), bl = parseInt(s.slice(4), 16), bois = !sombre && rv - bl > 24; if (!sombre && rv > 175) k.lerp(new THREE.Color(bois ? '#e6c593' : '#f1dfc0'), bois ? 0.45 : 0.6); if (bois) pas = 1.7;
     const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / pas, uv.getY(i) * (z1 - z0) / pas);
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: carreaux, color: couleur, roughness: 0.5 })); m.applyMatrix4(M.clone().multiply(matr([(x0 + x1) / 2, 0, (z0 + z1) / 2], [-PI / 2, 0, 0]))); N.g.add(m);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: bois ? lames : carreaux, color: k, roughness: bois ? 0.62 : 0.5 })); m.applyMatrix4(M.clone().multiply(matr([(x0 + x1) / 2, 0, (z0 + z1) / 2], [-PI / 2, 0, 0]))); N.g.add(m);
   }
-  const plafond = (x0, z0, x1, z1, h = H) => met('dur', new THREE.PlaneGeometry(x1 - x0, z1 - z0), '#f3f7f5', [(x0 + x1) / 2, h, (z0 + z1) / 2], { rot: [PI / 2, 0, 0] });
+  const plafond = (x0, z0, x1, z1, h = H) => met(sombre ? 'dur' : 'lueur', new THREE.PlaneGeometry(x1 - x0, z1 - z0), sombre ? '#f3f7f5' : '#f1e6d0', [(x0 + x1) / 2, h, (z0 + z1) / 2], { rot: [PI / 2, 0, 0] });
   const neon = (x, z, w = 1.2, d = 0.34, h = H) => { bloc(w + 0.08, 0.05, d + 0.08, C.trait, [x, h - 0.02, z]); bloc(w, 0.02, d, '#fff8e6', [x, h - 0.05, z], { lot: 'lueur' }); };
   const texte = (w, h, fn) => canvasTex(w, h, fn);
   const police = (g, t, poids = 700) => { g.font = `${poids} ${t}px system-ui, -apple-system, sans-serif`; };

@@ -111,7 +111,7 @@ function mount(container, opts = {}) {
   container.appendChild(renderer.domElement);
   const dom = renderer.domElement; dom.style.touchAction = 'none';
 
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#bfe0dc');
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#f3e6cf');
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.42;
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 30);
@@ -128,7 +128,7 @@ function mount(container, opts = {}) {
   const cyl = (r, h, r2 = r) => new THREE.CylinderGeometry(r2, r, h, 24), ball = (r, a = 24) => new THREE.SphereGeometry(r, a, Math.round(a * 0.7));
 
   // ───────── Lumières ─────────
-  const ciel = new THREE.HemisphereLight('#fdf6e8', '#6fa39b', 0.75); scene.add(ciel);
+  const ciel = new THREE.HemisphereLight('#fdf6e8', '#a89c86', 0.75); scene.add(ciel);
   const sun = new THREE.DirectionalLight('#ffe2b8', 2.6); sun.position.set(2.6, 3.4, 2.2); sun.target.position.set(0, 0.8, 0); scene.add(sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; sun.shadow.radius = 5;
   Object.assign(sun.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2, near: 0.5, far: 9 });
@@ -136,10 +136,10 @@ function mount(container, opts = {}) {
   const alarm = new THREE.PointLight('#ff3b3b', 0, 4); alarm.position.set(0.9, 1.9, -0.9); scene.add(alarm);
 
   // ───────── La pièce ─────────
-  const C = { wall: '#d9efe9', wall2: '#5fb3a6', trim: '#f7fbf9', wood: '#d9a874', white: '#f6f8f7', teal: '#1f9a8c', coral: '#ff7a63', metal: '#c3ced1', dark: '#24363b' };
+  const C = { wall: '#fbf0dc', wall2: '#a9c5b2', trim: '#fffaf0', wood: '#c79a62', white: '#faf7f0', teal: '#2f7f72', coral: '#e07a5c', metal: '#c3ced1', dark: '#24363b' };
   const metal = mat(C.metal, 0.3, { metalness: 0.75 }), white = mat(C.white, 0.5), wood = mat(C.wood, 0.6), teal = mat(C.teal, 0.6), dark = mat(C.dark, 0.5), coral = mat(C.coral, 0.6);
-  const floorTex = canvasTex(256, 256, (g, w) => { g.fillStyle = '#e8d9bf'; g.fillRect(0, 0, w, w); g.fillStyle = '#e0cfb2'; g.fillRect(0, 0, w / 2, w / 2); g.fillRect(w / 2, w / 2, w / 2, w / 2); });
-  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(5, 5);
+  const floorTex = canvasTex(512, 512, (g) => { for (let r = 0; r < 8; r++) for (let q = -1; q < 3; q++) { const x = q * 256 + (r * 97) % 256; g.fillStyle = ['#e9cfa4', '#e2c595', '#e6ca9c', '#debf8e'][(r * 5 + q * 3 + 8) % 4]; g.fillRect(x, r * 64, 256, 64); g.fillStyle = 'rgba(96,62,28,.28)'; g.fillRect(x, r * 64, 2, 64); g.fillRect(x, r * 64, 256, 2); } });
+  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(4, 4);
   add(scene, new THREE.PlaneGeometry(6, 6), mat('#ffffff', 0.55, { map: floorTex }), [0, 0, 0.6], { rot: [-Math.PI / 2, 0, 0], cast: false });
   const wall = (w, p, rot) => {
     const g = new THREE.Group(); g.position.set(...p); g.rotation.y = rot; scene.add(g);
@@ -151,7 +151,7 @@ function mount(container, opts = {}) {
   };
   const back = wall(6, [0, 0, -1.55], 0), left = wall(6, [-2.5, 0, 0.6], Math.PI / 2), right = wall(6, [2.5, 0, 0.6], -Math.PI / 2);
   wall(6, [0, 0, 3.4], Math.PI);
-  add(scene, new THREE.PlaneGeometry(6, 6), mat('#f3f7f5', 1), [0, 2.9, 0.6], { rot: [Math.PI / 2, 0, 0], cast: false });
+  add(scene, new THREE.PlaneGeometry(6, 6), mat('#fdf7ea', 1), [0, 2.9, 0.6], { rot: [Math.PI / 2, 0, 0], cast: false });
   // Fenêtre avec vue
   const view = canvasTex(512, 384, (g, w, h) => {
     const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#7cc7f2'); s.addColorStop(0.7, '#d8f0f7'); s.addColorStop(1, '#ffe9c7'); g.fillStyle = s; g.fillRect(0, 0, w, h);
