@@ -16,6 +16,7 @@ const Perso = (() => {
     if (Hopital.estStage(id) || Maternite.estMat(id)) return ['equipe', 4];
     if (Imagerie.estImg(id)) return ['diag', 3];
     if (Mains.estMain(id)) return ['gestes', 3];
+    if (Cab.estCab(id)) return ['ecoute', /^cab~m\d~/.test(id) ? 4 : 1];
     if (AtelierECG.estEcg(id)) return id.includes('~pose~') ? ['gestes', 3] : ['diag', 3];
     if (Bloc.estBloc(id)) return ['gestes', 4];
     if (Rea.estRea(id) || Nuit.estNuit(id) || Dechoc.estDz(id) || Dechoc.estSm(id) || Garde.estGarde(id)) return ['sang', 3];

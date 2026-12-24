@@ -809,3 +809,14 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 .btn[hidden] { display: none; } .a-pose + .card, .card + .a-pose { margin-top: 14px; }
 .a-boite > .btn { margin: 6px 8px 6px 0; } .a-boite > .m-gros { margin-right: 0; }
 .actions-row + .g-liste { margin-top: 14px; }
+
+/* Cabinet de médecine générale */
+.cab-hero { background: linear-gradient(150deg, #7a4a22, #d2965a); }
+.cab-solo { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 12px; } .cab-solo .card { display: grid; gap: 3px; text-align: left; margin: 0; padding: 12px 14px; font: inherit; color: inherit; cursor: pointer; }
+.cab-qui { position: absolute; left: 14px; top: calc(66px + var(--safe-t)); display: grid; gap: 1px; padding: 8px 14px; border-radius: 12px; background: rgba(12, 24, 27, .8); color: #f2f7f7; pointer-events: none; max-width: calc(100% - 28px); } .cab-qui small { opacity: .85; }
+.g-heure.tard { color: #ffb38f; } #cab-tel.sonne { background: #e2733f; color: #fff; }
+.cab-ag p { display: flex; gap: 12px; align-items: baseline; margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line); } .cab-ag b { min-width: 5em; } .cab-ag span { flex: 1; } .cab-ag small { display: block; opacity: .75; } .cab-ag .fait { opacity: .55; }
+.cab-ch { display: block; margin: 0 0 12px; } .cab-ch span { display: block; font-weight: 600; margin-bottom: 4px; } .cab-ch textarea, .cab-ch input { width: 100%; box-sizing: border-box; margin: 0; font: inherit; font-size: 16px; padding: .5em .7em; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.b-tete + .cab-porte, .b-tete + .cab-ch, .b-tete + .cab-ag { margin-top: 12px; } .cab-porte ~ .b-col { display: grid; gap: 8px; margin-top: 12px; } .cab-porte ~ .b-col .btn { white-space: normal; }
+.cab-porte { margin: 0 0 10px; padding: 12px 16px; border-left: 4px solid #d2965a; background: var(--bg); border-radius: 0 12px 12px 0; font-size: 1.1rem; line-height: 1.45; }
+@media (max-width: 760px) { .cab-qui { left: 8px; top: calc(60px + var(--safe-t)); padding: 6px 10px; font-size: .9rem; } .cabc:not(.plat) #dz-log { max-height: 30vh; } .cabc.plat #dz-log { max-height: 60vh; } }

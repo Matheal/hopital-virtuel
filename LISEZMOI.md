@@ -70,6 +70,9 @@ La reconnaissance vocale demande une connexion HTTPS : elle marche sur GitHub Pa
 | `js/mains-cas.js` | Atelier de gestes : six gestes, dix-huit patients, attendus, imprévus, corrections, sources |
 | `js/mains.js` | Atelier de gestes : corps à palper, aiguille, suture, massage, notation et écrans |
 | `js/mains3d.js` | Atelier de gestes en 3D : la salle, l’avant-bras, le dos et le massage |
+| `js/cabinet-cas.js` | Cabinet de médecine générale : onze patients, dix-huit consultations sur trois matinées, ce qui change d’une fois à l’autre, sources |
+| `js/cabinet.js` | Cabinet : agenda, consultation écrite, tri au téléphone, motif dit à la porte, notation et écrans |
+| `js/cabinet3d.js` | Cabinet en 3D : la salle d’attente, le bureau, le domicile |
 | `js/surprises.js` | Les événements surprises : contenu, fréquence (Aucune, Rares, Fréquentes) et affichage ; jamais pendant une station |
 | `js/maternite-cas.js` | Maternité : tracés du cœur fœtal, accouchements, nouveau-nés, suites de couches, sources |
 | `js/maternite.js` | Maternité : dessin des tracés, notation et écrans |
