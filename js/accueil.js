@@ -64,17 +64,25 @@ function renderHome(garder) {
       <div class="acc-pan" id="acc-pan" role="tabpanel"></div>
       <div class="acc-pied"><button class="btn small" id="acc-mode"></button><p class="small muted">Cas écrits par une IA à partir des référentiels, sans relecture par un médecin. Tes cours et les recommandations officielles font foi.</p></div>
     </main></div>`;
-  const ouvre = (id, voir) => {
+  const carte = (x, id) => { const c = cours.find(q => q[0] === x[0]); return `<button class="acc-it${c ? ' cours' : ''}" ${id}><span class="acc-ic" aria-hidden="true">${x[1]}</span><span><b>${x[2]}</b><small>${c ? `<em>En cours</em> ${esc(c[1])}` : x[3]}</small></span></button>`; };
+  // Une porte du décor 3D : le personnage y va, elle s'ouvre, puis on choisit où entrer
+  let entre = 0; const franchit = i => {
+    const p = portes[i]; ouvre(p.id); clearTimeout(entre); entre = setTimeout(() => {
+      if (!$('acc-3d') || !$modal.hidden) return; openModal(`<h3>${p.ic} ${p.t}</h3><div class="acc-pan acc-choix">${p.l.map((x, k) => carte(x, `data-va="${k}"`)).join('')}</div><div class="row"><button class="btn" id="m-close">Fermer</button></div>`);
+      $('m-close').onclick = closeModal; $mbody.querySelectorAll('[data-va]').forEach(b => b.onclick = () => { const x = p.l[+b.dataset.va]; closeModal(); Accueil.va(x[0], x[4]); });
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650);
+  };
+  const ouvre = id => {
     porteHall = id; const p = portes.find(x => x.id === id); $app.querySelectorAll('[data-porte]').forEach(b => { const on = b.dataset.porte === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
-    $('acc-pan').setAttribute('aria-labelledby', 'porte-' + id); $('acc-pan').innerHTML = p.l.map(x => { const c = cours.find(q => q[0] === x[0]); return `<button class="acc-it${c ? ' cours' : ''}" id="btn-${x[0]}"><span class="acc-ic" aria-hidden="true">${x[1]}</span><span><b>${x[2]}</b><small>${c ? `<em>En cours</em> ${esc(c[1])}` : x[3]}</small></span></button>`; }).join('');
-    p.l.forEach(x => { $('btn-' + x[0]).onclick = () => Accueil.va(x[0], x[4]); }); if (vueHall) vueHall.choisit(portes.indexOf(p)); if (voir && $('acc-pan').getBoundingClientRect().bottom > innerHeight) $('acc-pan').scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    $('acc-pan').setAttribute('aria-labelledby', 'porte-' + id); $('acc-pan').innerHTML = p.l.map(x => carte(x, `id="btn-${x[0]}"`)).join('');
+    p.l.forEach(x => { $('btn-' + x[0]).onclick = () => Accueil.va(x[0], x[4]); }); if (vueHall) vueHall.choisit(portes.indexOf(p));
   };
   $app.querySelectorAll('[data-porte]').forEach((b, i, l) => { b.onclick = () => ouvre(b.dataset.porte); b.onkeydown = k => { const d = { ArrowRight: 1, ArrowLeft: -1 }[k.key]; if (d) { k.preventDefault(); const q = l[(i + d + l.length) % l.length]; ouvre(q.dataset.porte); q.focus(); } }; });
   $('btn-carriere').onclick = renderCarriere; $('btn-perso').onclick = () => renderPerso('histoire'); $('acc-go').onclick = r.fn; $('btn-cherche').onclick = () => renderStations(true); $('btn-settings').onclick = openSettings;
   $('btn-theme').onclick = () => { setTheme(THEME_NEXT[theme]); toast(THEME_LABEL[theme]); renderHome(true); }; wireAccountButtons();
   const monte = () => {
     if (vueHall || !$('acc-3d')) return; const $m = $('acc-mode'); $m.hidden = !peutHall() || !settings.p3d; $m.textContent = en3d ? '📋 Sans la 3D' : '🚶 Entrer dans le hall en 3D'; $m.onclick = () => { hallEn3d(!en3d); renderHome(); };
-    if (en3d && peutHall()) vueHall = window.Perso3D.mount($('acc-3d'), { mode: 'hall', moi: monModele(e), autre: Perso.modele(HISTOIRE_GENS.dominique.look, { civil: true, blouse: false }), passant: Perso.modele(HISTOIRE_GENS.malik.look, { blouse: false, rang: 4 }), nuit: estSombre(), portes: portes.map(p => [p.t, p.l.some(x => actifs.has(x[0]))]), on: { porte: i => ouvre(portes[i].id, true), moi: () => renderPerso('histoire') } });
+    if (en3d && peutHall()) vueHall = window.Perso3D.mount($('acc-3d'), { mode: 'hall', moi: monModele(e), autre: Perso.modele(HISTOIRE_GENS.dominique.look, { civil: true, blouse: false }), passant: Perso.modele(HISTOIRE_GENS.malik.look, { blouse: false, rang: 4 }), nuit: estSombre(), portes: portes.map(p => [p.t, p.l.some(x => actifs.has(x[0]))]), on: { porte: franchit, moi: () => renderPerso('histoire') } });
     if (vueHall) { document.querySelector('.acc-hall').classList.add('pret'); vueHall.choisit(portes.findIndex(p => p.id === porteHall)); } else if (en3d && !petitEcran()) document.querySelector('.acc-hall').classList.add('sans');
   };
   vueHall = null; ouvre(porteHall); if (window.Perso3D || document.readyState === 'complete') monte(); else { $('acc-mode').hidden = true; addEventListener('load', monte, { once: true }); }

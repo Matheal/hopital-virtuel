@@ -173,6 +173,7 @@ img { max-width: 100%; }
 .acc-portes button b { font: 700 1.08rem/1.15 var(--font-title); } .acc-portes button:hover { border-color: var(--teal); } .acc-portes button.on { background: var(--teal-soft); border-color: var(--teal); }
 .acc-ic { font-size: 1.5rem; line-height: 1; }
 .acc-pan { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; margin-top: 12px; scroll-margin-bottom: 16px; }
+.acc-choix { margin: 0 0 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
 .acc-it { display: flex; align-items: center; gap: 13px; padding: 14px; min-height: 76px; text-align: left; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s; }
 .acc-it:hover { border-color: var(--teal); box-shadow: var(--shadow-up); } .acc-it b { display: block; } .acc-it small { display: block; color: var(--muted); font-size: .87rem; line-height: 1.35; }
 .acc-it.cours { border-color: var(--accent); } .acc-it em { font-style: normal; font-weight: 700; color: var(--accent-txt); }

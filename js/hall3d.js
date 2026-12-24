@@ -75,7 +75,7 @@ export function batirHall(K, opts) {
     if (n > 0.001) { va = true; const k = touches.size ? pas : Math.min(n, pas), q = P.clone(); q.x += dx / n * k; q.y += dz / n * k; if (touches.size) P.copy(libre(q.x, q.y)); else { P.copy(q); if (n <= pas) chemin.shift(); } }
     else if (chemin.length) chemin.shift();
     const but = va ? Math.atan2(dx, dz) : 0.12 - P.x * 0.05; let e = (but - cap) % (2 * PI); if (e > PI) e -= 2 * PI; if (e < -PI) e += 2 * PI; cap += e * Math.min(1, dt * (va ? 11 : 5)); vif += ((va ? 1 : 0) - vif) * Math.min(1, dt * 9);
-    const pr = portes.findIndex(p => Math.abs(p.x - P.x) < 0.7 && P.y < -2.95); if (pr !== dansPorte) { dansPorte = pr; if (pr >= 0 && touches.size && pr !== choix && on.porte) on.porte(pr); }
+    const pr = portes.findIndex(p => Math.abs(p.x - P.x) < 0.7 && P.y < -2.95); if (pr !== dansPorte) { dansPorte = pr; if (pr >= 0 && touches.size && on.porte) { touches.clear(); on.porte(pr); } }
   }
   function vit(t, dt) {
     marche(dt); if (M) { M.g.position.set(P.x, 0, P.y); M.g.rotation.y = cap; M.pas = vif; M.regard = vif > 0.3 ? 0 : clamp(souris.x * 0.45, -0.5, 0.5); corpsB.position.set(P.x, 0.92, P.y); corpsB.updateMatrixWorld(); }
