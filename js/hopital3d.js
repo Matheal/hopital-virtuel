@@ -452,6 +452,21 @@ function mount(boite, opts = {}) {
   });
   const fin = e => { if (e.pointerId === manche.id) { manche.id = null; manche.dx = manche.dy = 0; $manche.classList.remove('actif'); $manche.style.left = $manche.style.top = ''; $manche.firstElementChild.style.transform = ''; } if (e.pointerId === regard.id) regard.id = null; };
   dom.addEventListener('pointerup', fin); dom.addEventListener('pointercancel', fin);
+  // Cliquer (ou toucher) un objet : on l'utilise s'il est à portée, sinon on marche jusqu'à lui
+  let appui = null, trajet = null, survol = 0; const rayon = new THREE.Raycaster(), actif = p => !p.si || p.si(), montre = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
+  const sous = e => { // l'objet utilisable le plus proche du point touché dans le décor ; un mur devant l'objet le cache
+    const b = dom.getBoundingClientRect(); rayon.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam);
+    const c = rayon.intersectObject(niveaux[niveau].g, true).find(h => h.object.isMesh && montre(h.object)); if (!c) return null; let mieux = null, note = 1.05;
+    for (const p of niveaux[niveau].pts) { if (!actif(p)) continue; const d = Math.hypot(p.x - c.point.x, p.z - c.point.z, (p.y - c.point.y) * 0.5); if (d < note) { note = d; mieux = p; } } return mieux;
+  };
+  const utilise = p => { trajet = null; touches.clear(); p.fn(); };
+  dom.addEventListener('pointerdown', e => { trajet = null; appui = bloque() ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  dom.addEventListener('click', e => {
+    const a = appui; appui = null; if (!a || bloque()) return; if (document.pointerLockElement === dom) return agir();
+    if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 10 || performance.now() - a.t > 600) return; const p = sous(e); if (!p) return;
+    if (Math.hypot(p.x - pose.x, p.z - pose.z) <= p.r) return utilise(p); trajet = { p, n: niveau, t: 0, fixe: 0 };
+  });
+  dom.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons || document.pointerLockElement === dom || performance.now() - survol < 150) return; survol = performance.now(); dom.style.cursor = !bloque() && sous(e) ? 'pointer' : ''; });
   const viser = () => { try { const p = dom.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { /* refusé par le navigateur */ } };
 
   // ───────── Bruits situés : plus faibles de loin et derrière un mur, à gauche ou à droite selon le regard ─────────
@@ -512,15 +527,20 @@ function mount(boite, opts = {}) {
     t += dt; const L = niveaux[niveau], gel = bloque(); if (gel) touches.clear();
     if (!gel) {
       const tr = (touches.has('tg') ? 1 : 0) - (touches.has('td') ? 1 : 0); pose.lacet += tr * dt * 2.0;
-      let av = (touches.has('av') ? 1 : 0) - (touches.has('ar') ? 1 : 0) - manche.dy, cote = (touches.has('dr') ? 1 : 0) - (touches.has('ga') ? 1 : 0) + manche.dx; const n = Math.hypot(av, cote); if (n > 1) { av /= n; cote /= n; }
-      const v = touches.has('vite') ? 4.4 : 2.7, s = Math.sin(pose.lacet), c = Math.cos(pose.lacet); dir.set((-s * av + c * cote) * v, 0, (-c * av - s * cote) * v);
+      let av = (touches.has('av') ? 1 : 0) - (touches.has('ar') ? 1 : 0) - manche.dy, cote = (touches.has('dr') ? 1 : 0) - (touches.has('ga') ? 1 : 0) + manche.dx; if (trajet && (av || cote || tr || trajet.n !== niveau || !actif(trajet.p))) trajet = null;
+      if (trajet) {
+        const q = trajet.p, dx = q.x - pose.x, dz = q.z - pose.z, e = Math.atan2(Math.sin(Math.atan2(-dx, -dz) - pose.lacet), Math.cos(Math.atan2(-dx, -dz) - pose.lacet)); pose.lacet += e * (1 - Math.exp(-dt * 7)); pose.tangage -= pose.tangage * (1 - Math.exp(-dt * 4)); trajet.t += dt;
+        if (Math.hypot(dx, dz) < q.r - 0.35) utilise(q); else if (trajet.t > 12 || trajet.fixe > 1) trajet = null; else if (Math.abs(e) < 0.6) av = 1;
+      }
+      const n = Math.hypot(av, cote); if (n > 1) { av /= n; cote /= n; }
+      const v = touches.has('vite') || trajet ? 4.4 : 2.7, s = Math.sin(pose.lacet), c = Math.cos(pose.lacet); dir.set((-s * av + c * cote) * v, 0, (-c * av - s * cote) * v);
     } else dir.set(0, 0, 0);
     if (discute) { // on se tourne vers la personne, décalée pour laisser la place à l'écran de discussion
       const large = boite.clientWidth > 760, q = 1 - Math.exp(-dt * 5), but = Math.atan2(pose.x - discute.x, pose.z - discute.z) - (large ? 0.36 : 0), e = Math.atan2(Math.sin(but - pose.lacet), Math.cos(but - pose.lacet)); pose.lacet += e * q; pose.tangage += ((large ? -0.1 : -0.42) - pose.tangage) * q; }
     vit.lerp(dir, 1 - Math.exp(-dt * 11));
     // Petits pas : on ne traverse jamais un mur, même si une image a mis longtemps à venir
     const d = vit.length() * dt, pas = Math.max(1, Math.ceil(d / 0.12)), x0 = pose.x, z0 = pose.z; for (let i = 0; i < pas; i++) { pose.x += vit.x * dt / pas; pose.z += vit.z * dt / pas; repousse(pose, L.murs); }
-    const fait = Math.hypot(pose.x - x0, pose.z - z0), avant = marche; marche += fait; if (marche > 9 && avant <= 9 && on.lance) on.lance(); if (Math.floor(marche / 0.78) !== Math.floor(avant / 0.78) && sons) sons.joue('pas', { v: 0.42 });
+    const fait = Math.hypot(pose.x - x0, pose.z - z0), avant = marche; marche += fait; if (trajet) trajet.fixe = fait < 0.3 * dt ? trajet.fixe + dt : 0; if (marche > 9 && avant <= 9 && on.lance) on.lance(); if (Math.floor(marche / 0.78) !== Math.floor(avant / 0.78) && sons) sons.joue('pas', { v: 0.42 });
     const devantMoi = L.passants.some(p => !p.cache && Math.hypot(p.x - pose.x, p.z - pose.z) < 0.42); if (devantMoi) { L.passants.forEach(p => { if (!p.cache) repousse(pose, [[p.x - 0.14, p.z - 0.14, p.x + 0.14, p.z + 0.14]]); }); repousse(pose, L.murs); }
     anime(L, dt); ambiance(dt);
     cam.position.set(pose.x, YEUX + (calme ? 0 : Math.sin(marche / 0.78 * PI * 2) * 0.014 * Math.min(1, vit.length())), pose.z); cam.rotation.set(pose.tangage, pose.lacet, 0);

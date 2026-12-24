@@ -271,7 +271,7 @@ function renderUrgences(infos = []) {
   $app.innerHTML = `<div class="h3d"><div class="h3d-vue" id="h3d-vue"></div>
     <div class="h3d-haut"><button class="btn" id="home" aria-label="Faire une pause">← Pause</button><b class="g-heure">🌙 ${heureGarde(g.t)}</b><span class="h3d-dr"><button class="btn" id="h-son"></button><button class="btn" id="g-liste">📋 Liste</button></span></div>
     <div class="h3d-infos" id="h3d-infos" role="status" hidden></div>
-    <div class="h3d-aide">${tactile ? 'Pouce gauche : marcher. Pouce droit : regarder.' : 'Flèches ou ZQSD : marcher. Glisser : regarder. Maj : courir. <button class="lien" id="h3d-viser">Regarder sans cliquer</button>'}</div></div>`;
+    <div class="h3d-aide">${tactile ? 'Pouce gauche : marcher. Pouce droit : regarder. Toucher : utiliser.' : 'Flèches ou ZQSD : marcher. Cliquer : utiliser. Glisser : regarder. Maj : courir. <button class="lien" id="h3d-viser">Regarder sans cliquer</button>'}</div></div>`;
   const dire = l => { const $i = document.getElementById('h3d-infos'), $a = document.querySelector('.h3d-aide'); if (!$i || !l.length) return; $a.classList.add('attend'); $i.innerHTML = `${l.map(i => `<p>${i}</p>`).join('')}<button class="btn" id="h3d-ok">Fermer</button>`; $i.hidden = false; document.getElementById('h3d-ok').onclick = () => { $i.hidden = true; $a.classList.remove('attend'); }; };
   const sons = Sons3D.creer(store.get('hopital3dSons', settings.sfx)), l = () => Garde.attente(g);
   u3d = window.Hopital3D.mount(document.getElementById('h3d-vue'), { patients: gensGarde(g), garde: { type: g.type, heure: () => heureGarde(g.t) }, service: { id: 'urgences', nom: 'Urgences', etage: '0', etages: [], equipe: {} }, pose: poseU, sons, pause: () => !$modal.hidden, on: {
